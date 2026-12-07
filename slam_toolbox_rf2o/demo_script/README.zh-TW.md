@@ -164,16 +164,9 @@ mapping 時儲存 map：
 
 ```bash
 START_AI=0 ./start_demo.sh          # 只跑 SLAM + EKF + Nav2
-DRIVER_IMPL=raspbot ./start_demo.sh        # 改用新的 raspbot_driver
-DRIVER_IMPL=raspbot ./start_demo_static.sh # 同上，localization 模式
 SLAM_PARAMS=/path/to/other.yaml ./start_demo_static.sh
 NAV2_PARAMS_FILE=$NAV2_DIR/nav2_params_plugin.yaml ./start_demo.sh
 ```
-
-`DRIVER_IMPL` 會傳給 `$NAV2_DIR/start_nav2.sh`；預設是 `yahboom`（原廠
-`Mcnamu_driver`），保留作為回滾路徑。`raspbot` 會從
-`/root/raspybot/raspbot_driver_ws` 啟動 `raspbot_driver`，並維持 legacy
-`/ultrasonic` topic 給既有的 DeadbandController。
 
 ## 4. 環境變數
 

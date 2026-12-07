@@ -165,17 +165,9 @@ Useful variants:
 
 ```bash
 START_AI=0 ./start_demo.sh          # SLAM + EKF + Nav2 only
-DRIVER_IMPL=raspbot ./start_demo.sh        # use the new raspbot_driver
-DRIVER_IMPL=raspbot ./start_demo_static.sh # same, localization mode
 SLAM_PARAMS=/path/to/other.yaml ./start_demo_static.sh
 NAV2_PARAMS_FILE=$NAV2_DIR/nav2_params_plugin.yaml ./start_demo.sh
 ```
-
-`DRIVER_IMPL` is forwarded to `$NAV2_DIR/start_nav2.sh`; the default is
-`yahboom` (vendor `Mcnamu_driver`) so the old driver remains the rollback
-path. `raspbot` starts `raspbot_driver` from
-`/root/raspybot/raspbot_driver_ws` and keeps the legacy `/ultrasonic` topic
-alive for the existing DeadbandController.
 
 ## 4. Environment variables
 
