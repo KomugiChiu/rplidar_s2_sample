@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="ROS 2 無人機系統驗證與確認規格：七層 V&amp;V 階層、需求驗證矩陣、S1–S4 問題分級、實飛測試程序與 M5 完整任務確認。">
+<meta name="description" content="ROS 2 無人機系統驗證與確認規格：七層 V&amp;V 階層、需求驗證矩陣、S1–S4 問題分級、實飛測試程序與 W20 室內 M5 完整任務確認。">
 <title>ROS 2 無人機系統 — 驗證與確認規格（V&amp;V Specification）</title>
 <style>
   :root {
@@ -844,7 +844,7 @@
       <li>需求驗證矩陣</li>
       <li>T / A / I / D 方法</li>
       <li>S1–S4 問題分級</li>
-      <li>M5 完整任務確認</li>
+      <li>W20 室內 M5 完整任務確認</li>
     </ul>
     <p class="lede">本規格書將<a href="ros2_px4_drone_architecture.html">架構藍圖</a>、<a href="ros2_px4_drone_team_plan.html">團隊執行規劃</a>與<a href="ros2_px4_drone_vendor_spec.html">供應商規格</a>三份文件所定義的功能、性能與安全需求，轉化為可執行、可追溯的驗證與確認活動；需求驗證於模擬、台架與受控實飛中完成，最終確認以完整任務展示達成。</p>
   </div>
@@ -863,7 +863,8 @@
       <a href="#sec7"><span class="n">07</span><span>確認計畫</span></a>
       <a href="#sec8"><span class="n">08</span><span>問題報告與不符合處理</span></a>
       <a href="#sec9"><span class="n">09</span><span>追溯與簽核</span></a>
-    </nav>
+    <a href="#interface-audit">感測器、通訊與階段驗收共用準則</a>
+</nav>
     <p class="toc-note">本頁為正式規格書，全部 CSS 內嵌、無 JavaScript 與外部相依資源，可離線開啟。</p>
   </aside>
 
@@ -917,7 +918,7 @@
         <h2>V&amp;V 策略與階層</h2>
       </div>
 
-      <p>V&amp;V 活動由 V0 至 V6 共七層，每層的失敗成本遠低於下一層；全部需求在越低層完成驗證越佳。同一需求若能在 V1 收斂，即不在 V5 重複取證，僅保留實機環境特有的項目於高層執行。</p>
+      <p>V&amp;V 活動由 V0 至 V6 共七層，每層的失敗成本遠低於下一層；全部需求在越低層完成驗證越佳。同一需求依矩陣所列各適用層級取證；V1 用於先行收斂，實機介面、時間特性與物理影響仍須於 V3–V5 驗證。</p>
 
       <div class="diagram">
         <div class="diagram-head">
@@ -930,12 +931,12 @@ V2  選配 HITL／實體飛控介面驗證 （依 W2 可行性結果；非必要
 V3  台架驗收                   （vendor spec 第 5 節 checklist A–G）
 V4  繫留飛行                   （安全繩束縛下驗證融合與動力）
 V5  室內自由實飛               （定點、航點、低速避障、降落）
-V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降落 = M5）
+V6  室內完整任務確認               （起飛 → 避障穿越 → AprilTag 降落 = M5）
 向 V6 推進時，測試風險、執行成本與問題修復成本通常遞增 ↓</pre>
         <p class="scroll-hint">← 可水平捲動 →</p>
       </div>
 
-      <p>階層與里程碑的對照如下。V0 與 V2 不獨立對應里程碑，分別作為設計審查與硬體迴路的過渡層；V3 於 dev kit 到位後執行，V5 安排於 W15–18。</p>
+      <p>階層與里程碑的對照如下。V0 與 V2 不獨立對應里程碑，分別作為設計審查與硬體迴路的過渡層；dev kit 到位後可預檢介面，V3 正式驗收於整機到位後執行，V5 安排於 W15–18。</p>
 
       <div class="table-wrap">
         <table>
@@ -959,7 +960,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
             </tr>
             <tr>
               <td><span class="level">V3</span></td>
-              <td>—（dev kit 台架）</td>
+              <td>—（整機台架）</td>
               <td>測距儀融合、failsafe 演練、動力序</td>
             </tr>
             <tr>
@@ -983,7 +984,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
 
       <div class="note">
         <p class="note-title">階層選擇原則</p>
-        <p>涉及安全邏輯的需求（SAF、COM 組）不得僅於模擬層結案，至少須於 V1 驗證行為、於 V4 或 V5 驗證實機環境下的時間特性。涉及環境物理的需求（振動、氣流、感測器曝光）不得以 SITL 結果替代實飛證據。</p>
+        <p>SAF-001～006 的故障行為先於 V1／V3 驗證，再於 V4 取得核准案例的實機時間證據；SAF-006 亦於 V5 取證。SAF-007 為 V0 分工審查，其 Offboard 執行行為隨導航與 failsafe 案例驗證。COM 依矩陣檢核座標與實測時序。涉及環境物理的需求（振動、氣流、感測器曝光）不得以 SITL 結果替代實飛證據。</p>
       </div>
     </section>
 
@@ -1048,7 +1049,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
           <tbody>
             <tr>
               <td><span class="req">S1</span></td>
-              <td>危及安全或阻斷任務（飛行中失聯、EKF 發散、失控）</td>
+              <td>危及安全或阻斷任務（非預期飛行中失聯、EKF 發散、失控）</td>
               <td>立即中止活動，修復並全量回歸後重驗</td>
             </tr>
             <tr>
@@ -1087,9 +1088,9 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
 
       <p>矩陣逐條列出需求、來源、驗證方法、執行層級與通過準則；需求編號沿用本規格書定義，來源欄指向既有文件章節。矩陣為測試案例編派、回歸範圍判定與簽核的共同依據，任何需求新增或準則修訂皆須同步更新本節。</p>
 
-      <p>矩陣分七組呈現。同一需求於不同層級可有不同準則時，以多列呈現並於該組末尾說明；層級欄的範圍表示該需求須於範圍內每一層級取得證據。</p>
+      <p>矩陣分七組呈現。同一需求於不同層級可有不同準則時，以多列呈現並於該組末尾說明；層級欄的範圍表示該需求須於範圍內各適用層級取得證據；選配 V2 僅於實際執行時取證。</p>
 
-      <h3>SYS 系統與通訊</h3>
+      <h3>SYS 系統與通訊</h3><p>TFmini Plus 基準採 UART 直連飛控，使用 PX4 tfmini 驅動；若提案改用 I²C，須先以指定驅動與凍結韌體完成實機驗證。 PX4 v1.16.0 預設 <code>dds_topics.yaml</code> 將 <code>/fmu/in/distance_sensor</code> 列為 ROS 2 → 飛控的輸入。專案另要求飛控 → 伴飛電腦的 <code>/fmu/out/distance_sensor</code>；須在凍結的供應商 build 中確認或加入此 publication，並於伴飛電腦實測 ≥30 Hz。 飛控端 uORB 讀值、EKF2 高度融合與 ROS 2 接收頻率須分別取證。相機於 V3 對照 C2 驗收。D455 的雙目深度與 RGB 感測器均採 global shutter。IMU 隨硬體版本而異（例如 BMI055、BMI085），須依交付件確認型號與相機版本，並記錄 hardware timestamp、camera-to-IMU 外參與驅動程式版本。</p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -1109,7 +1110,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>藍圖 §02</td>
               <td><span class="method">T</span></td>
               <td><span class="level">V1–V5</span></td>
-              <td class="criteria">Agent 無斷線重連；/fmu/out 全話題達頻率</td>
+              <td class="criteria">Agent 無斷線重連；該層適用的 /fmu/out 契約輸出達標（實機測距頻率自 V3 起取證）</td>
             </tr>
             <tr>
               <td><span class="req-id">SYS-002</span></td>
@@ -1117,7 +1118,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>藍圖 §10</td>
               <td><span class="method">T</span></td>
               <td><span class="level">V1–V5</span></td>
-              <td class="criteria">OffboardControlMode &gt; 2 Hz；進入前串流 ≥ 1 秒；飛控正確追蹤 setpoint</td>
+              <td class="criteria">OffboardControlMode &gt;2 Hz；進入前持續串流 &gt;1 秒；核對 setpoint freshness watchdog 與飛控追蹤</td>
             </tr>
             <tr>
               <td><span class="req-id">SYS-003</span></td>
@@ -1133,16 +1134,17 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>供應商規格 §03</td>
               <td><span class="method">T</span></td>
               <td><span class="level">V3–V5</span></td>
-              <td class="criteria">≥ 30 Hz</td>
+              <td class="criteria">在伴飛電腦訂閱飛控輸出並實測 ≥30 Hz；留存頻率與韌體版本</td>
             </tr>
             <tr>
               <td><span class="req-id">SYS-005</span></td>
               <td>QGC 連線（UDP 14550 與 serial）</td>
               <td>供應商規格 §03</td>
-              <td><span class="method">D</span></td>
+              <td><span class="method">D/T</span></td>
               <td><span class="level">V3</span></td>
               <td class="criteria">兩種 transport 均可連線，延遲低於 500 ms</td>
             </tr>
+            <tr><td><span class="req-id">SYS-006</span></td><td><code>/fmu/out/vehicle_local_position</code> 頻率</td><td>供應商規格 §03</td><td><span class="method">T</span></td><td><span class="level">V1–V5</span></td><td class="criteria">≥50 Hz；量測窗口與負載同 SYS-003</td></tr>
           </tbody>
         </table>
       </div>
@@ -1183,7 +1185,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>藍圖 §10</td>
               <td><span class="method">T</span></td>
               <td><span class="level">V3–V5</span></td>
-              <td class="criteria">EKF2_RNG_CTRL 開啟後高度追蹤正確</td>
+              <td class="criteria">依凍結的 EKF2_RNG_CTRL／EKF2_HGT_REF，於有效高度與速度範圍內正確融合；超量程或無效資料依選定備援高度來源處置</td>
             </tr>
             <tr>
               <td><span class="req-id">NAV-004</span></td>
@@ -1256,7 +1258,9 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
       </div>
       <p class="table-note">PER-002 以兩列呈現：V1 的模擬準則與 V5 的實機準則各自獨立判定，兩列皆通過方視為該需求完成驗證。</p>
 
-      <h3>PWR 動力性能（對應供應商規格動力性能規格表）</h3>
+      <h3 id="endurance">PWR 動力性能（對應供應商規格動力性能規格表）</h3>
+      <p>電池採 6S、5000–6000 mAh、放電額定 ≥25C。使用同一交付配置與單顆滿充電池，包含 Novatek 800 platform、感測器、配線及全部實裝任務酬載；飛控、伴飛運算、感知與記錄按任務負載運行。以穩定懸停開始至結束計時，連續 ≥15 分鐘；以電池端電流積分核對整架次至落地的耗用容量 ≤該電池實測可用容量的 80%。記錄電池識別、容量測試條件、全裝重量、電壓、電流及起降與懸停時間。 <a href="ros2_px4_drone_vendor_spec.html#power">供應商動力性能規格</a>。</p>
+
       <div class="table-wrap">
         <table>
           <thead>
@@ -1276,7 +1280,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>供應商規格 §02</td>
               <td><span class="method">I</span></td>
               <td><span class="level">V3</span></td>
-              <td class="criteria">實機秤重 ≤ 2.8 kg（含全部酬載）</td>
+              <td class="criteria">實機秤重 ≤2.8 kg（含該顆 6S 電池及全部實裝任務酬載）</td>
             </tr>
             <tr>
               <td><span class="req-id">PWR-002</span></td>
@@ -1284,7 +1288,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>供應商規格 §02</td>
               <td><span class="method">T/A</span></td>
               <td><span class="level">V3</span></td>
-              <td class="criteria">≥ 2.0（單軸最大推力 × 4 ÷ AUW）</td>
+              <td class="criteria">≥2.0（相同 6S 動力組的單軸最大靜推力 kgf × 4 ÷ 實秤 AUW kg）</td>
             </tr>
             <tr>
               <td><span class="req-id">PWR-003</span></td>
@@ -1292,7 +1296,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>供應商規格 §02</td>
               <td><span class="method">T</span></td>
               <td><span class="level">V3</span></td>
-              <td class="criteria">≥ 1.4 kg（台架滿油門）</td>
+              <td class="criteria">≥1.4 kgf（6S 台架滿油門）</td>
             </tr>
             <tr>
               <td><span class="req-id">PWR-004</span></td>
@@ -1324,7 +1328,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>供應商規格 §02</td>
               <td><span class="method">T/A</span></td>
               <td><span class="level">V3–V5</span></td>
-              <td class="criteria">≥ 15 分鐘（懸停、80% 容量）</td>
+              <td class="criteria">V3 以動力台架及航電負載推算 ≥15 分鐘；V4 以繫留實測的電池端電流核對續航預算；V5 完成前述單顆電池連續懸停與容量驗收。</td>
             </tr>
             <tr>
               <td><span class="req-id">PWR-008</span></td>
@@ -1357,15 +1361,15 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>RC 失聯 failsafe</td>
               <td>供應商規格 §05</td>
               <td><span class="method">T</span></td>
-              <td><span class="level">V3</span></td>
-              <td class="criteria">模擬失聯觸發設定之 RTL 或 Hold</td>
+              <td><span class="level">V1、V3、V4</span></td>
+              <td class="criteria">RC loss 依 COM_RC_LOSS_T、NAV_RCL_ACT、COM_RCL_EXCEPT 及可用定位執行預期動作；記錄模式與反應時間</td>
             </tr>
             <tr>
               <td><span class="req-id">SAF-002</span></td>
               <td>電池低壓 failsafe</td>
               <td>供應商規格 §05</td>
               <td><span class="method">T</span></td>
-              <td><span class="level">V3</span></td>
+              <td><span class="level">V1、V3、V4</span></td>
               <td class="criteria">低壓模擬觸發設定動作</td>
             </tr>
             <tr>
@@ -1373,32 +1377,32 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>VIO 逾時失效處理</td>
               <td>藍圖實機前必要驗收</td>
               <td><span class="method">T</span></td>
-              <td><span class="level">V1、V5</span></td>
-              <td class="criteria">停發 VIO 後依參數觸發 Hold 或 Land，且無失控</td>
+              <td><span class="level">V1、V3、V4</span></td>
+              <td class="criteria">心跳持續時停發 VIO，watchdog 依凍結門檻請求安全模式；另驗證 PX4 位置失效處置與實際模式，無失控</td>
             </tr>
             <tr>
               <td><span class="req-id">SAF-004</span></td>
               <td>DDS 鏈路失效</td>
               <td>藍圖實機前必要驗收</td>
               <td><span class="method">T</span></td>
-              <td><span class="level">V1、V5</span></td>
-              <td class="criteria">斷開 Agent 後 COM_OF_LOSS_T 到期觸發 COM_OBL_RC_ACT 設定行為</td>
+              <td><span class="level">V1、V3、V4</span></td>
+              <td class="criteria">斷開 Agent 並確認心跳消失；以最後有效心跳為起點量測 COM_OF_LOSS_T 及 COM_OBL_RC_ACT 實際處置，並記錄模式轉換</td>
             </tr>
             <tr>
               <td><span class="req-id">SAF-005</span></td>
               <td>伴飛電腦重啟</td>
               <td>藍圖實機前必要驗收</td>
               <td><span class="method">T</span></td>
-              <td><span class="level">V4</span></td>
-              <td class="criteria">重啟期間飛控維持設定模式；重啟後可恢復或安全降落</td>
+              <td><span class="level">V1、V3、V4</span></td>
+              <td class="criteria">重啟期間依 Offboard loss 與定位失效矩陣處置；重啟後重新確認狀態、串流與人工授權，或完成安全降落</td>
             </tr>
             <tr>
               <td><span class="req-id">SAF-006</span></td>
               <td>RC 手動接管</td>
               <td>團隊規劃 §06</td>
               <td><span class="method">D</span></td>
-              <td><span class="level">V4、V5</span></td>
-              <td class="criteria">任意階段切回手動並取得控制權</td>
+              <td><span class="level">V1、V3、V4、V5</span></td>
+              <td class="criteria">以 RC 模式開關離開 Offboard 並取得控制權，核對 COM_RC_IN_MODE；接管模式須符合當時定位能力</td>
             </tr>
             <tr>
               <td><span class="req-id">SAF-007</span></td>
@@ -1439,7 +1443,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>時間同步</td>
               <td>藍圖實機前必要驗收</td>
               <td><span class="method">T</span></td>
-              <td><span class="level">V1、V4</span></td>
+              <td><span class="level">V1、V3、V4</span></td>
               <td class="criteria">camera/IMU timestamp 偏差量測；EKF2 delay 依量測設定</td>
             </tr>
             <tr>
@@ -1447,7 +1451,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
               <td>端到端延遲</td>
               <td>藍圖實機前必要驗收</td>
               <td><span class="method">T</span></td>
-              <td><span class="level">V1、V4</span></td>
+              <td><span class="level">V1、V3、V4</span></td>
               <td class="criteria">VIO 輸出端到端延遲量測並記錄，作為安全邏輯輸入</td>
             </tr>
           </tbody>
@@ -1498,7 +1502,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
 
       <div class="note info">
         <p class="note-title">矩陣統計</p>
-        <p>本節共 35 列需求：SYS 5、NAV 6、PER 3（2 條需求，PER-002 分兩層）、PWR 8、SAF 7、COM 3、SIM 3。矩陣列數即測試案例集的最小涵蓋範圍，未列於矩陣的測試不得作為需求結案證據。</p>
+        <p>本節共 36 列需求：SYS 6、NAV 6、PER 3（2 條需求，PER-002 分兩層）、PWR 8、SAF 7、COM 3、SIM 3。每列需求在各適用層級均須有測試案例對應；供應商 A–G 清單亦納入實機驗收。新增測試須註明對應需求或補充驗收目的。</p>
       </div>
     </section>
 
@@ -1509,52 +1513,9 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
         <h2>各層級進入與退出準則</h2>
       </div>
 
-      <p>層級推進採進入與退出雙閘門：進入準則確保環境與設備就緒，退出準則確保該層應取得的需求證據完整。任一準則未滿足即不得進入下一層，亦不得以「後續層級補驗」作為例外。</p>
+      <p>層級推進採進入與退出雙閘門：進入準則確保環境與設備就緒，退出準則確保該層應取得的需求證據完整。任一必要準則未滿足時，正式層級驗收須等待；dev kit 介面預檢與準備工作可依計畫並行，所得證據須核對版本後納入正式驗收。</p>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">層級</th>
-              <th scope="col">進入準則</th>
-              <th scope="col">退出準則</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span class="level">V1</span></td>
-              <td>環境建置完成；課題世界與自訂車型就緒</td>
-              <td>SYS-001~005、NAV-001~006、PER-001~002、SAF-003~004、COM-001~003 全數通過</td>
-            </tr>
-            <tr>
-              <td><span class="level">V2</span></td>
-              <td>V1 退出 + dev kit 到位</td>
-              <td>共用相同核心演算法與狀態機；driver、TF、calibration、QoS、transport、device path 與 launch 可依環境配置。HITL 未通過不阻擋 V3，除非 HITL 本身為核准需求</td>
-            </tr>
-            <tr>
-              <td><span class="level">V3</span></td>
-              <td>供應商整機到位 + 台架就緒</td>
-              <td>vendor spec 第 5 節 A–G 全項 + PWR-001~008 通過</td>
-            </tr>
-            <tr>
-              <td><span class="level">V4</span></td>
-              <td>V3 退出 + 繫留設備與安全官指派</td>
-              <td>NAV-002~003、PWR-007、SAF-005~006 於繫留下通過</td>
-            </tr>
-            <tr>
-              <td><span class="level">V5</span></td>
-              <td>V4 退出 + 飛行區核准</td>
-              <td>定點、航點、低速避障、降落實測通過</td>
-            </tr>
-            <tr>
-              <td><span class="level">V6</span></td>
-              <td>V5 退出 + 全部 S1/S2 問題結案</td>
-              <td>M5 完整任務連續兩次成功</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
+<div class="table-wrap"><table><thead><tr><th>層級</th><th>進入準則</th><th>退出準則</th></tr></thead><tbody><tr><td>V0</td><td>任務範圍、硬體候選與文件版本可辨識</td><td>完成 §4 所有 V0 需求、port allocation、感測器視野與風險審查。</td></tr><tr><td>V1</td><td>V0 退出；課題世界與自訂車型就緒</td><td>完成 §4 所有 V1 適用需求（含 SYS-006、SAF-001～006）；M1、M2、M3 分別取證，M3 後才完成 V1 退出。</td></tr><tr><td>V2（選配）</td><td>V1 退出；dev kit 與 W2 可行性結果就緒</td><td>執行核准 HITL 案例；若未採用則記 N/A，V3 依 V1 與整機證據推進。</td></tr><tr><td>V3</td><td>V1 退出；整機與台架就緒；dev kit 可先並行預檢</td><td>完成 §4 所有 V3 適用證據與 A–G 的 V3 子項。G1 振動與 D3 飛行追蹤留於 V4；PWR-007 提交推算，V5 結案。</td></tr><tr><td>V4</td><td>V3 退出；繫留設備、安全官與試飛程序就緒；影響該次測試的 S1/S2 結案</td><td>完成所有 V4 適用需求、G1 振動與 D3 實際追蹤、SAF-001～006 的核准繫留案例、COM 時序及 PWR-007 電流核對。W14 對應 M4。</td></tr><tr><td>V5</td><td>V4 退出；飛行區核准；影響該次測試的 S1/S2 結案</td><td>W15–W18 完成所有 V5 適用需求與定點、航點、低速避障、降落；PWR-007 連續懸停與容量紀錄通過。</td></tr><tr><td>V6</td><td>V5 退出；全部 S1/S2 結案；展示版本與參數凍結</td><td>W20 室內 M5 連續兩次完整任務成功、無人工介入，利害關係人簽認。</td></tr></tbody></table></div>
       <div class="note">
         <p class="note-title">V2 的定位</p>
         <p>V2 為可行性依賴的選配層級，用於驗證真實飛控與共用核心演算法的介面行為，不以取得新需求證據為目標。HITL 通過後，V1 既有結果仍然有效；若 HITL 暴露韌體或時序差異，受影響需求回到 V1 重驗後再推進。</p>
@@ -1591,7 +1552,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
       </ol>
 
       <h3>中止條件</h3>
-      <p>下列任一條件成立時立即中止並執行對應動作，動作完成後由安全官宣告現場狀態，其他人員不得自行恢復飛行。</p>
+      <p>故障注入案例依核准的預期模式與中止界線判定，超出預期即中止。一般飛行下列任一條件成立時立即中止並執行對應動作，動作完成後由安全官宣告現場狀態，其他人員不得自行恢復飛行。</p>
       <ol class="steps">
         <li>
           <h3>RC 接管失敗</h3>
@@ -1603,7 +1564,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
         </li>
         <li>
           <h3>VIO 中斷超過設定 timeout</h3>
-          <p>依 SAF-003 的參數行為處置，並記錄中斷時刻與感測器狀態。</p>
+          <p>依 SAF-003 的 watchdog 與 PX4 位置失效矩陣處置，並記錄中斷時刻與感測器狀態。</p>
         </li>
         <li>
           <h3>電池低於 failsafe 值</h3>
@@ -1654,7 +1615,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
         <h2>確認（Validation）計畫</h2>
       </div>
 
-      <p>確認以 M5 完整任務展示執行，由 task leader 與利害關係人在場驗收。展示於課題場進行，使用與 V5 相同的軟體版本與參數集，不為展示另開分支或臨時調參。</p>
+      <p>室內確認以 W20 M5 完整任務展示執行，由 task leader 與利害關係人在場驗收。展示於課題場進行，使用與 V5 相同的軟體版本與參數集，不為展示另開分支或臨時調參。</p>
 
       <div class="table-wrap">
         <table>
@@ -1697,6 +1658,12 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
         <p class="note-title">確認紀錄</p>
         <p>確認通過後，由 task leader 彙整兩次展示的 rosbag、ulog、飛行紀錄表與簽認頁，標註軟體版本與參數集雜湊值，歸檔於 <code>flights/</code>。紀錄中的版本資訊為後續任何修訂的比較基準。</p>
       </div>
+      <h3 id="outdoor">室外驗收與簽核（W24／選配 W26）</h3>
+      <p>W20 室內 M5 及原 V0–V6 需求矩陣維持原驗收方式。本節為室外補充驗收，逐項記錄需求對應、環境範圍及通過證據。進場前須完成室內 M5、結清 S1/S2，並核對場地、當日空域、適用許可與人員資格。以日間、目視範圍內的受控場地規劃；許可及天候窗口確認後才能進場。</p>
+      <p>W21 驗證定點、W22 驗證路線與降落、W23–W24 整合與複驗。若任務涵蓋遮蔽區，W25 驗證雙向轉換，W26 完成該場景全任務。首輪環境與新增數值為試驗提案，試前由 TL 與安全官依機體實測及場地條件凍結。</p>
+<div class="table-wrap">
+<table><thead><tr><th scope="col">查核項目</th><th scope="col">建議門檻</th><th scope="col">量測與判定</th></tr></thead><tbody><tr><th scope="row">板端與進場</th><td>室內 M5 通過、S1/S2 結案；Novatek 800 platform 使用與任務相同的映像檔與酬載。</td><td>實機同時執行 VIO、規劃及錄製；VIO 約 30–50 Hz，PX4 里程計 ≥50 Hz，測距 ≥30 Hz。封存參數、軟體版本、功耗與熱紀錄。</td></tr><tr><th scope="row">風況與光照</th><td>首輪選乾燥、無降雨場次。暫定平均風 ≤2 m/s、最大陣風 ≤3 m/s；若供應商或既有實測上限較低，採較低值。</td><td>此數值用於縮小首輪測試變因。起飛前以固定位置風速計連測 2 分鐘，記錄平均、最大 3 秒平均與量測高度；飛行全程續錄，超限即中止該次驗收。標記晴天直射或陰影，分組報告。</td></tr><tr><th scope="row">定點與定位</th><td>開闊場先做 3 次各 60 秒定點；建議每次水平誤差 P95 ≤1.0 m，全程留在預定測試區。</td><td>使用獨立參考軌跡（例如已校準的地面攝影或獨立 RTK）並對時。PX4 的 GNSS 品質檢查須依凍結參數通過；EKF2_REQ_GPS_H 預設 10 秒為融合前健康檢查時間。<a href="https://docs.px4.io/v1.16/en/advanced_config/tuning_the_ecl_ekf">PX4 EKF2</a></td></tr><tr><th scope="row">障礙與邊界</th><td>先量測全酬載停止距離；路線須容得下停止距離、定位誤差及場地安全餘裕之和。任務全程零碰撞、零越界、零人工接管。</td><td>在受控低速測試中按實際地速、延遲及風向量測，保存最大停止距離。與 geofence、場界及障礙最近距離逐項核對。無足夠空間時縮小測試範圍或另選場地。</td></tr><tr><th scope="row">AprilTag 降落</th><td>沿用既有門檻：偵測率 ≥99%，各次實機落點水平誤差 &lt;0.50 m。</td><td>固定 tag 尺寸、觀測距離與角度；每種宣告光照條件建議取至少 300 個目標在視野內的預期影格，漏幀亦計入分母。以地面標記量測接地中心到目標中心距離。報告各組結果；影格成功率與任務成功次數分別呈現。</td></tr><tr><th scope="row">電量與完整任務</th><td>室外進場前須已完成 PWR-007：穩定懸停 ≥15 分鐘，整架次耗用容量 ≤該電池實測可用容量的 80%。室外任務另建議以著陸剩餘電量 ≥20% 為初始目標。</td><td>以實測電流積分及已測可用容量核對電量估計。預留返航或備降所需能量；若風況所需餘裕較高，提早結束。每個宣告場景以相同凍結版本連續完成兩次全任務，保存所有嘗試與中止原因。</td></tr><tr><th scope="row">遮蔽與轉換（依任務選用）</th><td>先於 log replay 與 SITL 驗證定位劣化，再於受控場地驗證進出遮蔽區。建議每方向至少 3 次；全程不得越界或失控。</td><td>以獨立軌跡量測切換誤差與恢復時間。切換誤差上限由最窄處淨空扣除機體半徑、停止距離與安全餘裕；可容許恢復時間依剩餘安全距離及地速在試前凍結。按可用定位驗證處置；Return 需有效全域定位。<a href="https://docs.px4.io/v1.16/en/flight_modes/return">PX4 Return mode</a></td></tr></tbody></table>
+</div><p>沿用實飛雙簽與利害關係人簽認。逐次保留軟體與參數版本、風況、光照、獨立參考軌跡、rosbag、ULog、影像與中止原因，並記載通過的環境範圍。<a href="research-review/requirements-review.html#outdoor">Outdoor acceptance research</a>。</p>
     </section>
 
     <!-- ================= Section 8 ================= -->
@@ -1782,7 +1749,7 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
       <h3>簽核規則</h3>
       <ol>
         <li>每層級退出由 task leader 簽核。</li>
-        <li>V4 以上每次飛行紀錄由 TL 與安全官（或 TL 兼任）雙簽。</li>
+        <li>V4 以上每次飛行紀錄由 TL 與安全官雙角色簽核；TL 兼安全官時須另指派第二人複核飛行前清單並記錄其姓名。</li>
         <li>M5 確認由利害關係人簽認。</li>
         <li>本文件修訂以 repo commit 為準。</li>
       </ol>
@@ -1790,7 +1757,8 @@ V6  完整任務確認               （起飛 → 避障穿越 → AprilTag 降
       <p class="spec-footer-note">本文件與<a href="ros2_px4_drone_architecture.html">架構藍圖</a>、<a href="ros2_px4_drone_team_plan.html">團隊執行規劃</a>、<a href="ros2_px4_drone_vendor_spec.html">供應商規格</a>共同構成專案文件集；需求編號與章節引用以本文件現行版本為準。</p>
     </section>
 
-  </main>
+  <section class="section" id="interface-audit"><h2>感測器、通訊與階段驗收共用準則</h2><p>D455 的 stereo depth 與 RGB 均為 global shutter；IMU 型號依實裝硬體版本確認（可能為 BMI055 或 BMI085）。記錄相機序號、韌體、librealsense、ROS 2 driver、camera-to-IMU 外參與時間偏移。TFmini Plus 採 UART 直連 PX4；I²C 替代方案須以指定驅動及凍結韌體完成驗證。GPS 模組以 UART 傳 GNSS，外接磁力計依模組接線使用 I²C，逐項核對線序。</p><p>相機約 30 fps，影像遺失率 ≤1%；VIO 約 30–50 Hz。IMU 的發布率與相機／IMU 容許時間偏移依交付型號在 V0 規劃、V3 量測並凍結；頻率與時間同步分別驗收。/fmu/out/vehicle_odometry 與 /fmu/out/vehicle_local_position 各 ≥50 Hz，實機 /fmu/out/distance_sensor 自 V3 起 ≥30 Hz。OffboardControlMode &gt;2 Hz，進入前持續串流 &gt;1 秒。在同一測試窗口、凍結的 transport 與 QoS 下，於伴飛訂閱端量測實際接收頻率；以 rosbag 時間戳記與 ros2 topic hz 交叉核對，記錄量測時長、平均頻率、最大訊息間隔及遺失／倒退情形。測試案例在執行前定義取樣窗口與可容許間隔，並在全任務負載下測量。 相機左右目影像的預期影格數依設定 fps 與窗口計算，掉幀亦計入；使用同一 clock domain 核對 timestamp 與延遲，SITL 採 simulation time，實機記錄時鐘轉換與同步誤差。QGC 的 &lt;500 ms 延遲須在測試案例凍結起訖端點及量測方法，UDP 與 serial 各留紀錄。</p><p>於 V0 確認相機的 VIO／建圖視野與降落全程的 AprilTag 可見範圍；若需增設下視相機，須核准型號、標定與介面，重算 AUW／續航並重驗受影響項。高度融合須凍結 EKF2_RNG_CTRL 與 EKF2_HGT_REF；室外依地形、速度及有效量程選擇 conditional range aid 等策略，另驗超量程、地面突變與資料失效。</p><p>VIO 停發時即使 Offboard 心跳仍在，也須由 companion watchdog 監測時間戳記／有效性並請求預定安全模式；另驗證 PX4 位置失效處置。DDS／companion 斷線則驗證 Offboard 心跳消失後的 COM_OF_LOSS_T 與 COM_OBL_RC_ACT。RC loss 須核對 COM_RC_LOSS_T、NAV_RCL_ACT 與 COM_RCL_EXCEPT；低電量須核對 BAT_LOW_THR、BAT_CRIT_THR、BAT_EMERGEN_THR 與 COM_LOW_BAT_ACT。按仍有效的定位選擇處置，Hold 需要有效局部位置，Return 需要有效全域位置與返航點；不得假定失去 VIO 後仍可定點。重啟後須重新驗證狀態、串流及人工授權後才恢復 Offboard。</p><p>故障注入先於 V1 SITL 與 V3 無槳台架完成，再於 V4 受控繫留驗證核准項目及反應時間。記錄失效開始、偵測、模式請求、PX4 實際模式與接管時刻；逾時值、允許反應時間與安全距離在測試案例中事先凍結。V5 沿用已驗證的 failsafe，核對實機 RC 接管與紀錄。</p><p>階段以 V&amp;V §5 為共同閘門。V0 完成介面與風險審查；V1 在 M3 後完成全部適用模擬準則；dev kit 可並行預檢。V3 以整機完成無槳台架及動力台架適用項，V4 才驗證繫留振動、實飛反應時間與續航預算；V5 以自由實飛完成感知／導航與 PWR-007，V6 於 W20 完成室內 M5。W24 室外及選配 W26 轉換場景須沿用該基準，變更映像、參數或感測配置後重驗受影響項。 <a href="ros2_px4_drone_vv_spec.html#sec5">V&amp;V phase gates</a> · <a href="ros2_px4_drone_vv_spec.html#sec4">Requirements verification matrix</a> · <a href="https://docs.px4.io/v1.16/en/config/safety">PX4 v1.16 Failsafe Configuration</a> · <a href="https://docs.px4.io/v1.16/en/advanced_config/tuning_the_ecl_ekf">PX4 v1.16 EKF2</a></p><p>W24 的進入條件為室內 M5 完成、室外適用許可與試前環境門檻確認、變更項回歸通過；退出須有 W21 定點、W22 路線／降落及兩次全任務紀錄。W26 僅在任務需要時執行，進入前須有 W24 基準與轉換案例；退出須有雙向切換及兩次該場景全任務紀錄。每階段由 TL 核對證據並簽核，整合／展示由利害關係人簽認。</p></section>
+</main>
 </div>
 
 <footer class="site-footer">

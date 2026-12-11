@@ -751,7 +751,7 @@
     <p class="subtitle">避障 · 路徑規劃 · Rangefinder · VIO · AprilTag</p>
     <ul class="chips" aria-label="技術關鍵字">
       <li>Pixhawk 6C / 6X</li>
-      <li>Jetson Orin NX</li>
+      <li>Novatek 800 platform</li>
       <li>micro-XRCE-DDS</li>
       <li>OpenVINS</li>
       <li>EGO-Planner</li>
@@ -775,7 +775,8 @@
       <a href="#sec9"><span class="n">09</span><span>Gazebo Harmonic 的角色：模擬與真實的分界</span></a>
       <a href="#sec10"><span class="n">10</span><span>關鍵資料流速查</span></a>
       <a href="#sec11"><span class="n">11</span><span>建議開發路徑</span></a>
-    </nav>
+    <a href="#interface-audit">感測器、通訊與階段驗收共用準則</a>
+</nav>
     <p class="toc-note">架構圖由 Mermaid CDN 渲染；離線開啟時可展開各圖下方的 ASCII 版本備援。</p>
   </aside>
 
@@ -817,7 +818,7 @@
         </table>
       </div>
 
-      <p class="lede">本文件固定驗證基準為 PX4 v1.16.x、ROS 2 Jazzy、Ubuntu 24.04 與 Gazebo Harmonic。uXRCE-DDS 是目前較成熟的 ROS 2 整合路徑；其他 PX4、px4_msgs、Agent 或 Gazebo 版本需另外做相容性驗證。</p>
+      <p class="lede">板端須確認板號、記憶體、BSP/SDK、OS、驅動程式與供電。開發及模擬環境的固定驗證基準為 PX4 v1.16.x、ROS 2 Jazzy、Ubuntu 24.04 與 Gazebo Harmonic。uXRCE-DDS 是目前較成熟的 ROS 2 整合路徑；其他 PX4、px4_msgs、Agent 或 Gazebo 版本需另外做相容性驗證。</p>
     </section>
 
     <!-- ================= Section 2 ================= -->
@@ -1041,13 +1042,13 @@ flowchart TB
             </tr>
             <tr>
               <td>機架/動力</td>
-              <td>依 AUW 與推力台架資料選擇；本配置優先評估 600–700 mm、12–15 吋槳、6S 動力平台</td>
-              <td>約 2.8 kg AUW 不宜直接以 F450／10 吋槳作為既定方案；DShot 須確認飛控、ESC 與配線相容</td>
+              <td>依 AUW 與推力台架資料選擇；本配置採 600–700 mm、12–15 吋槳、6S 動力平台</td>
+              <td>AUW ≤ 2.8 kg 不宜直接以 F450／10 吋槳作為既定方案；DShot600 須確認飛控、ESC 與配線相容</td>
             </tr>
             <tr>
               <td>電源</td>
-              <td>依峰值電流與電壓選擇電源模組；優先評估 6S 電池與獨立穩壓器</td>
-              <td>Jetson 供電應使用符合載板輸入規格的獨立 DC-DC，並量測壓降、突波與熱餘裕</td>
+              <td>依峰值電流與電壓選擇電源模組；採用 6S 電池與獨立穩壓器</td>
+              <td>Novatek 800 platform 供電應使用符合載板輸入規格的獨立 DC-DC，並量測壓降、突波與熱餘裕</td>
             </tr>
             <tr>
               <td>遙控</td>
@@ -1072,14 +1073,14 @@ flowchart TB
           <tbody>
             <tr>
               <td>雙目相機+IMU（VIO）</td>
-              <td>Intel RealSense D455 或 OV9281 雙目模組</td>
+              <td>Intel RealSense D455；替代方案須具同步雙目與 IMU，並依供應商規格核准</td>
               <td>USB3 → 伴飛電腦</td>
-              <td>VIO 視覺慣性里程計</td>
+              <td>D455 的雙目深度與 RGB 感測器均採 global shutter。IMU 隨硬體版本而異（例如 BMI055、BMI085），須依交付件確認型號與相機版本，並記錄 hardware timestamp、camera-to-IMU 外參與驅動程式版本。</td>
             </tr>
             <tr>
               <td>雷射測距儀</td>
-              <td>TFmini Plus / Benewake TF02 / LightWare SF30</td>
-              <td>UART/I2C → 飛控</td>
+              <td>Benewake TFmini Plus</td>
+              <td>TFmini Plus 基準採 UART 直連飛控，使用 PX4 tfmini 驅動；若提案改用 I²C，須先以指定驅動與凍結韌體完成實機驗證。</td>
               <td>高度計（EKF2 融合 + 落地偵測）</td>
             </tr>
             <tr>
@@ -1091,14 +1092,14 @@ flowchart TB
             <tr>
               <td>GPS/Mag</td>
               <td>M9N/M10 模組</td>
-              <td>UART → 飛控</td>
-              <td>室外定位；室內靠 VIO</td>
+              <td>GNSS 以 UART → 飛控；外接磁力計依模組以 I²C 接線</td>
+              <td>室外融合 GNSS 與 VIO；室內驗證 GPS-denied 定位</td>
             </tr>
             <tr>
               <td>伴飛電腦</td>
-              <td>Jetson Orin NX（需要 GPU 做 VIO/避障）或 Pi 5（勉強）</td>
+              <td>Novatek 800 platform</td>
               <td>—</td>
-              <td>跑整套 ROS 2</td>
+              <td>以實板驗證 ROS 2 Jazzy、D455、DDS 及 VIO／規劃／記錄並行負載</td>
             </tr>
           </tbody>
         </table>
@@ -1126,7 +1127,7 @@ flowchart TB
             <tr>
               <th scope="col">#</th>
               <th scope="col">準則</th>
-              <th scope="col">建議值</th>
+              <th scope="col">驗收門檻</th>
               <th scope="col">意義</th>
             </tr>
           </thead>
@@ -1134,31 +1135,31 @@ flowchart TB
             <tr>
               <td>1</td>
               <td>推重比 T/W</td>
-              <td>任務型 ≥ 2.0；需抗風或機動 ≥ 2.5</td>
-              <td>總最大推力除以全重量；懸停僅使用一半推力，其餘為餘裕</td>
+              <td>≥ 2.0，且單軸最大靜推力 ≥1.4 kgf</td>
+              <td>總最大靜推力除以全裝重量；推力占比與油門百分比須由實測曲線分別判定</td>
             </tr>
             <tr>
               <td>2</td>
               <td>懸停油門</td>
-              <td>≤ 50–55%</td>
-              <td>油門越低餘裕越大、溫升越低；高於 65% 即不合格</td>
+              <td>≤55%</td>
+              <td>由交付動力組的推力曲線讀取懸停點油門</td>
             </tr>
             <tr>
               <td>3</td>
               <td>懸停效率</td>
-              <td>≥ 7–10 g/W</td>
+              <td>≥9 g/W</td>
               <td>每瓦特產生的推力克數，直接決定續航</td>
             </tr>
             <tr>
               <td>4</td>
               <td>續航時間</td>
-              <td>≥ 任務需求，開發機建議 ≥ 15 分鐘</td>
+              <td>單顆電池連續懸停 ≥15 分鐘</td>
               <td>以懸停狀態與 80% 可用容量計</td>
             </tr>
             <tr>
               <td>5</td>
               <td>電氣安全餘裕</td>
-              <td>見本節第五步</td>
+              <td>四軸實測峰值電流 × 1.2 ≤80 A</td>
               <td>峰值電流、電池 C 數、ESC 耐流、線徑與連接器皆須保留係數</td>
             </tr>
           </tbody>
@@ -1166,148 +1167,12 @@ flowchart TB
       </div>
 
       <h3>紙上評估流程（五步）</h3>
-      <p><strong>第一步：估算全裝重量（AUW）</strong>。將所有零組件逐項加總後追加 10–15% 容差。以本藍圖配置為例的估算表如下。</p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">項目</th>
-              <th scope="col">估重</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>機架 F450（含腳架）</td>
-              <td>約 300 g</td>
-            </tr>
-            <tr>
-              <td>馬達×4 與槳</td>
-              <td>約 450 g</td>
-            </tr>
-            <tr>
-              <td>飛控 Pixhawk 6C、GPS、TFmini、接收機</td>
-              <td>約 250 g</td>
-            </tr>
-            <tr>
-              <td>伴飛電腦 Jetson Orin NX 與載板</td>
-              <td>約 400 g</td>
-            </tr>
-            <tr>
-              <td>RealSense D455 與 Livox Mid-360</td>
-              <td>約 390 g</td>
-            </tr>
-            <tr>
-              <td>ESC、電源模組與配線</td>
-              <td>約 200 g</td>
-            </tr>
-            <tr>
-              <td>4S 5000 mAh 鋰電</td>
-              <td>約 570 g</td>
-            </tr>
-            <tr>
-              <td>小計</td>
-              <td>約 2560 g</td>
-            </tr>
-            <tr>
-              <td>加 12% 容差後之 AUW</td>
-              <td>約 2.8 kg</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p><strong>第二步：由推重比反推單軸推力需求</strong>。以 AUW 2.8 kg 與 T/W 2.0 計算總推力需求，再除以四軸得到單軸下限；同一算式同時給出懸停所需推力，作為後續查表的目標點。</p>
-      <div class="diagram">
-        <div class="diagram-head">
-          <p class="diagram-title">推力需求推算</p>
-          <span class="diagram-badge">紙上計算</span>
-        </div>
-<pre>
-單軸最大推力 ≥ AUW × T/W ÷ 4 = 2800 × 2.0 ÷ 4 = 1400 g ≈ 1.4 kg/軸
-懸停推力     = AUW ÷ 4         = 700 g/軸（即最大推力的 50%，合格）
-</pre>
-      </div>
-
-      <p><strong>第三步：選配馬達 × 螺旋槳 × 電壓並查原廠推力表</strong>。馬達規格表提供「電壓 × 槳徑 → 油門%、推力、電流」對照；以 2216/900KV 級馬達配 1045 槳、4S 為例，對照結果如下。</p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">油門</th>
-              <th scope="col">推力/軸</th>
-              <th scope="col">電流/軸</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>50%（懸停點）</td>
-              <td>約 700–750 g</td>
-              <td>約 7–8 A</td>
-            </tr>
-            <tr>
-              <td>100%</td>
-              <td>約 1.4–1.5 kg</td>
-              <td>約 18–20 A</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p>原廠推力表未涵蓋的組合不納入候選；沒有數據即沒有評估。</p>
-
-      <p><strong>第四步：續航計算</strong>。以第三步的懸停電流、4S 標稱電壓與 80% 可用容量計算懸停時間，並將伴飛電腦的功耗一併計入。</p>
-      <div class="diagram">
-        <div class="diagram-head">
-          <p class="diagram-title">懸停時間推算</p>
-          <span class="diagram-badge">紙上計算</span>
-        </div>
-<pre>
-懸停總電流 ≈ 4 軸 × 7.5 A + 伴飛電腦約 2 A = 32 A
-懸停總功率 ≈ 32 A × 14.8 V ≈ 470 W（懸停效率約 6 g/W）
-可用容量   = 5000 mAh × 80% = 4000 mAh
-懸停時間   ≈ 4 Ah ÷ 32 A × 60 ≈ 7.5 分鐘
-</pre>
-      </div>
-      <p>此一基準配置的估算結果為 7.5 分鐘，低於本節準則表的 15 分鐘建議值，且加大電池會提高 AUW 並推高懸停推力需求，兩者互為因果。評估以三種方式處理：其一，改用更高效率的動力組合（低 KV 馬達搭配更大槳，目標懸停效率 10 g/W 級）；其二，加大電池容量（如 4S 8000–10000 mAh），並以新 AUW 重跑第二步與第三步；其三，調整任務設計，以分段任務與更換電池運行。實務上，開發機常以前兩項並行處理，並將續航列為供應商規格文件的量測項，於採購前即要求對方以推力台架數據證明達標。</p>
-
-      <p><strong>第五步：電氣安全餘裕</strong>。以 100% 油門電流推算峰值總電流，逐一檢查 ESC、電池、連接器、線徑與電源模組的額定值。</p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">項目</th>
-              <th scope="col">計算</th>
-              <th scope="col">合格標準</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>峰值總電流</td>
-              <td>4 × 20 A × 1.2 = 96 A</td>
-              <td>以 100 A 設計</td>
-            </tr>
-            <tr>
-              <td>ESC</td>
-              <td>單軸持續 ≥ 懸停電流 × 1.5；峰值耐流 ≥ 單軸滿油門</td>
-              <td>35–40 A 級</td>
-            </tr>
-            <tr>
-              <td>電池 C 數</td>
-              <td>100 A ≤ 5 Ah × C × 0.8 → C ≥ 25</td>
-              <td>25C 以上，放電壓降小於 0.4 V</td>
-            </tr>
-            <tr>
-              <td>連接器與線徑</td>
-              <td>XT60 額定 60 A 低於峰值 96 A</td>
-              <td>使用 XT90 與 12 號矽膠線</td>
-            </tr>
-            <tr>
-              <td>電源模組</td>
-              <td>PM02/PM06 額定 ≥ 持續總電流</td>
-              <td>保留 30% 餘裕</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <p><strong>第一步：確認電池與全裝重量。</strong>電池規格為 6S、5000–6000 mAh、放電額定 ≥25C。使用同一交付配置與單顆滿充電池，包含 Novatek 800 platform、感測器、配線及全部實裝任務酬載；飛控、伴飛運算、感知與記錄按任務負載運行。逐項建帳後秤量可飛整機，AUW ≤2.8 kg；換用較大電池或增裝酬載時須重秤並重算續航。</p>
+      <p><strong>第二步：核對推重比。</strong>以 6S 供電、交付型號的馬達、槳與 ESC 實測靜推力。四軸同型時，T/W = 4 × 單軸最大靜推力（kgf）÷ 實秤 AUW（kg），須 ≥2.0。每軸最大靜推力亦須 ≥1.4 kgf。在 2.8 kg 上限，懸停需每軸 0.70 kgf，總最大推力至少 5.6 kgf。</p>
+      <p><strong>第三步：讀取懸停工作點。</strong>在該推力點由台架曲線讀取油門、電流及電壓，核對油門 ≤55%、動力效率 ≥9 g/W。此效率只計動力負載；估算整機續航時另計航電、感測器及 DC-DC 損耗。</p>
+      <p><strong>第四步：檢查續航預算。</strong>15 分鐘等於 0.25 小時。以標稱容量示範，若 5000／6000 mAh 各有 80% 供使用，15 分鐘所容許的整機平均電流上限分別為 16.0／19.2 A（4.0／4.8 Ah ÷ 0.25 h）。這是未扣除起降耗電的紙上上限。驗收以實測容量及整架次紀錄為準。以穩定懸停開始至結束計時，連續 ≥15 分鐘；以電池端電流積分核對整架次至落地的耗用容量 ≤該電池實測可用容量的 80%。記錄電池識別、容量測試條件、全裝重量、電壓、電流及起降與懸停時間。</p>
+      <p><strong>第五步：檢查電氣與熱餘裕。</strong>四軸滿油門實測總電流乘 1.2 須 ≤80 A。核對電池、XT90、線材、電源模組與 ESC 額定；10 分鐘懸停等效負載後，馬達須 &lt;80°C、ESC 須 &lt;100°C。</p>
+      <p class="table-note">舊 4S 範例用 5 Ah × 80% ÷ 32 A × 60 估得 7.5 分鐘；其估重 2560 g 加 12% 為 2867.2 g，亦超出上限。此例僅說明淘汰原因。V3 依台架與航電負載估算，V4 用繫留實測電池電流核對，V5 以完整架次實飛紀錄結案。採購與驗收依 <a href="ros2_px4_drone_vendor_spec.html#power">供應商動力性能規格</a> 及 <a href="ros2_px4_drone_vv_spec.html#endurance">PWR-007 續航取證方式</a>。</p>
 
       <h3>台架與實機驗證（風險遞增）</h3>
       <ol class="steps">
@@ -1329,13 +1194,13 @@ flowchart TB
         </li>
         <li>
           <h3>失效演練</h3>
-          <p>低電壓 failsafe 與單軸失效（motor failure detection）行為驗證；四軸單軸失效不可恢復，failsafe 設計與演練為唯一緩解。</p>
+          <p>低電壓與感測／通訊故障先於 SITL、log replay 及無槳台架驗證，再依 V4 核准案例取證。單馬達失效的分析與模擬須說明四軸控制能力限制。</p>
         </li>
       </ol>
 
       <div class="note">
         <p class="note-title">評估順序</p>
-        <p>動力評估的順序為：先算重量、再算推力、查表選配、計算電氣與續航、最後以台架量測驗證。核心是懸停油門落在 50% 左右且每個電氣環節皆有餘裕；供應商交付驗收時，本節準則即為動力部分的檢查標準（對應供應商規格文件第 2 節動力性能規格）。</p>
+        <p>動力評估的順序為：先算重量、再算推力、查表選配、計算電氣與續航、最後以台架量測驗證。懸停油門須 ≤55%且每個電氣環節皆有餘裕；供應商交付驗收時，本節準則即為動力部分的檢查標準（對應供應商規格文件第 2 節動力性能規格）。</p>
       </div>
 
       <div class="note">
@@ -1423,7 +1288,7 @@ flowchart TB
             </tr>
             <tr>
               <td>局部規劃/避障</td>
-              <td>EGO-Swarm <code>ros2_version</code> 分支（需驗證 Jazzy 相容性）、GPU MPPI，或 Nav2（僅適合經明確 2D 簡化的情境）</td>
+              <td>EGO-Swarm <code>ros2_version</code> 分支（需驗證 Jazzy 相容性）、GPU MPPI（候選，須確認板端後端支援及效能），或 Nav2（僅適合經明確 2D 簡化的情境）</td>
               <td>動態閃避障礙、平滑軌跡</td>
             </tr>
             <tr>
@@ -1517,7 +1382,7 @@ flowchart TB
       <ol>
         <li>算力限制：3D 規劃、voxel 建圖與 VIO 需要大量 CPU/GPU 資源，Pixhawk 的 STM32 無法承擔。</li>
         <li>即時性分工：飛控必須維持硬即時確定性；規劃演算法的執行時間不確定，若納入飛控將危害飛行安全。</li>
-        <li>失敗隔離：規劃 node 失效時，飛控仍可透過定高、懸停、RTL 等 fail-safe 接管；這也是 rangefinder 直接連接飛控的原因。</li>
+        <li>失敗隔離：規劃 node 失效須由 watchdog 處理過期 setpoint，並依仍有效的定位請求安全模式。測距儀提供高度資料；水平定位須另有有效來源。</li>
       </ol>
 
       <h3>PX4 內建導航能力的適用範圍</h3>
@@ -1582,7 +1447,7 @@ flowchart TB
         OFFB["Offboard 模式 Collision Prevention Failsafe"]
         UXCE_C["uXRCE-DDS client"]
     end
-    subgraph CC["Jetson Orin NX — ROS 2 Jazzy"]
+    subgraph CC["Novatek 800 platform — ROS 2 Jazzy"]
         AGENT["micro-XRCE-DDS Agent"]
         subgraph STACK["ROS 2 自主堆疊"]
             VIO["OpenVINS 視覺慣性里程計"]
@@ -1597,8 +1462,8 @@ flowchart TB
     ESC["ESC → 4 馬達"]
     CAM -- "USB3 影像+IMU" --> VIO
     LID -- "乙太網路點雲" --> MAP
-    RNG -- "UART/I2C" --> EKF
-    GPS -- "UART" --> EKF
+    RNG -- "UART" --> EKF
+    GPS -- "GNSS UART / Mag I2C" --> EKF
     RC -- "SBUS/ELRS" --> OFFB
     VIO -- "visual odometry /fmu/in/vehicle_visual_odometry" --> EKF
     APR -- "tag pose（降落用）" --> MISSION
@@ -1606,18 +1471,18 @@ flowchart TB
     GP --> LP
     LP --> MISSION
     MISSION -- "trajectory_setpoint /fmu/in/*" --> OFFB
-    UXCE_C &lt;== "micro XRCE-DDS UDP 8888 / px4_msgs" ==> AGENT
+    UXCE_C &lt;== "uXRCE-DDS / frozen transport / px4_msgs" ==> AGENT
     OFFB --> ESC
     GCS -. "MAVLink" .-> FC
 </pre>
         <details>
           <summary>ASCII 版本（離線備用）</summary>
 <pre>
-[相機D455]──USB──┐                      ┌──UART/I2C──[測距儀]
+[相機D455]──USB──┐                      ┌──UART──[測距儀]
                  ▼                      │
           ┌──────────────┐   uXRCE-DDS  │      ┌─────────────┐
-[LiDAR]─網路─▶│  Jetson/ROS2  │◀══px4_msgs═══▶│  Pixhawk/PX4 │──▶ ESC/馬達
-   │          │ VIO│AprilTag│  │  (UDP 8888)   │  EKF2+Offboard│
+[LiDAR]─網路─▶│ Novatek 800  │◀══px4_msgs═══▶│  Pixhawk/PX4 │──▶ ESC/馬達
+   │          │ VIO│AprilTag│  │  (依凍結介面) │  EKF2+Offboard│
    ▼          │ 規劃│避障│   │               └──────┬────────┘
  voxel地圖     └──────────────┘               UART │  RC
                                                 ▼
@@ -1837,13 +1702,13 @@ Gazebo Classic (gazebo11，已於 2025/1 終止支援)
             </tr>
             <tr>
               <td>飛控 → ROS 2</td>
-              <td><code>/fmu/out/vehicle_odometry</code>、<code>vehicle_local_position</code>、<code>distance_sensor</code></td>
+              <td><code>/fmu/out/vehicle_odometry</code>、<code>/fmu/out/vehicle_local_position</code>（各 ≥50 Hz）；<code>/fmu/out/distance_sensor</code>（≥30 Hz）</td>
               <td>狀態回傳</td>
             </tr>
             <tr>
               <td>ROS 2 → 飛控</td>
               <td><code>/fmu/in/offboard_control_mode</code> + <code>trajectory_setpoint</code></td>
-              <td><code>OffboardControlMode</code> 必須持續高於 2 Hz，且進入 Offboard 前通常需先穩定傳送超過 1 秒；setpoint 更新率依控制方式與安全需求另定</td>
+              <td><code>OffboardControlMode</code> 必須持續高於 2 Hz，且進入 Offboard 前須先穩定傳送超過 1 秒；setpoint 更新率依控制方式與安全需求另定</td>
             </tr>
             <tr>
               <td>AprilTag</td>
@@ -1857,7 +1722,7 @@ Gazebo Classic (gazebo11，已於 2025/1 終止支援)
             </tr>
             <tr>
               <td>啟動 DDS</td>
-              <td>Agent：<code>MicroXRCEAgent udp4 -p 8888</code>；實機參數 <code>UXRCE_DDS_PTCFG</code></td>
+              <td>SITL UDP 範例：<code>MicroXRCEAgent udp4 -p 8888</code>；實機依凍結的 transport 與參數檔啟動</td>
               <td>橋接設定</td>
             </tr>
           </tbody>
@@ -1895,7 +1760,7 @@ Gazebo Classic (gazebo11，已於 2025/1 終止支援)
         </li>
       </ol>
 
-      <h3>實機前必要驗收</h3>
+      <h3>實機前必要驗收</h3><p>PX4 v1.16.0 預設 <code>dds_topics.yaml</code> 將 <code>/fmu/in/distance_sensor</code> 列為 ROS 2 → 飛控的輸入。專案另要求飛控 → 伴飛電腦的 <code>/fmu/out/distance_sensor</code>；須在凍結的供應商 build 中確認或加入此 publication，並於伴飛電腦實測 ≥30 Hz。 V1 使用 SITL 驗證模擬介面與控制。V3 使用交付整機取得 SYS-004 測距輸出及 SYS-005 QGC 雙介面證據（UDP 14550 與 serial 分別連線，延遲各 &lt;500 ms）。 <a href="https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf">RealSense D400 Series Datasheet</a> · <a href="https://docs.px4.io/main/en/sensor/tfmini">PX4 TFmini interface</a> · <a href="https://raw.githubusercontent.com/PX4/PX4-Autopilot/v1.16.0/src/modules/uxrce_dds_client/dds_topics.yaml">PX4 v1.16.0 DDS topic map</a></p>
         <ul>
           <li><strong>座標系：</strong>明確定義 ROS ENU/FLU、PX4 NED/FRD、camera optical frame 與 body-to-sensor 外參轉換。</li>
           <li><strong>時間同步：</strong>量測 camera／IMU timestamp、PX4 與伴飛電腦時鐘偏差、VIO end-to-end latency，並依結果設定 EKF2 delay。</li>
@@ -1903,7 +1768,8 @@ Gazebo Classic (gazebo11，已於 2025/1 終止支援)
           <li><strong>失效測試：</strong>逐項驗證 VIO timeout、LiDAR timeout、ROS 2 process crash、DDS link loss、伴飛電腦重啟、RC 接管，以及 <code>COM_OF_LOSS_T</code>／<code>COM_OBL_RC_ACT</code> 的行為。</li>
           <li><strong>模擬限制：</strong>Gazebo 影像無法完整重現曝光、動態模糊、USB 丟包、振動與硬體同步，不可用 SITL 成功取代實飛驗證。</li>
         </ul>
-        <h3>參考資源</h3>
+        <h3 id="outdoor">室外定位與任務驗收</h3><p>W20 保留室內 M5。W24 目標為開闊室外場景，融合 GNSS 與 VIO，記錄定位、風況、全機耗電與日照下的降落結果。若任務涵蓋遮蔽區或室內外轉換，W26 另驗雙向轉換（建議各 3 次），以獨立軌跡核對切換誤差與恢復時間。依通道淨空與地速於試前凍結門檻，並確認定位劣化時可用的 failsafe。</p><p>首輪採乾燥無雨場地，建議平均風 ≤2 m/s、最大陣風 ≤3 m/s；定點 3 次、每次 60 秒，以獨立軌跡量測，每次水平誤差 P95 ≤1.0 m。全酬載量測停止距離並保留定位誤差與場地安全餘裕。AprilTag 偵測率 ≥99%，各次落點誤差 &lt;0.50 m；建議落地剩餘電量 ≥20%，必要時提高返航餘裕。每個宣告場景以同一凍結版本連續完成兩次全任務，零碰撞、零越界、零人工接管。 <a href="ros2_px4_drone_vv_spec.html#outdoor">室外 V&amp;V 門檻與取證方法</a>。</p>
+      <h3>參考資源</h3>
       <ul class="refs">
         <li>
           <a href="https://docs.px4.io/main/en/ros2/user_guide" target="_blank" rel="noopener noreferrer">
@@ -1957,7 +1823,8 @@ Gazebo Classic (gazebo11，已於 2025/1 終止支援)
       </ul>
     </section>
 
-  </main>
+  <section class="section" id="interface-audit"><h2>感測器、通訊與階段驗收共用準則</h2><p>D455 的 stereo depth 與 RGB 均為 global shutter；IMU 型號依實裝硬體版本確認（可能為 BMI055 或 BMI085）。記錄相機序號、韌體、librealsense、ROS 2 driver、camera-to-IMU 外參與時間偏移。TFmini Plus 採 UART 直連 PX4；I²C 替代方案須以指定驅動及凍結韌體完成驗證。GPS 模組以 UART 傳 GNSS，外接磁力計依模組接線使用 I²C，逐項核對線序。</p><p>相機約 30 fps，影像遺失率 ≤1%；VIO 約 30–50 Hz。IMU 的發布率與相機／IMU 容許時間偏移依交付型號在 V0 規劃、V3 量測並凍結；頻率與時間同步分別驗收。/fmu/out/vehicle_odometry 與 /fmu/out/vehicle_local_position 各 ≥50 Hz，實機 /fmu/out/distance_sensor 自 V3 起 ≥30 Hz。OffboardControlMode &gt;2 Hz，進入前持續串流 &gt;1 秒。在同一測試窗口、凍結的 transport 與 QoS 下，於伴飛訂閱端量測實際接收頻率；以 rosbag 時間戳記與 ros2 topic hz 交叉核對，記錄量測時長、平均頻率、最大訊息間隔及遺失／倒退情形。測試案例在執行前定義取樣窗口與可容許間隔，並在全任務負載下測量。 相機左右目影像的預期影格數依設定 fps 與窗口計算，掉幀亦計入；使用同一 clock domain 核對 timestamp 與延遲，SITL 採 simulation time，實機記錄時鐘轉換與同步誤差。QGC 的 &lt;500 ms 延遲須在測試案例凍結起訖端點及量測方法，UDP 與 serial 各留紀錄。</p><p>於 V0 確認相機的 VIO／建圖視野與降落全程的 AprilTag 可見範圍；若需增設下視相機，須核准型號、標定與介面，重算 AUW／續航並重驗受影響項。高度融合須凍結 EKF2_RNG_CTRL 與 EKF2_HGT_REF；室外依地形、速度及有效量程選擇 conditional range aid 等策略，另驗超量程、地面突變與資料失效。</p><p>VIO 停發時即使 Offboard 心跳仍在，也須由 companion watchdog 監測時間戳記／有效性並請求預定安全模式；另驗證 PX4 位置失效處置。DDS／companion 斷線則驗證 Offboard 心跳消失後的 COM_OF_LOSS_T 與 COM_OBL_RC_ACT。RC loss 須核對 COM_RC_LOSS_T、NAV_RCL_ACT 與 COM_RCL_EXCEPT；低電量須核對 BAT_LOW_THR、BAT_CRIT_THR、BAT_EMERGEN_THR 與 COM_LOW_BAT_ACT。按仍有效的定位選擇處置，Hold 需要有效局部位置，Return 需要有效全域位置與返航點；不得假定失去 VIO 後仍可定點。重啟後須重新驗證狀態、串流及人工授權後才恢復 Offboard。</p><p>故障注入先於 V1 SITL 與 V3 無槳台架完成，再於 V4 受控繫留驗證核准項目及反應時間。記錄失效開始、偵測、模式請求、PX4 實際模式與接管時刻；逾時值、允許反應時間與安全距離在測試案例中事先凍結。V5 沿用已驗證的 failsafe，核對實機 RC 接管與紀錄。</p><p>階段以 V&amp;V §5 為共同閘門。V0 完成介面與風險審查；V1 在 M3 後完成全部適用模擬準則；dev kit 可並行預檢。V3 以整機完成無槳台架及動力台架適用項，V4 才驗證繫留振動、實飛反應時間與續航預算；V5 以自由實飛完成感知／導航與 PWR-007，V6 於 W20 完成室內 M5。W24 室外及選配 W26 轉換場景須沿用該基準，變更映像、參數或感測配置後重驗受影響項。 <a href="ros2_px4_drone_vv_spec.html#sec5">V&amp;V phase gates</a> · <a href="ros2_px4_drone_vv_spec.html#sec4">Requirements verification matrix</a> · <a href="https://docs.px4.io/v1.16/en/config/safety">PX4 v1.16 Failsafe Configuration</a> · <a href="https://docs.px4.io/v1.16/en/advanced_config/tuning_the_ecl_ekf">PX4 v1.16 EKF2</a></p><p>W24 的進入條件為室內 M5 完成、室外適用許可與試前環境門檻確認、變更項回歸通過；退出須有 W21 定點、W22 路線／降落及兩次全任務紀錄。W26 僅在任務需要時執行，進入前須有 W24 基準與轉換案例；退出須有雙向切換及兩次該場景全任務紀錄。每階段由 TL 核對證據並簽核，整合／展示由利害關係人簽認。</p></section>
+</main>
 </div>
 
 <footer class="site-footer">

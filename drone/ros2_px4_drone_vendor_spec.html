@@ -825,7 +825,8 @@
       <a href="#sec4"><span class="n">04</span><span>分批交付計畫</span></a>
       <a href="#sec5"><span class="n">05</span><span>台架驗收清單</span></a>
       <a href="#sec6"><span class="n">06</span><span>變更與爭議管理</span></a>
-    </nav>
+    <a href="#interface-audit">感測器、通訊與階段驗收共用準則</a>
+</nav>
     <p class="toc-note">本頁為正式契約文件，全部 CSS 內嵌、無 JavaScript 與外部相依資源，可離線開啟。</p>
   </aside>
 
@@ -916,22 +917,22 @@
             <tr>
               <td>飛控</td>
               <td>Pixhawk 6C 等級（FMUv6C）以上</td>
-              <td>至少 2 組可用 UART、1 組 I2C；支援本專案凍結的 PX4 v1.16.x 指定 commit；未經核准不得替換版本</td>
+              <td>依 DDS、TFmini Plus、GNSS、RC 與 QGC 併用配置列出 port allocation，至少 2 組可用 UART、1 組 I2C；支援本專案凍結的 PX4 v1.16.x 指定 commit；未經核准不得替換版本</td>
             </tr>
             <tr>
               <td>韌體</td>
-              <td>PX4 v1.16.x 指定 commit；<code>px4_msgs</code>、Micro XRCE-DDS Agent、Ubuntu、ROS 2、JetPack/L4T 與感測器 driver 版本均須凍結並交付版本清單</td>
+              <td>PX4 v1.16.x 指定 commit；<code>px4_msgs</code>、Micro XRCE-DDS Agent、板端 OS、ROS 2、BSP/SDK 與感測器 driver 版本均須凍結並交付版本清單</td>
               <td>出廠前以指定 commit SHA 編譯</td>
             </tr>
             <tr>
               <td>測距儀</td>
-              <td>Benewake TFmini Plus（UART 或 I2C）</td>
+              <td>TFmini Plus 基準採 UART 直連飛控，使用 PX4 tfmini 驅動；若提案改用 I²C，須先以指定驅動與凍結韌體完成實機驗證。</td>
               <td>直上飛控，由 EKF2 原生融合</td>
             </tr>
             <tr>
               <td>雙目相機+IMU</td>
               <td>Intel RealSense D455 等級</td>
-              <td>USB 3.x 直接連伴飛電腦；深度/stereo 感測器採 global shutter，RGB 感測器採 rolling shutter，內建 Bosch BMI055 IMU；須交付 hardware timestamp、camera-to-IMU 外參與 ROS 2 driver 版本</td>
+              <td>USB 3.x 直接連伴飛電腦；D455 的雙目深度與 RGB 感測器均採 global shutter。IMU 隨硬體版本而異（例如 BMI055、BMI085），須依交付件確認型號與相機版本，並記錄 hardware timestamp、camera-to-IMU 外參與驅動程式版本。</td>
             </tr>
             <tr>
               <td>3D LiDAR（選配）</td>
@@ -941,12 +942,12 @@
             <tr>
               <td>GPS/Mag</td>
               <td>u-blox M9N 等級</td>
-              <td>UART 連飛控</td>
+              <td>GNSS 以 UART 連飛控，外接磁力計依模組使用 I²C；交付線序圖</td>
             </tr>
             <tr>
               <td>伴飛電腦</td>
-              <td>NVIDIA Jetson Orin NX 16GB 等級</td>
-              <td>預載 Ubuntu 24.04 與 ROS 2 Jazzy；供應商僅需交付可開機環境</td>
+              <td>Novatek 800 platform</td>
+              <td>供應商交付可開機映像、確切板號、記憶體配置、BSP/SDK、OS 與驅動版本，列明 USB 3.x、UART、供電與散熱條件。團隊於實板驗證 ROS 2 Jazzy 與相機／IMU、DDS 相容性</td>
             </tr>
             <tr>
               <td>機架與動力</td>
@@ -956,12 +957,12 @@
             <tr>
               <td>電源</td>
               <td>電源模組依峰值電流與電壓選擇；伴飛電腦以獨立 DC-DC 穩壓器供電</td>
-              <td>穩壓器須符合 Jetson 載板輸入規格，並量測壓降、突波與熱餘裕；峰值總電流以 80 A 設計，連接器採 XT90</td>
+              <td>穩壓器須符合 Novatek 800 platform 載板輸入規格，並量測壓降、突波與熱餘裕；峰值總電流以 80 A 設計，連接器採 XT90</td>
             </tr>
             <tr>
               <td>電池</td>
-              <td>6S 5000–6000 mAh 級，放電 25C 以上</td>
-              <td>放電壓降小於 0.4 V；容量以續航標準（第 2 節動力性能規格表）反推，並於台架數據確認</td>
+              <td>6S、5000–6000 mAh、放電額定 ≥25C</td>
+              <td>放電壓降的負載、SOC、溫度與量測位置須在電氣附件定義，並確認最低負載電壓高於所用設備與電池允許下限；容量以續航標準（第 2 節動力性能規格表）反推，並於台架數據確認</td>
             </tr>
             <tr>
               <td>振動與機構</td>
@@ -979,7 +980,8 @@
 
       <p class="table-note">「等級」指同等或更高規格；若替代品在介面、供電或驅動上與表列不同，須於第 3 節介面凍結前完成書面確認。</p>
 
-      <h3>動力性能規格（量化驗收基準）</h3>
+      <h3 id="power">動力性能規格（量化驗收基準）</h3>
+      <p>使用同一交付配置與單顆滿充電池，包含 Novatek 800 platform、感測器、配線及全部實裝任務酬載；飛控、伴飛運算、感知與記錄按任務負載運行。以穩定懸停開始至結束計時，連續 ≥15 分鐘；以電池端電流積分核對整架次至落地的耗用容量 ≤該電池實測可用容量的 80%。記錄電池識別、容量測試條件、全裝重量、電壓、電流及起降與懸停時間。 <a href="ros2_px4_drone_vv_spec.html#endurance">PWR-007 續航取證方式</a>。</p>
       <p>機架與動力、電源、電池三項之合格判定，以下表為準；出廠測試報告必須附推力台架數據作為佐證。本表以 6S 動力平台為設計基準；動力元件（馬達、槳、ESC、電池）必須綁定確切型號，並以原廠推力表與推力台架量測驗證，口頭承諾不作為驗收依據。</p>
 
       <div class="table-wrap">
@@ -1000,11 +1002,11 @@
             <tr>
               <td>推重比 T/W</td>
               <td>≥ 2.0</td>
-              <td>單軸最大推力 × 4 ÷ AUW</td>
+              <td>四軸同型，6S 同一馬達／槳／ESC 組合的單軸最大靜推力（kgf）× 4 ÷ 實秤 AUW（kg）</td>
             </tr>
             <tr>
               <td>單軸最大推力</td>
-              <td>≥ 1.4 kg</td>
+              <td>≥1.4 kgf</td>
               <td>推力台架滿油門量測</td>
             </tr>
             <tr>
@@ -1025,7 +1027,7 @@
             <tr>
               <td>續航時間</td>
               <td>≥ 15 分鐘（懸停、80% 可用容量）</td>
-              <td>實測或以台架數據計算並附算式</td>
+              <td>V3 交付台架數據與整機耗電推算；V4 繫留核對，V5 以連續實飛懸停紀錄完成系統驗收</td>
             </tr>
             <tr>
               <td>溫升</td>
@@ -1046,17 +1048,18 @@
 
       <p>本節為雙方凍結的介面清單。凍結後任何變更皆進入第 6 節的變更管理程序。uXRCE-DDS Agent 由本團隊於伴飛電腦運行，供應商僅需確保飛控端 client 已啟用並可連線。</p>
 
+      <h3>室外驗收所需交付證據</h3><p>隨 W11 整機提供板端版本清單、滿載電源及熱量測、全裝重量及動力台架數據。團隊使用交付配置同步執行 VIO、規劃與記錄，量測頻率、延遲與整機耗電；室外飛行由團隊驗收。W20 室內 M5 完成後，以 W24 開闊場為目標；任務含遮蔽或轉換時另排 W26。</p><p>首輪採乾燥無雨場地，建議平均風 ≤2 m/s、最大陣風 ≤3 m/s；定點 3 次、每次 60 秒，以獨立軌跡量測，每次水平誤差 P95 ≤1.0 m。全酬載量測停止距離並保留定位誤差與場地安全餘裕。AprilTag 偵測率 ≥99%，各次落點誤差 &lt;0.50 m；建議落地剩餘電量 ≥20%，必要時提高返航餘裕。每個宣告場景以同一凍結版本連續完成兩次全任務，零碰撞、零越界、零人工接管。 <a href="ros2_px4_drone_vv_spec.html#outdoor">室外 V&amp;V 門檻與取證方法</a>。</p>
       <h3>介面凍結清單</h3>
       <ol>
         <li><strong>PX4 韌體 commit SHA：</strong>由雙方於第一批交付前確認並記錄於本文件附件。</li>
         <li><strong><code>px4_msgs</code> 套件版本：</strong>與韌體 commit 對應，確保訊息定義一致。</li>
         <li><strong>airframe 參數集檔案：</strong>供應商依本團隊提供的 <code>.params</code> 檔載入，不得自行調整內容。</li>
         <li><strong>uXRCE-DDS transport：</strong>實機優先使用 UART 或專用 Ethernet；SITL 或核准的專用 UDP 網路可使用 Agent port 8888。<code>UXRCE_DDS_CFG</code>、<code>UXRCE_DDS_PTCFG</code> 等參數以凍結參數檔為準，不得將 <code>UXRCE_DDS_PTCFG</code> 等同 UDP port。</li>
-        <li><strong>MAVLink 遙測：</strong>QGC 以 UDP 14550 連線。</li>
+        <li><strong>MAVLink 遙測：</strong>QGC 須支援 UDP 14550 與 serial，兩者於 V3 分別驗收。</li>
       </ol>
 
       <h3>Topic 契約表</h3>
-      <p>本表沿用架構藍圖的 topic 速查表，為 DDS 橋接的驗收項目。頻率量測以 <code>ros2 topic hz</code> 為準。</p>
+      <p>PX4 v1.16.0 預設 <code>dds_topics.yaml</code> 將 <code>/fmu/in/distance_sensor</code> 列為 ROS 2 → 飛控的輸入。專案另要求飛控 → 伴飛電腦的 <code>/fmu/out/distance_sensor</code>；須在凍結的供應商 build 中確認或加入此 publication，並於伴飛電腦實測 ≥30 Hz。 V1 使用 SITL 驗證模擬介面與控制。V3 使用交付整機取得 SYS-004 測距輸出及 SYS-005 QGC 雙介面證據（UDP 14550 與 serial 分別連線，延遲各 &lt;500 ms）。 本表沿用架構藍圖的 topic 速查表，為 DDS 橋接的驗收項目。頻率在 companion 訂閱端以 <code>ros2 topic hz</code> 與 rosbag 交叉核對，採用文末共用量測準則。</p>
 
       <div class="table-wrap">
         <table>
@@ -1180,8 +1183,8 @@
             <tr>
               <td>第二批（整機）</td>
               <td>W11 前</td>
-              <td>完整可飛機體 ×2：機架、動力、伴飛電腦、相機、LiDAR、全部接線與安裝（第 2 組可降級為完整備件包，由採購方於議價前核定）</td>
-              <td>出廠測試報告（項目須涵蓋第 5 節 A–D 全部勾選項）、線序圖、電氣規格表、推力台架數據（對應第 2 節動力性能規格表之量測項）、實機秤重證明</td>
+              <td>完整可飛機體 ×2：機架、動力、伴飛電腦、相機、選配 LiDAR（依採購配置）、全部接線與安裝（第 2 組可降級為完整備件包，由採購方於議價前核定）</td>
+              <td>出廠測試報告（涵蓋第 5 節 A–D 的 V3 適用項；團隊自建 Agent 與自主節點的證據由團隊補齊）、線序圖、電氣規格表、推力台架數據（對應第 2 節動力性能規格表之量測項）、實機秤重證明</td>
             </tr>
           </tbody>
         </table>
@@ -1251,7 +1254,7 @@
         <h2>台架驗收清單（Checklist）</h2>
       </div>
 
-      <p>以下清單由本團隊於交付後 3 個工作日內執行；分 A–G 七組，每項含驗收方法與合格標準。任一「必要」項不通過即驗收失敗，該批次退回並進入第 6 節的修復程序。動力相關項目（F 組）以第 2 節「動力性能規格」表為判定基準。</p>
+      <p>各批交付後 3 個工作日內檢查該批適用項目。dev kit 可先查 UART 與 uORB 讀值；V3 退出須以交付整機完成 A–G 的 V3 適用檢查；G1 繫留振動與 D3 實際追蹤於 V4 完成；分 A–G 七組，每項含驗收方法與合格標準。任一「必要」項不通過即驗收失敗，該批次退回並進入第 6 節的修復程序。動力相關項目（F 組）以第 2 節「動力性能規格」表為判定基準。</p>
 
       <div class="table-wrap">
         <table>
@@ -1274,8 +1277,8 @@
             </tr>
             <tr>
               <td><span class="check-id">A2</span> 伴飛電腦供電軌</td>
-              <td>帶滿載（相機與 LiDAR 運轉）量測獨立 DC-DC 穩壓器輸出電壓軌</td>
-              <td>電壓在 Jetson 載板輸入規格容差內、紋波與壓降符合規格</td>
+              <td>帶滿載（相機與所有實裝感測器運轉，包含選配 LiDAR）量測獨立 DC-DC 穩壓器輸出電壓軌</td>
+              <td>電壓在 Novatek 800 platform 載板輸入規格容差內、紋波與壓降符合規格</td>
               <td><span class="req">必要</span></td>
             </tr>
           </tbody>
@@ -1290,7 +1293,7 @@
             <tr>
               <td><span class="check-id">B2</span> 參數集核對</td>
               <td>QGC 匯出參數與 <code>.params</code> 契約檔 diff</td>
-              <td>僅僅允許附件白名單所列 calibration／device ID 參數不同；飛行模式、failsafe、EKF、DDS、airframe、actuator 與 battery 參數必須一致且皆為校正類</td>
+              <td>僅僅允許附件白名單所列 calibration／device ID 參數不同；飛行模式、failsafe、EKF、DDS、airframe、actuator 與 battery 的非校正設定須與凍結檔一致</td>
               <td><span class="req">必要</span></td>
             </tr>
             <tr>
@@ -1301,8 +1304,8 @@
             </tr>
             <tr>
               <td><span class="check-id">B4</span> RC 綁定與接管</td>
-              <td>模擬失聯</td>
-              <td>觸發設定之 failsafe（RTL 或 Hold）</td>
+              <td>無槳台架分別演示模式切換與模擬 RC 失聯</td>
+              <td>模式切換可取得控制權；RC loss 行為依凍結參數與可用定位處置，並核對 Offboard 例外設定</td>
               <td><span class="req">必要</span></td>
             </tr>
           </tbody>
@@ -1316,7 +1319,7 @@
             </tr>
             <tr>
               <td><span class="check-id">C2</span> 雙目相機</td>
-              <td>rosbag 錄 10 秒左右目影像與 IMU</td>
+              <td>核對 D455 版本與實裝 IMU、標定檔及驅動版本；以 rosbag 錄製 10 秒左右目影像與 IMU</td>
               <td>影像 30fps 左右、無掉幀超過 1%、IMU 時間戳與影像同步</td>
               <td><span class="req">必要</span></td>
             </tr>
@@ -1331,20 +1334,20 @@
             <tr>
               <th class="group-cell" rowspan="3" scope="rowgroup">D DDS 橋接</th>
               <td><span class="check-id">D1</span> Agent 連線</td>
-              <td>伴飛電腦運行 <code>MicroXRCEAgent udp4 -p 8888</code></td>
+              <td>伴飛電腦依凍結的 transport 啟動 Agent；僅核准的 UDP 配置使用 <code>MicroXRCEAgent udp4 -p 8888</code></td>
               <td>client 連上、無斷線重連</td>
               <td><span class="req">必要</span></td>
             </tr>
             <tr>
               <td><span class="check-id">D2</span> topic 頻率對表</td>
-              <td><code>ros2 topic hz</code> 逐項量測第 3 節 Topic 契約表</td>
+              <td>在伴飛電腦以 <code>ros2 topic hz</code> 量測第 3 節各輸出，含 <code>/fmu/out/distance_sensor</code> ≥30 Hz（SYS-004）；另存 C1 飛控內部讀值與 E1 EKF2 融合紀錄</td>
               <td>全部達標</td>
               <td><span class="req">必要</span></td>
             </tr>
             <tr>
               <td><span class="check-id">D3</span> offboard 閉環</td>
               <td>發送 offboard_control_mode + trajectory_setpoint</td>
-              <td>飛控進入 offboard 且姿態響應正確（繫留或台架）</td>
+              <td>V3 無槳台架核對模式、setpoint 與控制輸出；V4 繫留確認實際追蹤反應</td>
               <td><span class="req">必要</span></td>
             </tr>
           </tbody>
@@ -1352,7 +1355,7 @@
             <tr>
               <th class="group-cell" rowspan="2" scope="rowgroup">E EKF2 融合</th>
               <td><span class="check-id">E1</span> 測距儀融合</td>
-              <td>開 <code>EKF2_RNG_CTRL</code> 懸停邏輯（台架）</td>
+              <td>開 <code>EKF2_RNG_CTRL</code> 依凍結模式檢查地面高度變化與融合狀態；V4 繫留再驗證高度追蹤</td>
               <td>EKF 狀態綠、無創新量發散</td>
               <td><span class="req">必要</span></td>
             </tr>
@@ -1368,7 +1371,7 @@
               <th class="group-cell" rowspan="3" scope="rowgroup">F 動力與安全</th>
               <td><span class="check-id">F0</span> 動力性能核對</td>
               <td>出廠推力台架數據對照第 2 節動力性能規格表逐項核對</td>
-              <td>全部量測項達標</td>
+              <td>全部 V3 適用量測項達標，PWR-007 提交推算，V5 取得續航結案證據</td>
               <td><span class="req">必要</span></td>
             </tr>
             <tr>
@@ -1380,7 +1383,7 @@
             <tr>
               <td><span class="check-id">F2</span> 電池 failsafe</td>
               <td>低電壓模擬</td>
-              <td>觸發設定之 failsafe</td>
+              <td>以電池訊號模擬觸發凍結閾值及動作，保存模式與時序，實飛按預定返航／備降預算中止</td>
               <td><span class="req">必要</span></td>
             </tr>
           </tbody>
@@ -1388,8 +1391,8 @@
             <tr>
               <th class="group-cell" rowspan="2" scope="rowgroup">G 機構</th>
               <td><span class="check-id">G1</span> 振動</td>
-              <td>怠速與半油門（繫留）錄 IMU</td>
-              <td>振動頻譜在飛控容許範圍</td>
+              <td>V3 檢查 mount 與固定；V4 繫留於核准轉速錄 IMU</td>
+              <td>V3 安裝檢查通過；V4 振動與 clipping 依凍結測試準則通過</td>
               <td><span class="req">必要</span></td>
             </tr>
             <tr>
@@ -1420,8 +1423,8 @@
 
       <ol>
         <li><strong>介面凍結項變更：</strong>第 3 節任一凍結項的變更須經雙方書面同意，並更新本文件版本號；未經同意即變更者視為交付不符。</li>
-        <li><strong>驗收失敗：</strong>驗收失敗項由供應商於 5 個工作日內修復並安排重驗；重驗仍以第 5 節同一清單執行。</li>
-        <li><strong>第二批延遲：</strong>第二批延遲每滿 1 週，交付驗收時程與里程碑（M4、M5）同步順延，並由雙方簽認順延紀錄。</li>
+        <li><strong>驗收失敗：</strong>供應商負責範圍內的驗收失敗項由供應商於 5 個工作日內修復並安排重驗；重驗仍以第 5 節同一清單執行。</li>
+        <li><strong>第二批延遲：</strong>第二批延遲每滿 1 週，交付驗收時程與里程碑（M4、M5、W24 室外及選配 W26）同步順延，並由雙方簽認順延紀錄。</li>
         <li><strong>第一批獨立性：</strong>第一批（dev kit）不受第二批延遲影響，其交付與驗收時點維持不變。</li>
       </ol>
 
@@ -1431,7 +1434,8 @@
       </div>
     </section>
 
-  </main>
+  <section class="section" id="interface-audit"><h2>感測器、通訊與階段驗收共用準則</h2><p>D455 的 stereo depth 與 RGB 均為 global shutter；IMU 型號依實裝硬體版本確認（可能為 BMI055 或 BMI085）。記錄相機序號、韌體、librealsense、ROS 2 driver、camera-to-IMU 外參與時間偏移。TFmini Plus 採 UART 直連 PX4；I²C 替代方案須以指定驅動及凍結韌體完成驗證。GPS 模組以 UART 傳 GNSS，外接磁力計依模組接線使用 I²C，逐項核對線序。</p><p>相機約 30 fps，影像遺失率 ≤1%；VIO 約 30–50 Hz。IMU 的發布率與相機／IMU 容許時間偏移依交付型號在 V0 規劃、V3 量測並凍結；頻率與時間同步分別驗收。/fmu/out/vehicle_odometry 與 /fmu/out/vehicle_local_position 各 ≥50 Hz，實機 /fmu/out/distance_sensor 自 V3 起 ≥30 Hz。OffboardControlMode &gt;2 Hz，進入前持續串流 &gt;1 秒。在同一測試窗口、凍結的 transport 與 QoS 下，於伴飛訂閱端量測實際接收頻率；以 rosbag 時間戳記與 ros2 topic hz 交叉核對，記錄量測時長、平均頻率、最大訊息間隔及遺失／倒退情形。測試案例在執行前定義取樣窗口與可容許間隔，並在全任務負載下測量。 相機左右目影像的預期影格數依設定 fps 與窗口計算，掉幀亦計入；使用同一 clock domain 核對 timestamp 與延遲，SITL 採 simulation time，實機記錄時鐘轉換與同步誤差。QGC 的 &lt;500 ms 延遲須在測試案例凍結起訖端點及量測方法，UDP 與 serial 各留紀錄。</p><p>於 V0 確認相機的 VIO／建圖視野與降落全程的 AprilTag 可見範圍；若需增設下視相機，須核准型號、標定與介面，重算 AUW／續航並重驗受影響項。高度融合須凍結 EKF2_RNG_CTRL 與 EKF2_HGT_REF；室外依地形、速度及有效量程選擇 conditional range aid 等策略，另驗超量程、地面突變與資料失效。</p><p>VIO 停發時即使 Offboard 心跳仍在，也須由 companion watchdog 監測時間戳記／有效性並請求預定安全模式；另驗證 PX4 位置失效處置。DDS／companion 斷線則驗證 Offboard 心跳消失後的 COM_OF_LOSS_T 與 COM_OBL_RC_ACT。RC loss 須核對 COM_RC_LOSS_T、NAV_RCL_ACT 與 COM_RCL_EXCEPT；低電量須核對 BAT_LOW_THR、BAT_CRIT_THR、BAT_EMERGEN_THR 與 COM_LOW_BAT_ACT。按仍有效的定位選擇處置，Hold 需要有效局部位置，Return 需要有效全域位置與返航點；不得假定失去 VIO 後仍可定點。重啟後須重新驗證狀態、串流及人工授權後才恢復 Offboard。</p><p>故障注入先於 V1 SITL 與 V3 無槳台架完成，再於 V4 受控繫留驗證核准項目及反應時間。記錄失效開始、偵測、模式請求、PX4 實際模式與接管時刻；逾時值、允許反應時間與安全距離在測試案例中事先凍結。V5 沿用已驗證的 failsafe，核對實機 RC 接管與紀錄。</p><p>階段以 V&amp;V §5 為共同閘門。V0 完成介面與風險審查；V1 在 M3 後完成全部適用模擬準則；dev kit 可並行預檢。V3 以整機完成無槳台架及動力台架適用項，V4 才驗證繫留振動、實飛反應時間與續航預算；V5 以自由實飛完成感知／導航與 PWR-007，V6 於 W20 完成室內 M5。W24 室外及選配 W26 轉換場景須沿用該基準，變更映像、參數或感測配置後重驗受影響項。 <a href="ros2_px4_drone_vv_spec.html#sec5">V&amp;V phase gates</a> · <a href="ros2_px4_drone_vv_spec.html#sec4">Requirements verification matrix</a> · <a href="https://docs.px4.io/v1.16/en/config/safety">PX4 v1.16 Failsafe Configuration</a> · <a href="https://docs.px4.io/v1.16/en/advanced_config/tuning_the_ecl_ekf">PX4 v1.16 EKF2</a></p><p>W24 的進入條件為室內 M5 完成、室外適用許可與試前環境門檻確認、變更項回歸通過；退出須有 W21 定點、W22 路線／降落及兩次全任務紀錄。W26 僅在任務需要時執行，進入前須有 W24 基準與轉換案例；退出須有雙向切換及兩次該場景全任務紀錄。每階段由 TL 核對證據並簽核，整合／展示由利害關係人簽認。</p></section>
+</main>
 </div>
 
 <footer class="site-footer">

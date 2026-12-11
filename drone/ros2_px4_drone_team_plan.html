@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="ROS 2 無人機系統團隊執行規劃：4–6 人分工、20 週階段規劃、供應商協作、每週節奏、風險與里程碑驗收。">
+<meta name="description" content="ROS 2 無人機系統團隊執行規劃：4–6 人分工、W20 室內、W24 室外及選配 W26 轉換場景規劃、供應商協作、每週節奏、風險與里程碑驗收。">
 <title>ROS 2 無人機系統 — 團隊執行規劃</title>
 <style>
   :root {
@@ -794,9 +794,9 @@
     <h1>ROS 2 無人機系統 <span class="h1-accent">— 團隊執行規劃</span></h1>
     <p class="subtitle">4–6 人小組 · 模擬優先 · 由 SITL 邁向實機</p>
     <ul class="chips" aria-label="規劃關鍵字">
-      <li>20 週 · 含 20% buffer</li>
+      <li>室內 W20 · 開闊室外 W24 · 轉換場景選配 W26</li>
       <li>5 個 Phase</li>
-      <li>M1–M5 里程碑</li>
+      <li>M1–M5 室內基準及室外驗收</li>
       <li>4–6 人編制</li>
       <li>SITL → 實體飛控無槳台架／replay → 繫留 → 實機；HITL 為可行性確認後的選配</li>
     </ul>
@@ -810,12 +810,13 @@
     <nav>
       <a href="#sec1"><span class="n">01</span><span>前提與資源配置</span></a>
       <a href="#sec2"><span class="n">02</span><span>團隊角色分工</span></a>
-      <a href="#sec3"><span class="n">03</span><span>階段規劃（20 週）</span></a>
+      <a href="#sec3"><span class="n">03</span><span>階段規劃（W1–W24／W26）</span></a>
       <a href="#sec4"><span class="n">04</span><span>與供應商的協作管理</span></a>
       <a href="#sec5"><span class="n">05</span><span>每週節奏</span></a>
       <a href="#sec6"><span class="n">06</span><span>風險清單</span></a>
       <a href="#sec7"><span class="n">07</span><span>里程碑驗收總表</span></a>
-    </nav>
+    <a href="#interface-audit">感測器、通訊與階段驗收共用準則</a>
+</nav>
     <p class="toc-note">本頁以表格與 ASCII 圖為主，無外部相依資源，可離線開啟。</p>
   </aside>
 
@@ -862,7 +863,7 @@
             </tr>
             <tr>
               <td>排程基準</td>
-              <td>20 週（含 20% buffer）</td>
+              <td>室內 20 週（含 20% buffer）；室外另估 4 週，選配轉換場景再加 2 週</td>
               <td>約 4 週保留給校正反覆迭代、交付延遲與整合風險</td>
             </tr>
           </tbody>
@@ -875,7 +876,7 @@
       </div>
 
       <h3>硬體資源數量</h3>
-      <p>整個 20 週中，同一時刻僅需 1 組整機處於可飛狀態；成員開發以 SITL 為主，硬體數量由風險規則與測試節奏反推，而非人數反推。</p>
+      <p>室內階段的 20 週中，同一時刻僅需 1 組整機處於可飛狀態；成員開發以 SITL 為主，硬體數量由風險規則與測試節奏反推，而非人數反推。</p>
 
       <div class="table-wrap">
         <table>
@@ -898,14 +899,14 @@
               <td>第 1 組為飛行組，維持凍結版本狀態；第 2 組為備援與台架 rig，承擔實驗性韌體與參數測試</td>
             </tr>
             <tr>
-              <td>電池（6S）</td>
+              <td>電池（6S、5000–6000 mAh、放電額定 ≥25C）</td>
               <td>每機 3–4 顆</td>
-              <td>續航 15 分鐘與約 1 小時充電時間之下，3 顆以上才能支撐一個下午的實飛測試節奏</td>
+              <td>每架配備多顆電池供架次間輪替；續航驗收使用其中一顆，單次連續懸停 ≥15 分鐘</td>
             </tr>
             <tr>
               <td>保護框</td>
               <td>1 組</td>
-              <td>室內飛行階段（W15–W18）安裝</td>
+              <td>V4 繫留與 W15–W20 室內飛行按任務配置安裝，計入 AUW 與續航驗收</td>
             </tr>
             <tr>
               <td>備品包</td>
@@ -918,7 +919,7 @@
 
       <p>兩條決策依據如下：</p>
       <ol>
-        <li>S1 批次停用規則（V&amp;V 規格第 6 節）要求同批設備於原因釐清前停止使用；僅有 1 組整機時，任何一次 S1 事件即中斷全部實飛排程，第 2 組使計畫於調查期間得以延續。</li>
+        <li>S1 批次停用規則（V&amp;V 規格第 6 節）要求同批設備於原因釐清前停止使用；僅有 1 組整機時，任何一次 S1 事件即中斷全部實飛排程，第 2 組可支援停飛期間的無槳分析與版本比對；同批飛行須待原因排除並簽核後恢復。</li>
         <li>版本凍結要求（供應商規格第 3 節）使實驗性韌體與參數測試不得在飛行組上進行；台架 rig 與飛行組分離，飛行組保持凍結狀態直到任務展示。</li>
       </ol>
 
@@ -967,19 +968,19 @@
               <td>感知工程師 B</td>
               <td>1</td>
               <td>AprilTag 偵測與精準降落邏輯、與 VIO 的 TF 整合</td>
-              <td>§4</td>
+              <td>§5、§6</td>
             </tr>
             <tr>
               <td>導航工程師</td>
               <td>1</td>
-              <td>建圖、3D 全域規劃、3D local trajectory planner（候選含 EGO-Swarm ROS 2 branch；須先通過 Jazzy 相容性、授權、介面與 Jetson 效能 gate）</td>
+              <td>建圖、3D 全域規劃、3D local trajectory planner（候選含 EGO-Swarm ROS 2 branch；須先通過 Jazzy 相容性、授權、介面與 Novatek 800 platform 效能 gate）</td>
               <td>§5</td>
             </tr>
             <tr>
               <td>測試/安全工程師</td>
               <td>0–1</td>
               <td>failsafe 驗證、台架測試、實飛操作（可由 TL 兼任）</td>
-              <td>§9、§10</td>
+              <td>§10、§11</td>
             </tr>
           </tbody>
         </table>
@@ -1003,16 +1004,16 @@
     <section class="section" id="sec3">
       <div class="section-heading">
         <span class="section-num">03</span>
-        <h2>階段規劃（20 週，含 20% buffer）</h2>
+        <h2>階段規劃（室內 W20、室外 W24／W26）</h2>
       </div>
 
-      <p>規劃以 20 週為基準，路線為 SITL 模擬 → 實體飛控無槳台架與 log replay → 繫留與室內實機 → 完整任務；HITL 僅在 W2 可行性確認通過後加入，對應藍圖第 10 節的開發路徑細化。20 週中約 4 週為 buffer，主要分配給 Phase 3 的 VIO 實機校正與供應商交付延遲。</p>
+      <p>室內規劃以 20 週為基準，路線為 SITL 模擬 → 實體飛控無槳台架與 log replay → 繫留與室內實機 → 完整任務；HITL 僅在 W2 可行性確認通過後加入，對應藍圖第 11 節的開發路徑細化。20 週中約 4 週為 buffer，主要分配給 Phase 3 的 VIO 實機校正與供應商交付延遲。</p>
 
       <h3>Phase 0｜準備期（W1–W2）</h3>
       <p class="phase-line"><span class="phase-tag">W1–W2</span><span class="phase-owner">主導：TL（介面凍結）· 全員（環境建置）</span></p>
       <ul>
         <li>全員環境建置：PX4 SITL、ROS 2 Jazzy、Gazebo Harmonic、QGC；每位成員皆須能以 <code>make px4_sitl gz_x500</code> 完成起飛降落。</li>
-        <li>與供應商完成需求與介面凍結（TL 主導）：硬體規格單（飛控型號與韌體版本、<code>px4_msgs</code> 版本、uXRCE-DDS 支援、感測器清單與驅動、交付日期）。</li>
+        <li>與供應商凍結需求及介面契約（TL 主導；W2 定義交付要求，W11 以實裝板號、BSP 與感測器版本核對；差異依變更流程處理）：硬體規格單（飛控型號與韌體版本、<code>px4_msgs</code> 版本、uXRCE-DDS 支援、感測器清單與驅動、交付日期）。</li>
         <li>要求供應商於 W2 前提供一套開發用飛控（dev kit），供台架驗證提前展開。</li>
         <li>建立 git monorepo（perception / navigation / platform 三個 package）與 headless SITL 的 CI 回歸測試。</li>
         <li>建立共用 Gazebo 障礙課題世界（含 AprilTag 海報），作為後續所有 demo 的驗收場景。</li>
@@ -1023,7 +1024,7 @@
       <ul>
         <li>平台組：offboard 起飛/降落/航點狀態機（全隊地基）。</li>
         <li>導航組：3D 建圖 pipeline（模擬 LiDAR → voxel）。</li>
-        <li>感知組：VIO 候選方案完成 ROS 2 Jazzy 乾淨編譯、資料集 replay、stereo+IMU、D455 timestamp、Jetson 效能與 latency gate；通過後固定 commit，初始候選為 OpenVINS；AprilTag 偵測上線。</li>
+        <li>感知組：VIO 候選方案完成 ROS 2 Jazzy 乾淨編譯、資料集 replay、stereo+IMU、D455 timestamp 與開發主機 latency gate；候選方案固定 commit，板端效能於 W11–W14 取得 Novatek 800 platform 後確認，初始候選為 OpenVINS；AprilTag 偵測上線。</li>
       </ul>
       <div class="note info">
         <p class="note-title">里程碑 M1 · W6</p>
@@ -1034,7 +1035,7 @@
       <p class="phase-line"><span class="phase-tag">W7–W10</span><span class="phase-owner">導航組：規劃與避障 · 感知組：降落序列 · 測試/平台組：台架（W8 起）</span></p>
       <ul>
         <li>全域規劃與局部避障接入 offboard；AprilTag 降落序列完成。</li>
-        <li>同期（W8 起）測試與平台組：dev kit 台架——rangefinder 接線、<code>EKF2_RNG_CTRL</code> 融合、failsafe 逐項演練（遙控失聯、電池、EKF 發散）。</li>
+        <li>同期（W8 起）測試與平台組：dev kit 台架——TFmini Plus UART 接線、<code>EKF2_RNG_CTRL</code> 融合、failsafe 逐項演練（遙控失聯、電池、EKF 發散）。</li>
       </ul>
       <div class="note info">
         <p class="note-title">里程碑 M2 · W8</p>
@@ -1048,9 +1049,9 @@
       <h3>Phase 3｜硬體在環與實機前置（W11–W14）</h3>
       <p class="phase-line"><span class="phase-tag">W11–W14</span><span class="phase-owner">平台組：介面驗收、無槳台架與 replay；HITL 選配 · 感知 A：實機 VIO 校正 · 測試：台架複驗</span></p>
       <ul>
-        <li>供應商完整機體到位，執行介面驗收：實體感測器讀值對照規格、uXRCE-DDS 頻寬實測、馬達怠速檢查。</li>
+        <li>V1 使用 SITL 驗證模擬介面與控制。V3 使用交付整機取得 SYS-004 測距輸出及 SYS-005 QGC 雙介面證據（UDP 14550 與 serial 分別連線，延遲各 &lt;500 ms）。 PX4 v1.16.0 預設 <code>dds_topics.yaml</code> 將 <code>/fmu/in/distance_sensor</code> 列為 ROS 2 → 飛控的輸入。專案另要求飛控 → 伴飛電腦的 <code>/fmu/out/distance_sensor</code>；須在凍結的供應商 build 中確認或加入此 publication，並於伴飛電腦實測 ≥30 Hz。 供應商完整機體到位，執行介面驗收：實體感測器讀值對照規格、uXRCE-DDS 頻寬實測、馬達怠速檢查。</li>
         <li>HITL 為選配：須於 W2 前證明指定 PX4／模擬器組合可穩定運作；否則以 SITL、log replay、無槳台架與繫留測試覆蓋。核心演算法與狀態機共用，但 driver、TF、calibration、QoS、transport 與 launch 可依環境分開。</li>
-        <li>VIO 實機校正（相機內參、IMU-camera 外參），預留兩週反覆迭代。</li>
+        <li>D455 的雙目深度與 RGB 感測器均採 global shutter。IMU 隨硬體版本而異（例如 BMI055、BMI085），須依交付件確認型號與相機版本，並記錄 hardware timestamp、camera-to-IMU 外參與驅動程式版本。 VIO 實機校正（相機內參、IMU-camera 外參），預留兩週反覆迭代。</li>
         <li>第 2 組整機或備件包同批到位，組建台架 rig 並與飛行組完成版本一致性核對。</li>
       </ul>
       <div class="note info">
@@ -1058,19 +1059,25 @@
         <p>繫留飛行中 VIO 與測距儀定點，EKF 無發散。</p>
       </div>
 
+      <h3>動力與續航取證分工</h3>
+      <p>W11–W14 由平台組在 V3 核對 6S、5000–6000 mAh、放電額定 ≥25C、含電池與全任務酬載的實秤 AUW ≤2.8 kg、單軸最大靜推力 ≥1.4 kgf 及 T/W ≥2.0。以交付組合的台架曲線與航電實測功耗估算續航，於 V4 繫留核對。W15–W18 由測試組在 V5 完成 PWR-007，歸檔電池端紀錄後再進入 W20 室內 M5。使用同一交付配置與單顆滿充電池，包含 Novatek 800 platform、感測器、配線及全部實裝任務酬載；飛控、伴飛運算、感知與記錄按任務負載運行。以穩定懸停開始至結束計時，連續 ≥15 分鐘；以電池端電流積分核對整架次至落地的耗用容量 ≤該電池實測可用容量的 80%。記錄電池識別、容量測試條件、全裝重量、電壓、電流及起降與懸停時間。 <a href="ros2_px4_drone_vv_spec.html#endurance">PWR-007 續航取證方式</a>。</p>
+
       <h3>Phase 4｜實機飛行與任務整合（W15–W20）</h3>
       <p class="phase-line"><span class="phase-tag">W15–W20</span><span class="phase-owner">全員 · TL 主持每次實飛前 checklist 認可</span></p>
       <ul>
-        <li>W15–16：室內自由飛行，先定點、再小航點，ROS 2 Offboard 控制鏈實作障礙物 timeout、planner timeout、setpoint freshness、停止距離限制與緊急模式切換；<code>CP_DIST</code> 僅作為支援的 Position mode 額外保護。</li>
+        <li>W15–16：室內自由飛行，先確認 V4 退出後定點、再小航點；V1／V3／V4 已驗證的 ROS 2 Offboard 安全邏輯涵蓋障礙物 timeout、planner timeout、setpoint freshness、停止距離限制與緊急模式切換；<code>CP_DIST</code> 僅作為支援的 Position mode 額外保護。</li>
         <li>W17–18：低速避障飛行與 AprilTag 實機降落。</li>
         <li>W19–20：完整任務流程多次彩排與展示。</li>
       </ul>
       <div class="note info">
-        <p class="note-title">里程碑 M5 · W20</p>
+        <p class="note-title">室內里程碑 M5 · W20</p>
         <p>完整任務（起飛 → 避障穿越 → AprilTag 精準降落）全流程 demo。</p>
       </div>
 
-      <h3>週程總表</h3>
+      <h3 id="outdoor">室外作業與驗收時程</h3><p>TL 負責場地、許可與排程；平台組記錄板端負載與定位，導航組量測航跡與停止距離，感知組量測 AprilTag，安全官判定天候及中止條件。假設每個室外測試週有兩個候選天候窗口，許可或先決測試延遲時順延。</p><div class="table-wrap">
+<table><thead><tr><th scope="col">週次</th><th scope="col">工作與完成條件</th></tr></thead><tbody><tr><th scope="row">W11–W14｜並行準備</th><td>整機到位後確認場地、申請資格、空域、保險適用性及可用日期。建立風速量測、地面參考點及獨立定位量測方法。</td></tr><tr><th scope="row">W15–W20｜室內驗收與場外準備</th><td>保留室內 M5 排程。場務與安全負責人確認適用許可；工程團隊在 SITL 與台架演練 GNSS 劣化、RC 接管、失聯處置及低電量備降。</td></tr><tr><th scope="row">W21｜開闊場定點</th><td>在首輪風況內，完成定點重複試驗、地面真值比對與電量校核；完成後才進入航線試驗。</td></tr><tr><th scope="row">W22｜路線與降落</th><td>量測停止距離、界線餘裕與 AprilTag 落點，分別檢查日照與陰影。回填可宣告的環境範圍。</td></tr><tr><th scope="row">W23–W24｜整合、複驗與簽核</th><td>W23 整合與修正，W24 預留天候窗口、複驗與簽核。於凍結版本連續完成兩次室外全任務。若缺少某種光照或風況證據，縮小宣告範圍或順延。</td></tr><tr><th scope="row">W25–W26｜選配場景</th><td>任務若要求室內外轉換，W25 驗證雙向切換，W26 完成該場景兩次全任務並簽核。場地許可、天候、板端延遲或 S1/S2 未結案時，對應里程碑順延。</td></tr></tbody></table>
+</div><p>首輪採乾燥無雨場地，建議平均風 ≤2 m/s、最大陣風 ≤3 m/s；定點 3 次、每次 60 秒，以獨立軌跡量測，每次水平誤差 P95 ≤1.0 m。全酬載量測停止距離並保留定位誤差與場地安全餘裕。AprilTag 偵測率 ≥99%，各次落點誤差 &lt;0.50 m；建議落地剩餘電量 ≥20%，必要時提高返航餘裕。每個宣告場景以同一凍結版本連續完成兩次全任務，零碰撞、零越界、零人工接管。 <a href="ros2_px4_drone_vv_spec.html#outdoor">室外 V&amp;V 門檻與取證方法</a>。</p>
+      <h3>室內週程總表</h3>
       <div class="diagram">
         <div class="diagram-head">
           <p class="diagram-title">20 週甘特圖（P0–P4、台架並行、里程碑）</p>
@@ -1114,7 +1121,7 @@ Mile                   M1    M2    M3          M4                M5
             </tr>
             <tr>
               <td>介面契約</td>
-              <td>以文件凍結：<code>px4_msgs</code> 版本、topic 清單（沿用藍圖 §9 速查表交付供應商）、韌體版本、參數集</td>
+              <td>以文件凍結：<code>px4_msgs</code> 版本、topic 清單（沿用藍圖 §10 速查表交付供應商）、韌體版本、參數集</td>
             </tr>
             <tr>
               <td>分批交付</td>
@@ -1155,11 +1162,11 @@ Mile                   M1    M2    M3          M4                M5
 <pre>
 每人每週:  約 20h coding/開發 + 約 20h 整合測試/除錯/供應商對接/文件
 週節奏:    週一同步站會(30min) → 週三整合日(全隊拼 SITL demo) → 週五 demo + 下週目標
-持續實踐:  所有功能以「能在共用 Gazebo 課題世界重現」為收案標準，CI 跑 headless 回歸
+持續實踐:  可模擬功能須能在共用 Gazebo 課題世界重現；硬體項依 V3–V5 實測收案，CI 跑 headless 回歸
 </pre>
       </div>
 
-      <p>所有可在 SITL 重現的邏輯、狀態機、topic 契約與故障處理，必須在進入實機前通過；硬體特有風險依無槳台架、繫留、低高度、低速度到完整任務逐級驗證，禁止跳級。週三整合日的產出是可直接在共用課題世界重播的 SITL demo，週五 demo 僅驗收已在 CI 回歸中通過的項目。</p>
+      <p>所有可在 SITL 重現的邏輯、狀態機、topic 契約與故障處理，必須在進入實機前通過；硬體特有風險依無槳台架、繫留、低高度、低速度到完整任務逐級驗證，禁止跳級。週三整合日的產出是可直接在共用課題世界重播的 SITL demo，週五 demo 先核對適用的 CI 回歸，實機項另核對 V3–V5 紀錄。</p>
     </section>
 
     <!-- ================= Section 6 ================= -->
@@ -1196,7 +1203,7 @@ Mile                   M1    M2    M3          M4                M5
             </tr>
             <tr>
               <td>安全事故（單機墜毀）</td>
-              <td>第 2 組整機或備件包於當日重建飛行能力；保護框於室內階段強制安裝</td>
+              <td>第 2 組整機或備件包完成重建與受影響項重驗後恢復飛行；保護框於室內階段強制安裝</td>
             </tr>
             <tr>
               <td>整合失敗（模組各自正常、串接故障）</td>
@@ -1249,7 +1256,10 @@ Mile                   M1    M2    M3          M4                M5
             <tr>
               <td>M5</td>
               <td>W20</td>
-              <td>完整任務流程 demo：起飛、避障穿越、AprilTag 降落</td>
+              <td>室內起飛、避障穿越、AprilTag 降落；相同凍結版本連續兩次成功</td>
+            </tr>
+            <tr><td>開闊室外</td><td>W24</td><td>通過室外全任務與落點驗收</td></tr>
+            <tr><td>遮蔽與室內外轉換（選配）</td><td>W26</td><td>雙向轉換及該場景完整任務通過</td>
             </tr>
           </tbody>
         </table>
@@ -1258,13 +1268,14 @@ Mile                   M1    M2    M3          M4                M5
       <p class="plan-footer-note">本文為執行計畫，技術內容依據架構藍圖（<a href="ros2_px4_drone_architecture.html">ros2_px4_drone_architecture.html</a>）。</p>
     </section>
 
-  </main>
+  <section class="section" id="interface-audit"><h2>感測器、通訊與階段驗收共用準則</h2><p>D455 的 stereo depth 與 RGB 均為 global shutter；IMU 型號依實裝硬體版本確認（可能為 BMI055 或 BMI085）。記錄相機序號、韌體、librealsense、ROS 2 driver、camera-to-IMU 外參與時間偏移。TFmini Plus 採 UART 直連 PX4；I²C 替代方案須以指定驅動及凍結韌體完成驗證。GPS 模組以 UART 傳 GNSS，外接磁力計依模組接線使用 I²C，逐項核對線序。</p><p>相機約 30 fps，影像遺失率 ≤1%；VIO 約 30–50 Hz。IMU 的發布率與相機／IMU 容許時間偏移依交付型號在 V0 規劃、V3 量測並凍結；頻率與時間同步分別驗收。/fmu/out/vehicle_odometry 與 /fmu/out/vehicle_local_position 各 ≥50 Hz，實機 /fmu/out/distance_sensor 自 V3 起 ≥30 Hz。OffboardControlMode &gt;2 Hz，進入前持續串流 &gt;1 秒。在同一測試窗口、凍結的 transport 與 QoS 下，於伴飛訂閱端量測實際接收頻率；以 rosbag 時間戳記與 ros2 topic hz 交叉核對，記錄量測時長、平均頻率、最大訊息間隔及遺失／倒退情形。測試案例在執行前定義取樣窗口與可容許間隔，並在全任務負載下測量。 相機左右目影像的預期影格數依設定 fps 與窗口計算，掉幀亦計入；使用同一 clock domain 核對 timestamp 與延遲，SITL 採 simulation time，實機記錄時鐘轉換與同步誤差。QGC 的 &lt;500 ms 延遲須在測試案例凍結起訖端點及量測方法，UDP 與 serial 各留紀錄。</p><p>於 V0 確認相機的 VIO／建圖視野與降落全程的 AprilTag 可見範圍；若需增設下視相機，須核准型號、標定與介面，重算 AUW／續航並重驗受影響項。高度融合須凍結 EKF2_RNG_CTRL 與 EKF2_HGT_REF；室外依地形、速度及有效量程選擇 conditional range aid 等策略，另驗超量程、地面突變與資料失效。</p><p>VIO 停發時即使 Offboard 心跳仍在，也須由 companion watchdog 監測時間戳記／有效性並請求預定安全模式；另驗證 PX4 位置失效處置。DDS／companion 斷線則驗證 Offboard 心跳消失後的 COM_OF_LOSS_T 與 COM_OBL_RC_ACT。RC loss 須核對 COM_RC_LOSS_T、NAV_RCL_ACT 與 COM_RCL_EXCEPT；低電量須核對 BAT_LOW_THR、BAT_CRIT_THR、BAT_EMERGEN_THR 與 COM_LOW_BAT_ACT。按仍有效的定位選擇處置，Hold 需要有效局部位置，Return 需要有效全域位置與返航點；不得假定失去 VIO 後仍可定點。重啟後須重新驗證狀態、串流及人工授權後才恢復 Offboard。</p><p>故障注入先於 V1 SITL 與 V3 無槳台架完成，再於 V4 受控繫留驗證核准項目及反應時間。記錄失效開始、偵測、模式請求、PX4 實際模式與接管時刻；逾時值、允許反應時間與安全距離在測試案例中事先凍結。V5 沿用已驗證的 failsafe，核對實機 RC 接管與紀錄。</p><p>階段以 V&amp;V §5 為共同閘門。V0 完成介面與風險審查；V1 在 M3 後完成全部適用模擬準則；dev kit 可並行預檢。V3 以整機完成無槳台架及動力台架適用項，V4 才驗證繫留振動、實飛反應時間與續航預算；V5 以自由實飛完成感知／導航與 PWR-007，V6 於 W20 完成室內 M5。W24 室外及選配 W26 轉換場景須沿用該基準，變更映像、參數或感測配置後重驗受影響項。 <a href="ros2_px4_drone_vv_spec.html#sec5">V&amp;V phase gates</a> · <a href="ros2_px4_drone_vv_spec.html#sec4">Requirements verification matrix</a> · <a href="https://docs.px4.io/v1.16/en/config/safety">PX4 v1.16 Failsafe Configuration</a> · <a href="https://docs.px4.io/v1.16/en/advanced_config/tuning_the_ecl_ekf">PX4 v1.16 EKF2</a></p><p>W24 的進入條件為室內 M5 完成、室外適用許可與試前環境門檻確認、變更項回歸通過；退出須有 W21 定點、W22 路線／降落及兩次全任務紀錄。W26 僅在任務需要時執行，進入前須有 W24 基準與轉換案例；退出須有雙向切換及兩次該場景全任務紀錄。每階段由 TL 核對證據並簽核，整合／展示由利害關係人簽認。</p></section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="footer-inner">
     <span>ROS 2 無人機系統 — 團隊執行規劃</span>
-    <span>單一 HTML 文件 · 無外部相依 · 20 週 · M1–M5</span>
+    <span>單一 HTML 文件 · 無外部相依 · W20 室內 M5 · W24 室外 · W26 選配</span>
   </div>
 </footer>
 
