@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for start_demo.sh and start_demo_static.sh.
+# Shared helpers for the demo start scripts (mapping, localization and AMCL).
 # This file is sourced; it is not meant to be executed directly.
 set -eo pipefail
 
@@ -232,8 +232,9 @@ demo_wait_tf_stable() {
 
 demo_start_nav2() {
   demo_log "[3/4] Nav2 + chassis driver"
-  # demo_wait_for_slam (plus the TF-settle check) already verified /map,
-  # /odometry/filtered and map->base_link.  Skip start_nav2.sh's duplicate
+  # The caller already verified the inputs: /map + map->base_link for SLAM,
+  # or /scan + odom->base_link for AMCL, plus /odometry/filtered in both modes.
+  # Skip start_nav2.sh's duplicate
   # preflight: under load its repeated ROS 2 CLI probes can fail spuriously.
   SKIP_CHECK=1 PARAMS_FILE="$NAV2_PARAMS_FILE" "$NAV2_DIR/start_nav2.sh"
 }

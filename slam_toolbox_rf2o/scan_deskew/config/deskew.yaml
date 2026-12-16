@@ -1,0 +1,6 @@
+scan_deskew:
+  ros__parameters:
+    reverse_order: true  # S2 DenseBoost, inverted=false
+    gate_deg_s: 120.0
+    deadband_deg_s: 2.0
+    gyro_offset_s: 0.0  # added to IMU stamps

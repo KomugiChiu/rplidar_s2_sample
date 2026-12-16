@@ -2,11 +2,43 @@
 
 # demo_script
 
-Three entry points:
+## Fast static-map startup
+
+`scripts/start_demo_static_fast.sh` starts a fixed YAML map + AMCL demo. It
+launches LiDAR/static TF, RF2O, RealSense/EKF, Nav2/chassis, AI, recovery and
+demo_manager without intermediate topic/TF waits or fixed startup sleeps.
+After all launch commands have been issued, `check_demo_ready.py` uses one
+shared deadline (default 60 seconds) to check actual sensor/AI messages, a
+loaded `/map`, and `map -> base_link/laser` TF at scan time. It does not start
+following or send velocity commands. Event topics are not readiness gates.
+
+```bash
+MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_static_fast.sh
+START_AI=0 READY_TIMEOUT=90 ./start_demo_static_fast.sh
+DRY_RUN=1 ./start_demo_static_fast.sh  # validate input files and print commands
+./stop_demo.sh
+```
+
+The script uses `nav2_params_amcl.yaml`; override `NAV2_PARAMS_FILE` when
+needed. RealSense starts in an isolated system ROS environment so AI/vendor
+overlays cannot select a camera build requiring an unavailable librealsense
+ABI. Override `REALSENSE_SETUP` to use another compatible camera installation.
+RF2O must include this repository's `rf2o_laser_tf_retry.patch`, since
+the laser mounting TF may arrive after RF2O starts. AMCL needs the correct
+initial pose (parameters or RViz 2D Pose Estimate). A failed final check exits
+with status 2 and leaves the stack running for diagnosis; inspect the printed
+logs and stop it before retrying. Every process group is recorded in the usual
+demo PID file, so `stop_demo.sh` handles this mode too. Install/deploy both the
+new shell script and `check_demo_ready.py` together. This is an additional
+entry point; existing startup modes keep their readiness gates.
+
+Entry points:
 
 ```text
 start_demo.sh          mapping mode + AI
-start_demo_static.sh   localization mode + AI
+start_demo_static.sh   slam_toolbox localization mode + AI
+start_demo_static_amcl.sh  fixed map + AMCL + AI
+start_demo_static_fast.sh  fixed map + AMCL, check topics only after launching all components
 start_mapping.sh       mapping mode, no AI
 ```
 
@@ -43,6 +75,9 @@ The install tree is flat:
 ```text
 install/start_demo.sh
 install/start_demo_static.sh
+install/start_demo_static_amcl.sh
+install/start_demo_static_fast.sh
+install/check_demo_ready.py
 install/start_mapping.sh
 install/stop_demo.sh
 install/record_map.sh
@@ -67,9 +102,10 @@ Do not copy an `install/` subdirectory to the board.
 |---|---|
 | `scripts/start_demo.sh` | Full demo, slam_toolbox mapping mode + AI |
 | `scripts/start_demo_static.sh` | Full demo, slam_toolbox localization mode + AI |
+| `scripts/start_demo_static_amcl.sh` | Full demo, map_server fixed map + AMCL + AI |
 | `scripts/start_mapping.sh` | Mapping stack: SLAM + EKF + Nav2, no AI |
 | `scripts/record_map.sh` | Save pgm/yaml + posegraph (calls `$SLAM_DIR/save_map.sh`) |
-| `scripts/stop_demo.sh` | Stop the stack started by any of the three start scripts |
+| `scripts/stop_demo.sh` | Stop the stack started by any of the four start scripts |
 | `scripts/demo_common.sh` | Shared helpers (sourced by the start scripts) |
 | `scripts/for_rtabmap/start_demo.sh` | Full RTAB-Map demo + AI |
 | `scripts/for_rtabmap/stop_demo.sh` | Stop the RTAB-Map demo |
@@ -141,6 +177,28 @@ Static/localization demo:
 cd /nvt_ros2_example/demo_script
 ./start_demo_static.sh
 ```
+
+AMCL fixed-map demo:
+
+```bash
+cd /nvt_ros2_example/demo_script
+MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_static_amcl.sh
+```
+
+This entry point starts no slam_toolbox node. `map_server` publishes the fixed
+`/map`, AMCL publishes `map → odom`, and the shared rf2o, RealSense/EKF, Nav2,
+chassis and AI helpers handle the rest. Temporary obstacles belong to Nav2's
+laser obstacle layers and do not alter the fixed `/map`.
+
+- `MAP_FILE` defaults to `/nvt_ros2_example/maps/slam_map_latest.yaml`; supply
+  the occupancy-map YAML and its referenced image, not `.posegraph`/`.data`.
+- `NAV2_PARAMS_FILE` defaults to `$NAV2_DIR/nav2_params_amcl.yaml` and can be overridden.
+- AMCL's initial pose comes from that parameter file. Use RViz **2D Pose Estimate**
+  if the robot starts elsewhere. AI starts only after localization TF is ready.
+- `START_AI=0` starts localization/navigation only. Stop with `./stop_demo.sh`.
+- Stop the previous demo before changing modes. Deploy updated
+  `demo_script_bringup` and `slam_toolbox_bringup` together: the new entry point
+  requires `start_slam.sh none` for LiDAR/static TF startup.
 
 Mapping stack without AI:
 

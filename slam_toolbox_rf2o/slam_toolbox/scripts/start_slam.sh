@@ -4,10 +4,12 @@
 # Modes:
 #   mapping       build a new map (online_async_launch.py)
 #   localization  load an existing posegraph (localization_launch.py)
+#   none          lidar + static TF only (map_server + AMCL run in Nav2)
 #
 # Usage:
 #   ./start_slam.sh mapping
 #   ./start_slam.sh localization
+#   ./start_slam.sh none
 #   ./start_slam.sh                 # default: mapping
 #
 # Environment:
@@ -27,9 +29,10 @@ MODE="${1:-${SLAM_MODE:-mapping}}"
 case "$MODE" in
   mapping|map) MODE="mapping" ;;
   localization|localization-only|static|static-map|static_map) MODE="localization" ;;
+  none) MODE="none" ;;
   --help|-h) usage; exit 0 ;;
   *)
-    echo "ERROR: unknown mode '$MODE' (use mapping or localization)" >&2
+    echo "ERROR: unknown mode '$MODE' (use mapping, localization or none)" >&2
     usage >&2
     exit 2
     ;;
@@ -59,7 +62,7 @@ if [ "$MODE" = "localization" ]; then
   if ! grep -qE '^[[:space:]]*(map_start_pose|map_start_at_dock):' "$SLAM_PARAMS"; then
     echo "WARN: neither map_start_pose nor map_start_at_dock is set in $SLAM_PARAMS"
   fi
-else
+elif [ "$MODE" = "mapping" ]; then
   SLAM_PARAMS="${SLAM_PARAMS:-$SCRIPT_DIR/slam_toolbox_rf2o.yaml}"
   export SLAM_PARAMS
   [ -f "$SLAM_PARAMS" ] || {
@@ -70,7 +73,7 @@ fi
 
 echo "== slam_toolbox =="
 echo "   mode   : $MODE"
-echo "   params : $SLAM_PARAMS"
+echo "   params : ${SLAM_PARAMS:-<not used>}"
 echo "   domain : ${ROS_DOMAIN_ID:-99}"
 
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-99}"
@@ -106,14 +109,16 @@ else
   echo "ERROR: rplidar workspace not found: $RPLIDAR_WS" >&2
   exit 1
 fi
-ros2 pkg prefix slam_toolbox >/dev/null 2>&1 || {
-  echo "ERROR: slam_toolbox not installed" >&2
-  exit 1
-}
+if [ "$MODE" != "none" ]; then
+  ros2 pkg prefix slam_toolbox >/dev/null 2>&1 || {
+    echo "ERROR: slam_toolbox not installed" >&2
+    exit 1
+  }
+fi
 
 mkdir -p "$RUN_DIR" "$LOG_DIR"
 
-if pgrep -f '[a]sync_slam_toolbox_node|[l]ocalization_slam_toolbox_node' >/dev/null 2>&1; then
+if pgrep -f '[a]sync_slam_toolbox_node|[s]ync_slam_toolbox_node|[l]ocalization_slam_toolbox_node|[l]ifelong_slam_toolbox_node' >/dev/null 2>&1; then
   echo "ERROR: a slam_toolbox node is already running; stop it first." >&2
   exit 1
 fi
@@ -150,7 +155,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 echo "== slam_toolbox $SLAM_MODE =="
-echo "   params : $SLAM_PARAMS"
+echo "   params : ${SLAM_PARAMS:-<not used>}"
 echo "   scan   : $SCAN_TOPIC"
 echo "   domain : $ROS_DOMAIN_ID"
 
@@ -195,9 +200,11 @@ fi
 if [ "$SLAM_MODE" = "localization" ]; then
   start_bg slam ros2 launch slam_toolbox localization_launch.py \
     slam_params_file:="$SLAM_PARAMS" use_sim_time:=false
-else
+elif [ "$SLAM_MODE" = "mapping" ]; then
   start_bg slam ros2 launch slam_toolbox online_async_launch.py \
     slam_params_file:="$SLAM_PARAMS" use_sim_time:=false
+else
+  echo "slam_toolbox disabled: Nav2 will start map_server + AMCL"
 fi
 sleep 4
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Stop the stack started by start_demo.sh, start_demo_static.sh, or
-# start_mapping.sh.
+# Stop the stack started by start_demo.sh, start_demo_static.sh,
+# start_demo_static_amcl.sh, or start_mapping.sh.
 #
 # Order:
 #   1. AI processes recorded in the demo PID file (if any)

@@ -8,7 +8,13 @@ find_package(ament_cmake REQUIRED)
 install(PROGRAMS
   scripts/start_demo.sh
   scripts/start_demo_static.sh
+  scripts/start_demo_static_amcl.sh
+  scripts/start_demo_static_fast.sh
+  scripts/start_demo_static_fast_deskew.sh
+  scripts/restart_realsense.py
+  scripts/check_demo_ready.py
   scripts/start_mapping.sh
+  scripts/start_mapping_deskew.sh
   scripts/stop_demo.sh
   scripts/record_map.sh
   scripts/demo_common.sh

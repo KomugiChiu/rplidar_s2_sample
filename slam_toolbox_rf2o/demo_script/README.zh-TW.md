@@ -2,11 +2,39 @@
 
 # demo_script
 
-三個入口：
+## 固定地圖快速啟動
+
+新增 `scripts/start_demo_static_fast.sh`，使用固定 YAML 地圖＋AMCL。
+直接啟動 LiDAR／靜態 TF、RF2O、RealSense／EKF、Nav2／底盤、AI、
+recovery 與 demo_manager，中間不等待 topic／TF，也不加入固定啟動 sleep。
+所有啟動命令送出後，才由 `check_demo_ready.py` 在共同期限內（預設 60 秒）
+確認感測器與 AI 的實際訊息、已載入的 `/map`，以及雷射時間點的
+`map → base_link／laser` TF。此流程不呼叫開始跟隨服務，也不發送速度。
+`/cmd_vel`、`/demo/state` 等事件／控制 topic 不要求持續有資料。
+
+```bash
+MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_static_fast.sh
+START_AI=0 READY_TIMEOUT=90 ./start_demo_static_fast.sh
+DRY_RUN=1 ./start_demo_static_fast.sh  # 檢查輸入檔並列出啟動命令
+./stop_demo.sh
+```
+
+預設使用 `nav2_params_amcl.yaml`，可用 `NAV2_PARAMS_FILE` 覆寫。
+RealSense 使用隔離的系統 ROS 環境，避免 AI／vendor overlay 選到缺少相容
+librealsense 的相機版本；如需改用其他相容安裝，可設定 `REALSENSE_SETUP`。
+RF2O 必須包含本專案的 `rf2o_laser_tf_retry.patch`，才能在靜態 TF 尚未
+到達時重試；AMCL 需要正確初始位置（參數或 RViz 2D Pose Estimate）。
+最後檢查失敗會回傳 exit code 2，保留程序供查看日誌，重試前先停止。
+全部程序群組記錄在既有 demo PID 檔，沿用 `stop_demo.sh` 即可停止。
+部署時需一起複製新 shell script 與 `check_demo_ready.py`；原有入口保留原本等待行為。
+
+啟動入口：
 
 ```text
 start_demo.sh          mapping 模式 + AI
-start_demo_static.sh   localization 模式 + AI
+start_demo_static.sh   slam_toolbox localization 模式 + AI
+start_demo_static_amcl.sh  固定地圖 + AMCL + AI
+start_demo_static_fast.sh  固定地圖 + AMCL，全部啟動後才檢查 topic
 start_mapping.sh       mapping 模式，不含 AI
 ```
 
@@ -43,6 +71,9 @@ install 會是扁平結構：
 ```text
 install/start_demo.sh
 install/start_demo_static.sh
+install/start_demo_static_amcl.sh
+install/start_demo_static_fast.sh
+install/check_demo_ready.py
 install/start_mapping.sh
 install/stop_demo.sh
 install/record_map.sh
@@ -67,9 +98,10 @@ install/for_rtabmap/README.zh-TW.md
 |---|---|
 | `scripts/start_demo.sh` | 完整 demo，slam_toolbox mapping 模式 + AI |
 | `scripts/start_demo_static.sh` | 完整 demo，slam_toolbox localization 模式 + AI |
+| `scripts/start_demo_static_amcl.sh` | 完整 demo，map_server 固定地圖 + AMCL + AI |
 | `scripts/start_mapping.sh` | mapping stack：SLAM + EKF + Nav2，不含 AI |
 | `scripts/record_map.sh` | 儲存 pgm/yaml + posegraph（呼叫 `$SLAM_DIR/save_map.sh`） |
-| `scripts/stop_demo.sh` | 關閉三個 start script 啟動的 stack |
+| `scripts/stop_demo.sh` | 關閉四個 start script 啟動的 stack |
 | `scripts/demo_common.sh` | 共用函式（由 start script source） |
 | `scripts/for_rtabmap/start_demo.sh` | 完整 RTAB-Map demo + AI |
 | `scripts/for_rtabmap/stop_demo.sh` | 停止 RTAB-Map demo |
@@ -140,6 +172,26 @@ Localization demo：
 cd /nvt_ros2_example/demo_script
 ./start_demo_static.sh
 ```
+
+AMCL 固定地圖 demo：
+
+```bash
+cd /nvt_ros2_example/demo_script
+MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_static_amcl.sh
+```
+
+新入口不啟動 slam_toolbox；`map_server` 發布固定的 `/map`，AMCL 發布
+`map → odom`，其餘 rf2o、RealSense／EKF、Nav2、底盤與 AI 流程沿用共用函式。
+臨時障礙物由 Nav2 的雷射障礙物層處理，不寫入固定的 `/map`。
+
+- `MAP_FILE` 預設為 `/nvt_ros2_example/maps/slam_map_latest.yaml`；需要 YAML
+  與其中 `image` 指向的圖片，不需要 `.posegraph`／`.data`。
+- `NAV2_PARAMS_FILE` 預設為 `$NAV2_DIR/nav2_params_amcl.yaml`，可自行指定。
+- AMCL 初始位置來自上述參數檔；車子起點不同時，請用 RViz 的
+  **2D Pose Estimate** 設定正確位置與方向。必須等定位 TF 就緒，才啟動 AI。
+- 可加 `START_AI=0` 只啟動定位與導航；停止仍用 `./stop_demo.sh`。
+- 切換模式前先停止原本的 demo。部署時須同時更新 `demo_script_bringup`
+  與 `slam_toolbox_bringup`；新腳本依賴 `start_slam.sh none` 啟動 LiDAR／靜態 TF。
 
 不含 AI 的 mapping stack：
 
