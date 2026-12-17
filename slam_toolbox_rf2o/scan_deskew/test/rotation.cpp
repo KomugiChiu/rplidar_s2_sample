@@ -1,4 +1,4 @@
-#include "../src/rotation.hpp"
+#include "../src/timing.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -7,6 +7,27 @@ void require(bool ok) {
 }
 
 int main() {
+  deskew::ScanClock clock(0.1);
+  bool repaired=false;
+  for (int j=0;j<10;++j)
+    require(clock.duration(.094,repaired)==.094 && !repaired);
+  for (double d : {0., .03, .203, std::numeric_limits<double>::quiet_NaN()})
+    require(clock.duration(d,repaired)==.094 && repaired);
+  deskew::Bias bias;
+  std::vector<float> scene(1000,2.f);
+  std::deque<deskew::Rate> still;
+  for (int j=0;j<=400;j++) still.push_back({j*.005,.003});
+  require(!bias.update(0,scene,still));
+  require(bias.update(2,scene,still) && std::abs(bias.value-.003)<1e-9);
+  std::vector<double> corrected_yaw(101);
+  double max_rate;
+  require(deskew::integrate(still,0,.001,corrected_yaw,max_rate,bias.value) && max_rate<1e-9);
+  for (auto& sample:still) {sample.t+=2;sample.w=.1;}
+  require(!bias.update(4,scene,still));
+  for (auto& sample:still) {sample.t+=2;sample.w=.005;}
+  scene.assign(1000,3.f);
+  require(!bias.update(6,scene,still));
+  require(std::abs(bias.value-.003)<1e-9);
   constexpr int n=3240;
   const double dt=0.1/(n-1), step=359*deskew::rad/(n-1);
   for (double speed : {-180.,-90.,0.,90.,180.}) {

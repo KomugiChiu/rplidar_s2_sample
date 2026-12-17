@@ -12,7 +12,7 @@ constexpr double rad = 3.141592653589793 / 180;
 // Integrate the piecewise linear yaw rate at each ray, in acquisition order.
 // Small uncovered endpoints use the closest sample. Reject longer dropouts.
 inline bool integrate(const std::deque<Rate>& samples, double start, double dt,
-                      std::vector<double>& yaw, double& peak) {
+                      std::vector<double>& yaw, double& peak, double bias=0) {
   const auto n = yaw.size();
   if (n < 2 || samples.size() < 2 || !(dt > 0 && dt*n < 0.5)) return false;
   const double end = start + dt*(n-1);
@@ -33,6 +33,7 @@ inline bool integrate(const std::deque<Rate>& samples, double start, double dt,
       if (b.t-a.t > gap) return false;
       w += (b.w-a.w)*(t-a.t)/(b.t-a.t);
     }
+    w -= bias;
     if (!std::isfinite(w)) return false;
     peak = std::max(peak, std::abs(w));
     if (i) yaw[i] = yaw[i-1] + (w+prev)*dt*0.5;
