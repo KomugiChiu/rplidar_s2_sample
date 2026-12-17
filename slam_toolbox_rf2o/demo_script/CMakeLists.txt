@@ -7,6 +7,7 @@ find_package(ament_cmake REQUIRED)
 # local_setup.bash, exactly like /nvt_ros2_example/demo_script.
 install(PROGRAMS
   scripts/start_demo.sh
+  scripts/start_demo_test.sh
   scripts/start_demo_static.sh
   scripts/start_demo_static_amcl.sh
   scripts/start_demo_static_fast.sh

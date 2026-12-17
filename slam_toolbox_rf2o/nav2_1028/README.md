@@ -187,8 +187,8 @@ still moving and then coasting more than 10 cm past it.
 | local `transform_tolerance` | `0.5` | `3.0` |
 | global `transform_tolerance` | `0.5` | `1.0` |
 | Footprint | `robot_radius: 0.22` | 15 × 10 cm rectangle |
-| local `inflation_radius` | `0.35` | `0.10` |
-| global `inflation_radius` | `0.30` | `0.10` |
+| local `inflation_radius` | `0.35` | `0.20` |
+| global `inflation_radius` | `0.30` | `0.20` |
 | Keepout filter | None | Enabled on local and global |
 
 Footprint:

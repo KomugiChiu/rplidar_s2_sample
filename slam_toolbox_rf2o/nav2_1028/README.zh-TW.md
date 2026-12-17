@@ -183,8 +183,8 @@ TF 恢復後會直接重試同一個 goal，不會讓整個導航任務失敗。
 | local `transform_tolerance` | `0.5` | `3.0` |
 | global `transform_tolerance` | `0.5` | `1.0` |
 | footprint | `robot_radius: 0.22` | 15 × 10 cm 矩形 |
-| local `inflation_radius` | `0.35` | `0.10` |
-| global `inflation_radius` | `0.30` | `0.10` |
+| local `inflation_radius` | `0.35` | `0.20` |
+| global `inflation_radius` | `0.30` | `0.20` |
 | keepout filter | 無 | local / global 都開 |
 
 footprint：
