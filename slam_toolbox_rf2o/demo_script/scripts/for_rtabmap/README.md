@@ -192,5 +192,5 @@ otherwise keep `/dev/ttyUSB0` busy for the next run.
   /odometry/filtered; that is what nav2_params_rtabmap.yaml contains.
 - Only one process may own the rplidar serial port at a time.
 - There is no static/localization mode here; use the top-level
-  `start_demo_static.sh` with slam_toolbox for that.
+  `start_demo_localization.sh` with slam_toolbox for that.
 ```

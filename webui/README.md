@@ -8,7 +8,7 @@ AI detections, logs, and manual override.  Works on phones.
 browser ──HTTP :8080──► console/robot-console   (Go, stdlib only)
                           ├─ /proc: CPU per core, memory, temp, disk, Wi-Fi, stack processes, PID files
                           ├─ tails /tmp/*.log of the stack scripts (dedup vs /rosout, noise filter)
-                          ├─ runs start_all / stop_all / start_ai / stop_ai (whitelist only)
+                          ├─ runs demo start/stop and RealSense recovery
                           └─ stdio ──► gateway/robot_console_gateway   (C++ rclcpp node "robot_console")
                                         ├─ rates / age / bandwidth of monitored topics, TF age/gaps/jumps
                                         ├─ health rules (thresholds from /debug_slam_lidar_ekf_komugi.md)
@@ -31,6 +31,59 @@ so the Python gateway samples instead of watching everything: gyro, camera_info,
 as soon as a Nav2 goal or manual drive starts; `/scan` is continuous only while the map is
 open; rf2o's per-scan INFO is filtered out of `/rosout` inside DDS.
 
+## Demo control
+
+System selects `start_demo.sh`, `start_mapping_deskew.sh`, `start_demo_localization.sh`, `start_demo_amcl.sh` or `start_demo_amcl_deskew.sh` for the selected mode. The lifecycle display distinguishes lookup failures from confirmed node states. Expand the diagnostic values under System → /diagnostics for reported frequencies and counts.
+
+All three modes start in parallel. Mapping with AI starts the live mapping demo.
+
+[繁體中文操作與部署說明](README.zh-TW.md)
+
+Deploy the complete [demo_script_bringup](../slam_toolbox_rf2o/demo_script/README.md)
+install tree to `/nvt_ros2_example/demo_script`. The console needs the new
+`lib/`, status script and both entry points together. Restart the
+console after deploying. An incomplete or legacy launcher disables Start.
+Demo start and stop use `/api/stack/start_demo` and
+`/api/stack/stop_demo`. The server validates mode, feature flags and the map
+basename. The stop request takes no options. Confirming Start launches processes,
+without issuing a follow command. Save the map before stopping a mapping session.
+
+| Mode | Inputs and defaults |
+|---|---|
+| Mapping | AI on by default. Deskew is optional. |
+| Localization | Existing posegraph and data selected in SLAM parameters, AI on, no deskew |
+| AMCL | Select a YAML from MAP_DIR. AI defaults on. Deskew is optional. |
+
+Keep-out defaults on. The mode controls apply to the next launch. Running
+stacks must be stopped before changing modes. The script runner serializes
+requests and sends SIGTERM after four minutes. An exit code of 2 from Fast
+means the final checks failed and processes can still be running. Inspect
+Logs and use Stop Stack before retrying.
+
+| Setting | Default | Use |
+|---|---|---|
+| STACK_DIR | /nvt_ros2_example/demo_script | Launcher directory passed by start_console.sh as -stack-dir |
+| DEMO_RUN_DIR | /tmp/demo_script | State, logs and supervised process list |
+| MAP_DIR | /nvt_ros2_example/maps | AMCL map list and Save map output |
+| NAV2_DIR | /nvt_ros2_example/nav2 | Keep-out files under maps/ and Nav2 scripts |
+| ROS_DOMAIN_ID | 99 | Console and launch domain |
+
+System shows the last launcher state plus live checks. STARTED means a sequential
+launch returned success. READY requires the Fast final check. DEGRADED means
+a required process, PID, gateway or expected deskew data failed a check.
+UNMANAGED indicates processes without a matching active state. The launcher
+state alone cannot prove current localization accuracy. System reports raw,
+deskewed and mapping scan rates. The map canvas still draws raw /scan.
+Rebuild the C++ gateway or deploy the new Python gateway for the new channels.
+
+Logs follows `$DEMO_RUN_DIR/logs/*.log` (including startup.log and stop.log),
+legacy demo logs directly in the run directory and the four module log
+directories listed in the Chinese guide. Directly supervised PIDs are in
+`pids/stack.pids`. Older `ai_pids` files are recognized. Use the source menu
+to select an exact path. Download all exports the server buffer after noise
+filtering. Download filtered uses the browser buffer and active filters.
+Neither export guarantees a complete history. Pause only suspends rendering.
+
 ## Run
 
 ```bash
@@ -42,7 +95,7 @@ open; rf2o's per-scan INFO is filtered out of `/rosout` inside DDS.
 ```
 
 Log: `/tmp/robot_console/console.log`.  The console does not need the ROS stack:
-start it first and use **System → Start all** to bring the stack up.
+start it first and use **System → Start Stack** to bring the stack up.
 
 Boot-time start (optional): `systemd/robot-console.service` (see the comment in it;
 `KillMode=process` keeps a stack started from the console alive when the console restarts).
@@ -96,3 +149,9 @@ UI development without rebuilding Go: `console/robot-console -web console/web -a
 Board/process rules: `console/sysmon.go` (`procDefs`, thresholds).  Log hints and noise
 filters: `console/logs.go` (`hintRules`, `noiseRules`).  Owner → team mapping for the UI:
 `console/web/core.js` (`OWNERS`).
+
+## RealSense Recovery and Fast localization
+
+System offers Check camera, Restart camera and Hardware reset. These invoke restart_realsense.py with --status, no argument or --reset via fixed POST actions under /api/stack/ (camera_status, camera_restart, camera_reset). Stop motion, navigation and following before either restart. Both interrupt the camera and IMU. Inspect the output, realsense.log, PID and color/depth/gyro rates after recovery. Camera and stack operations share control.lock.
+
+Localization launches slam_toolbox and Nav2 concurrently using the configured posegraph. Readiness checks the slam_toolbox map publisher in addition to TF, PIDs and sensor streams.

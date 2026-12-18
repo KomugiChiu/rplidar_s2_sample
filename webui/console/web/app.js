@@ -1,5 +1,5 @@
 // Robot Console bootstrap: tabs, header, render scheduling.
-import { S, on, connect, setChannels, $, $$, esc, f, fAge, cmd, confirmDialog, store, allChecks } from './core.js';
+import { S, on, connect, setChannels, $, $$, esc, f, fAge, cmd, confirmDialog, store, overviewChecks } from './core.js';
 import {
   renderOverview, bindOverview, initMap, mapChannels, mapUpdate, mapResize, mapRetheme, renderMapSide,
   initDrive, renderDrive, driveCam, initAI, renderAI, aiCams, initTopics, renderTopics, topicExtraChannels,
@@ -22,7 +22,7 @@ const RENDER = {
 };
 // channels that should trigger a re-render of each tab
 const TRIGGERS = {
-  overview: ['motion', 'health', 'sys', 'events', 'pose', 'rates'],
+  overview: ['motion', 'health', 'sys', 'events', 'pose', 'rates', 'diag'],
   map: ['motion'],
   drive: ['motion', 'detections'],
   ai: ['people', 'detections', 'rates', 'motion', 'log', 'health'],
@@ -109,7 +109,7 @@ function renderHeader() {
 
   // tab badges: owners in ERROR
   const by = {};
-  for (const c of allChecks()) if (c.level === 'ERROR' || c.level === 'WARN') (by[c.owner] ||= new Set()).add(c.level);
+  for (const c of overviewChecks()) if (c.level === 'ERROR' || c.level === 'WARN') (by[c.owner] ||= new Set()).add(c.level);
   const errOwners = Object.entries(by).filter(([, l]) => l.has('ERROR')).map(([o]) => o);
   const badge = (name, owners) => {
     const el = $(`[data-badge="${name}"]`);
@@ -159,11 +159,11 @@ function boot() {
 
   on('*', (ch) => {
     const base = ch.startsWith('inspect:') ? 'inspect' : ch;
-    if (['sys', 'motion', 'health'].includes(base)) renderHeader();
+    if (['sys', 'motion', 'health', 'diag', 'rates'].includes(base)) renderHeader();
     if (tab === 'map') mapUpdate(base, S.ch[ch]);
     if ((TRIGGERS[tab] || []).includes(base)) schedule();
   });
-  on('conn', () => renderHeader());
+  on('conn', () => { renderHeader(); if (tab === 'overview') schedule(); });
   connect();
   showTab(location.hash.slice(1) || 'overview');
   renderHeader();

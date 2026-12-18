@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Fixed map name used by the Map tab "Save map" button, start_all_amcl.sh
+// Fixed map name used by the Map tab "Save map" button, AMCL
 // and slam_toolbox_localization.yaml (maps/slam_map_latest.yaml / .posegraph).
 const savedMapName = "slam_map_latest"
 
@@ -20,7 +20,7 @@ func (s *Server) handleSaveMap(w http.ResponseWriter, r *http.Request) {
 	mapSaveMu.Lock()
 	defer mapSaveMu.Unlock()
 
-	dir := filepath.Join(s.scripts.dir, "maps")
+	dir := mapDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		writeJSON(w, 500, map[string]any{"ok": false, "msg": "create maps dir: " + err.Error()})
 		return

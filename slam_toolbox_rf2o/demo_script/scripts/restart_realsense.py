@@ -12,7 +12,7 @@ import time
 ROS = "/opt/ros/jazzy"
 LAUNCH = [ROS + "/bin/ros2", "launch", "realsense2_camera", "rs_launch.py"]
 NODE = ROS + "/lib/realsense2_camera/realsense2_camera_node"
-# Recovery profile from start_demo_static_fast.sh when /proc/<pid> is gone.
+# Recovery profile from start_demo_amcl.sh when /proc/<pid> is gone.
 DEFAULTS = [
     "enable_gyro:=true", "enable_accel:=true", "enable_rgbd:=true",
     "enable_sync:=true", "align_depth.enable:=true", "enable_color:=true",
@@ -97,7 +97,7 @@ def stop_launch(pid, cmd):
     raise SystemExit("Old group still present, refusing duplicate launch")
 
 
-def restart(args, files):
+def restart(args, files, run):
     pid, nodes = discover()
     path = find_owner(files, pid)
     original = path.read_text()
@@ -125,7 +125,9 @@ def restart(args, files):
         cmd = ["bash", "-c", 'source /opt/ros/jazzy/setup.bash && exec "$@"', "bash", *LAUNCH, *DEFAULTS]
     if not os.access(NODE, os.X_OK):
         raise SystemExit(f"Missing {NODE}")
-    default_logs = "/tmp/demo_script" if path == files[0] else path.parent / "logs"
+    default_logs = run / "logs" if path == files[0] else path.parent / "logs"
+    if path == run / "ai_pids":
+        default_logs = run
     log = Path(os.environ.get("LOG_DIR", default_logs)) / "realsense.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("ab") as stream:
@@ -176,11 +178,13 @@ def main():
     group.add_argument("--status", action="store_true", help="show recorded and live PIDs without restarting")
     args = parser.parse_args()
     run = Path(os.environ.get("RUN_DIR", "/tmp/demo_script"))
-    files = [Path(os.environ.get("AI_PID_FILE", run / "ai_pids")),
+    files = [Path(os.environ.get("AI_PID_FILE", run / "pids/stack.pids")), run / "ai_pids",
              Path("/tmp/slam_toolbox_rf2o_ekf/pids")]
-    with Path(__file__).resolve().open("rb") as lock:
+    files = list(dict.fromkeys(files))
+    run.mkdir(parents=True, exist_ok=True)
+    with (run / "control.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        restart(args, files)
+        restart(args, files, run)
 
 
 if __name__ == "__main__":

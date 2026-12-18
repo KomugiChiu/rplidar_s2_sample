@@ -183,15 +183,32 @@
   <section class="tab" id="tab-system">
     <div class="card">
       <div class="card-h"><h2>Stack control</h2><span class="muted small" id="stackDir"></span></div>
-      <div class="row gap wrap" id="stackBtns">
-        <select id="stackMode" title="Which stack Start all / Stop all runs">
-          <option value="">SLAM (slam_toolbox mapping)</option>
-          <option value="_amcl">AMCL (static map)</option>
-        </select>
-        <button class="btn primary" data-script="start_all" data-mode>Start all (+ EKF + Nav2)</button>
-        <button class="btn danger" data-script="stop_all" data-mode>Stop all</button>
-        <button class="btn" data-script="start_ai">Start AI + demo_manager</button>
-        <button class="btn" data-script="stop_ai">Stop AI</button>
+      <div id="stackStatus" role="status"></div>
+      <div id="stackBtns">
+        <div class="row gap wrap">
+          <label>Mode <select id="stackMode">
+            <option value="mapping">Mapping</option>
+            <option value="localization">Localization · posegraph</option>
+            <option value="amcl">AMCL · static map</option>
+          </select></label>
+          <label id="stackMapRow" hidden>Map <select id="stackMap"></select></label>
+          <label><input type="checkbox" id="stackDeskew"> Scan deskew</label>
+          <label><input type="checkbox" id="stackAI" checked> AI + demo manager</label>
+          <label><input type="checkbox" id="stackKeepout" checked> Keep-out</label>
+        </div>
+        <div class="row gap wrap">
+          <button id="stackStart" class="btn primary" data-script="start_demo" disabled>Start Stack</button>
+          <button id="stackStop" class="btn danger" data-script="stop_demo" disabled>Stop Stack</button>
+          <span class="small muted" id="stackScans"></span>
+          <span id="stackScanAlert" class="small lv-WARN" role="alert" hidden></span>
+        </div>
+        <div class="row gap wrap">
+          <strong>RealSense Recovery</strong>
+          <button class="btn" data-script="camera_status" disabled>Check camera</button>
+          <button class="btn" data-script="camera_restart" disabled>Restart camera</button>
+          <button class="btn danger" data-script="camera_reset" disabled>Hardware reset</button>
+          <span id="cameraRates" class="muted small"></span>
+        </div>
       </div>
       <pre class="term" id="scriptOut"></pre>
     </div>
@@ -226,7 +243,8 @@
           <option value="console">console</option>
         </select>
         <button class="btn" id="logPause">Pause</button>
-        <a class="btn" href="/api/logs.txt" download>Download</a>
+        <a class="btn" href="/api/logs.txt" download>Download all</a>
+        <button class="btn" id="logExport">Download filtered</button>
       </div>
       <div class="muted small" id="logStats"></div>
       <div class="loglist tall" id="logList"></div>

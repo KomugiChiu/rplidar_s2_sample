@@ -12,5 +12,6 @@ set -eo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)"
 SLAM_DIR="${SLAM_DIR:-/nvt_ros2_example/slam_toolbox}"
+export MAP_DIR="${MAP_DIR:-/nvt_ros2_example/maps}"
 
 exec "$SLAM_DIR/save_map.sh" "$@"

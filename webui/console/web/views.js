@@ -1,7 +1,7 @@
 // Tab renderers.  Each render*() reads S.ch and rewrites its own DOM.
 import {
   S, OWNERS, TEAMS, LEVEL_RANK, $, $$, esc, f, fAge, fBytes, fTime, fTimeMs, fDeg, fVec,
-  ownerBadge, pill, worst, allChecks, topicOwner, cmd, post, toast, confirmDialog, setChannels, store, on,
+  ownerBadge, pill, worst, allChecks, overviewChecks, topicOwner, cmd, post, toast, confirmDialog, setChannels, store, on,
 } from './core.js';
 import { MapView } from './map.js';
 import { createPad, createSpeeds, speeds } from './pad.js';
@@ -126,7 +126,7 @@ const expanded = new Set(store('expanded') || []);
 
 export function ownerLevels() {
   const out = {};
-  for (const c of allChecks()) {
+  for (const c of overviewChecks()) {
     const o = c.owner || 'SYSTEM';
     (out[o] ||= []).push(c);
   }
@@ -257,8 +257,8 @@ export function initMap() {
   $('#mapFit').onclick = () => { mapView.fit(true); followBtn.classList.remove('on'); };
   $('#mapSaveBtn').onclick = async () => {
     const sys = S.ch.sys || {};
-    if (!sys.stack_up) {
-      toast('ROS stack is not running — start SLAM first', 'WARN');
+    if (!sys.stack_up || (sys.demo?.mode && sys.demo.mode !== 'mapping')) {
+      toast('Start Mapping before saving a map', 'WARN');
       return;
     }
     if (!await confirmDialog('Save map?',
@@ -639,7 +639,7 @@ function aiStages() {
   const r = (t) => rate(t);
   const st = [];
   const color = r('/camera/camera/color/camera_info'), depth = r('/camera/camera/aligned_depth_to_color/camera_info');
-  st.push({ t: 'RealSense color', o: 'CAMERA', lvl: lvlOf('topic:/camera/camera/color/camera_info'), v: `${f(color.hz, 1)} Hz`, s: 'expected 30 Hz' });
+  st.push({ t: 'RealSense color', o: 'CAMERA', lvl: lvlOf('topic:/camera/camera/color/camera_info'), v: `${f(color.hz, 1)} Hz`, s: 'expected 15 Hz' });
   st.push({ t: 'Aligned depth', o: 'CAMERA', lvl: lvlOf('topic:/camera/camera/aligned_depth_to_color/camera_info'), v: `${f(depth.hz, 1)} Hz`, s: 'align_depth on CPU' });
   const pi = r('/person_infos');
   st.push({ t: 'AI /person_infos', o: 'AI', lvl: lvlOf('topic:/person_infos'), v: pi.pubs ? `${f(pi.hz, 1)} Hz` : 'not running',
@@ -857,43 +857,102 @@ export function renderTF() {
 }
 
 // =================================================================== system
-// start_all / stop_all buttons run the *_amcl variant when the AMCL stack is selected
-const scriptName = (b) => b.dataset.script + (b.hasAttribute('data-mode') ? $('#stackMode').value : '');
+// System controls always send explicit choices. The server resolves the selected basename.
+function renderControls(sc) {
+  const sys = S.ch.sys || {}, d = sys.demo || {}, status = d.status || 'Connecting';
+  const busy = !sc || !sys.demo || sc.state.running;
+  const locked = busy || sys.stack_up || ['STARTING','CHECKING','STOPPING'].includes(status);
+  if (sys.stack_up && ['mapping','amcl','localization'].includes(d.mode)) $('#stackMode').value = d.mode;
+  const mode = $('#stackMode').value, amcl = mode === 'amcl';
+  const map = $('#stackMap'), maps = sys.maps || [];
+  if (map.dataset.list !== JSON.stringify(maps)) {
+    const prev = map.value;
+    map.dataset.list = JSON.stringify(maps);
+    map.replaceChildren(...maps.map(name => new Option(name, name)));
+    if (!maps.length) map.add(new Option('No YAML maps found', ''));
+    else if (maps.includes(prev)) map.value = prev;
+    else if (maps.includes('slam_map_latest.yaml')) map.value = 'slam_map_latest.yaml';
+  }
+  $('#stackMapRow').hidden = !amcl;
+  $('#stackMode').disabled = $('#stackAI').disabled = $('#stackKeepout').disabled = map.disabled = locked;
+  const deskew = $('#stackDeskew');
+  if (mode === 'localization') deskew.checked = false;
+  deskew.disabled = locked || mode === 'localization';
+  if (locked && d.mode && ['mapping','amcl','localization'].includes(d.mode) && sys.stack_up) {
+    $('#stackAI').checked = !!d.ai;
+    $('#stackKeepout').checked = !!d.keepout;
+    deskew.checked = !!d.deskew;
+    if (maps.includes(d.map)) map.value = d.map;
+  }
+  $('#stackStart').disabled = locked || !sc.available.start_demo || (amcl && !map.value);
+  $('#stackStop').disabled = busy || !sc.available.stop_demo || status === 'STOPPED';
+  for (const button of $$('#stackBtns [data-script^="camera_"]')) {
+    const op = button.dataset.script;
+    button.disabled = busy || !sc.available[op] || (op !== 'camera_status' &&
+      (!['STARTED','DEGRADED','READY','FAILED'].includes(status) || !sys.stack_up));
+  }
+  $('#cameraRates').textContent = [['Color','color/camera_info'], ['Depth','aligned_depth_to_color/camera_info'], ['Gyro','gyro/sample']]
+    .map(([label,t]) => {
+      const r=rate('/camera/camera/'+t);
+      return label+' '+(r.pubs ? f(r.hz,1)+' Hz'+(r.sampled ? ' (sampled)' : '') : '–');
+    }).join(' · ');
+  const lvl = ({READY:'OK',STARTED:'INFO',FAILED:'ERROR',DEGRADED:'ERROR',STOPPED:'OFF'})[status] || 'WARN';
+  const active = [d.mode, d.map, d.deskew && 'Deskew', d.ai && 'AI', d.keepout && 'Keep-out'].filter(Boolean);
+  $('#stackStatus').innerHTML = pill(lvl,status) + ' ' + esc(active.join(' · ')) +
+    ' · ROS domain ' + esc(sys.domain || '–') + (d.updated ? ' · ' + fTime(d.updated) : '');
+  $('#stackScans').textContent = ['/scan','/scan_deskew','/scan_mapping'].map(t => {
+    const r=rate(t);
+    return t+' '+(r.pubs ? f(r.hz,1)+' Hz'+(r.sampled ? ' (sampled)' : '') : '–');
+  }).join('   ·   ');
+  // The deskew node also publishes raw fallback scans on /scan_deskew.
+  const fallback = d.deskew && sys.stack_up && S.logs.slice(-1000).some(l =>
+    l.t >= d.updated && sys.t - l.t >= 0 && sys.t - l.t < 10 &&
+    l.msg.includes('Gyro coverage incomplete. Raw on /scan_deskew'));
+  const warning = $('#stackScanAlert');
+  warning.hidden = !fallback;
+  if (fallback) warning.textContent = 'Recent gyro gap · raw scans on /scan_deskew · mapping paused during fallback';
+
+}
 
 export function initSystem() {
   const mode = $('#stackMode');
-  mode.value = store('stackMode') || '';
-  mode.addEventListener('change', () => { store('stackMode', mode.value); renderSystem(); });
-  $('#stackBtns').addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-script]');
-    if (!b) return;
-    const name = scriptName(b);
-    const what = {
-      start_all: 'start lidar + rf2o + slam_toolbox, RealSense + EKF, Nav2 + chassis driver',
-      stop_all: 'stop SLAM, EKF, RealSense, Nav2 and the chassis driver (the map is lost)',
-      start_all_amcl: 'start lidar + rf2o + static map + AMCL + Nav2 + chassis driver',
-      stop_all_amcl: 'stop AMCL, map_server, Nav2, EKF, RealSense and the chassis driver',
-      start_ai: 'start the AI node, AI TF and demo_manager',
-      stop_ai: 'stop the AI node, AI TF and demo_manager',
-    }[name];
-    if (!await confirmDialog(`Run ${name}.sh?`, `This will ${esc(what)} on the robot.`, 'Run')) return;
-    const r = await post('/api/stack/' + name);
-    toast(r.ok ? `${name}.sh started` : (r.msg || 'failed'), r.ok ? 'OK' : 'ERROR');
-  });
+  mode.onchange = () => {
+    $('#stackDeskew').checked = false;
+  };
+  $('#stackBtns').onchange = () => renderControls(S.ch.script);
+  $('#stackBtns').onclick = async e => {
+    const b=e.target.closest('[data-script]');
+    if (!b || b.disabled) return;
+    const name=b.dataset.script, start=name==='start_demo', amcl=mode.value==='amcl';
+    if (name.startsWith('camera_')) {
+      if (name !== 'camera_status' && !await confirmDialog(b.textContent+'?',
+          'Stop movement, navigation and following first. Camera and IMU data will be interrupted.' +
+          (name === 'camera_reset' ? ' This also requests a USB hardware reset.' : ''), b.textContent)) return;
+      const result = await post('/api/stack/'+name);
+      toast(result.ok ? b.textContent+' requested' : result.msg, result.ok ? 'OK' : 'ERROR');
+      return;
+    }
+    const o = {mode:mode.value, map:amcl ? $('#stackMap').value : '', ai:$('#stackAI').checked,
+      deskew:$('#stackDeskew').checked, keepout:$('#stackKeepout').checked};
+    const description = start ? [o.mode,o.map,o.deskew && 'Deskew',o.ai ? 'AI on' : 'AI off',
+      o.keepout ? 'Keep-out on' : 'Keep-out off'].filter(Boolean).join(' · ') :
+      'Stop the demo, navigation, sensors and chassis driver. Save unsaved maps first.';
+    if (!await confirmDialog(start?'Start stack?':'Stop stack?',esc(description), start?'Start':'Stop')) return;
+    const r=await post('/api/stack/'+name,start?o:{});
+    toast(r.ok ? name+'.sh started' : (r.msg || 'failed'), r.ok ? 'OK' : 'ERROR');
+  };
+  renderControls(S.ch.script);
 }
 
 export function renderSystem() {
   const sc = S.ch.script;
+  renderControls(sc);
   if (sc) {
     const st = sc.state || {};
     $('#stackDir').textContent = sc.dir || '';
-    const avail = sc.available || {};
-    $('#stackMode').disabled = st.running;
-    $$('#stackMode option').forEach((o) => { o.disabled = !avail['start_all' + o.value]; });
-    $$('#stackBtns [data-script]').forEach((b) => { b.disabled = st.running || !avail[scriptName(b)]; });
     const out = $('#scriptOut');
     const atBottom = out.scrollHeight - out.scrollTop - out.clientHeight < 30;
-    const head = st.name ? `${st.running ? '▶ running' : `■ exit ${st.exit}`} ${st.name}.sh  (by ${st.by}, ${fTime(st.started)})\n` : 'no script run yet\n';
+    const head = st.name ? `${st.running ? '▶ running' : `■ exit ${st.exit}`} ${st.name}  (by ${st.by}, ${fTime(st.started)})\n` : 'no script run yet\n';
     out.textContent = head + (st.lines || []).join('\n');
     if (atBottom) out.scrollTop = out.scrollHeight;
   }
@@ -906,10 +965,20 @@ export function renderSystem() {
       <td class="num">${p.missing ? '' : f(p.rss_mb, 0) + ' MB'}</td><td class="num">${p.threads || ''}</td><td class="num">${p.missing ? '' : fAge(p.up_s)}</td></tr>`).join('')}</tbody></table>`;
   $('#sysBoard').innerHTML = boardHtml(false) + `<div class="small" style="margin-top:8px">${(s.temps || []).map((t) => `${esc(t.type || t.zone)} ${f(t.c, 0)}°C`).join(' · ')}</div>`;
   const lc = S.ch.lifecycle || {};
+  const lifecycleLevel = state => {
+    if (state === 'active') return 'OK';
+    if (['unavailable', 'service unavailable'].includes(state)) return 'OFF';
+    if (state.startsWith('query ') || ['configuring', 'activating', 'deactivating', 'cleaningup', 'shuttingdown'].includes(state)) return 'WARN';
+    return 'ERROR';
+  };
   $('#sysLifecycle').innerHTML = Object.keys(lc).length ? `<div class="kv small">${Object.entries(lc).sort().map(([n, v]) =>
-    `<span class="mono">${esc(n)}</span><span>${pill(v === 'active' ? 'OK' : (v === 'unavailable' ? 'OFF' : 'ERROR'), v)}</span>`).join('')}</div>` : '<div class="muted">–</div>';
+    `<span class="mono">${esc(n)}</span><span>${pill(lifecycleLevel(v), v)}</span>`).join('')}</div>` : '<div class="muted">–</div>';
   const dg = S.ch.diag || [];
-  $('#sysDiag').innerHTML = dg.length ? dg.map((d) => `<div class="small" style="margin-bottom:6px">${pill(['OK', 'WARN', 'ERROR', 'WARN'][d.level] || 'WARN', ['OK', 'WARN', 'ERROR', 'STALE'][d.level])} <b>${esc(d.name)}</b><div class="muted">${esc(d.msg)}</div></div>`).join('') : '<div class="muted">none</div>';
+  const diagPanel = $('#sysDiag');
+  const openDiagnostics = new Set($$('details[open][data-diagnostic]', diagPanel).map(d => d.dataset.diagnostic));
+  diagPanel.innerHTML = dg.length ? dg.map((d) => `<div class="small" style="margin-bottom:6px">${pill(['OK', 'WARN', 'ERROR', 'WARN'][d.level] || 'WARN', ['OK', 'WARN', 'ERROR', 'STALE'][d.level])} <b>${esc(d.name)}</b><div class="muted">${esc(d.msg)} · ${fAge(d.age)} ago</div>
+    ${Object.keys(d.values || {}).length ? `<details data-diagnostic="${esc(d.name)}" ${openDiagnostics.has(d.name) ? 'open' : ''}><summary>Diagnostic values</summary><dl>${Object.entries(d.values).map(([key, value]) =>
+      `<dt>${esc(key)}</dt><dd>${esc(value)}</dd>`).join('')}</dl></details>` : ''}</div>`).join('') : '<div class="muted">none</div>';
   const pf = s.pidfiles || [];
   $('#sysPids').innerHTML = pf.length ? `<table class="tbl"><tbody>${pf.map((p) => `<tr><td class="name small">${esc(p.file.replace('/tmp/', ''))}</td><td>${esc(p.name)}</td><td class="num">${p.pid}</td><td>${pill(p.alive ? 'OK' : 'WARN', p.alive ? 'alive' : 'dead')}</td></tr>`).join('')}</tbody></table>` : '<div class="muted">no PID files (stack not started by the scripts)</div>';
   $('#sysUsb').innerHTML = `<div>${pill(s.serial && s.serial.present ? 'OK' : 'ERROR', s.serial && s.serial.present ? 'present' : 'missing')} <span class="mono">${esc(s.serial ? s.serial.path : '')}</span></div>
@@ -933,7 +1002,7 @@ const LV = { D: 0, I: 1, W: 2, E: 3, F: 4 };
 const logState = { lvl: 'I', text: '', re: null, owner: '', src: '', paused: false, last: 0, held: 0 };
 
 export function logLine(l) {
-  return `<div class="ln ${esc(l.lvl)}"><time>${fTimeMs(l.t)}</time><span class="lv">${esc(l.lvl)}</span>
+  return `<div class="ln ${esc(l.lvl)}" title="${esc(l.src)}"><time>${fTimeMs(l.t)}</time><span class="lv">${esc(l.lvl)}</span>
     <span class="who">${ownerBadge(l.owner)} ${esc(l.node)}</span>
     <span class="msg">${esc(l.msg)}${l.hint ? `<span class="hint">↳ ${esc(l.hint)}</span>` : ''}</span></div>`;
 }
@@ -941,7 +1010,7 @@ export function logLine(l) {
 function logMatch(l) {
   if ((LV[l.lvl] ?? 1) < LV[logState.lvl]) return false;
   if (logState.owner && l.owner !== logState.owner) return false;
-  if (logState.src && !(l.src || '').startsWith(logState.src)) return false;
+  if (logState.src && (logState.src === 'file:' ? !l.src?.startsWith('file:') : l.src !== logState.src)) return false;
   if (logState.text) {
     const hay = l.node + ' ' + l.msg + ' ' + (l.hint || '');
     if (logState.re ? !logState.re.test(hay) : !hay.toLowerCase().includes(logState.text)) return false;
@@ -967,6 +1036,13 @@ export function initLogs() {
   });
   $('#logOwner').onchange = (e) => { logState.owner = e.target.value; refilter(); };
   $('#logSrc').onchange = (e) => { logState.src = e.target.value; refilter(); };
+  $('#logExport').onclick = () => {
+    const rows = S.logs.filter(logMatch).map(l => [new Date(l.t*1000).toISOString(),l.lvl,l.owner,l.src,l.node,l.msg,l.hint].join(' '));
+    const url = URL.createObjectURL(new Blob([rows.join('\n')], {type:'text/plain;charset=utf-8'}));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'robot-filtered.log'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  };
   $('#logPause').onclick = (e) => {
     logState.paused = !logState.paused;
     e.target.textContent = logState.paused ? 'Resume' : 'Pause';
@@ -975,6 +1051,11 @@ export function initLogs() {
 }
 
 export function renderLogs(full) {
+  const src=$('#logSrc');
+  for (const file of S.ch.logstats?.files || []) {
+    const key='file:'+file.path;
+    if (![...src.options].some(o => o.value===key)) src.add(new Option(file.path,key));
+  }
   const list = $('#logList');
   const ls = S.ch.logstats || {};
   const hiddenN = Object.values(ls.hidden || {}).reduce((a, b) => a + b, 0);

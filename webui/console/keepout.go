@@ -49,7 +49,7 @@ type KeepoutDoc struct {
 
 var keepoutMu sync.Mutex
 
-func (s *Server) keepoutDir() string { return filepath.Join(s.scripts.dir, "maps") }
+func (s *Server) keepoutDir() string { return filepath.Dir(keepoutMask()) }
 
 func keepoutServerUp() bool {
 	return exec.Command("pgrep", "-f", keepoutProcPat).Run() == nil

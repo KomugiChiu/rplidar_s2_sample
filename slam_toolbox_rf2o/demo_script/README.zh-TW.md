@@ -2,9 +2,42 @@
 
 # demo_script
 
+## 快速定位
+
+使用 `./start_demo.sh --mode localization` 或 `./start_demo_localization.sh`。啟動前確認 SLAM_PARAMS 設定的 .posegraph 與 .data 存在。Fast 並行啟動 slam_toolbox 和 Nav2，停用 Nav2 內建定位，最後檢查 PID、感測器、地圖、TF、Nav2 核心節點 active 狀態和 /map 的 slam_toolbox 發布者。加上 --no-ai 可單獨驗證導航。
+
+## 統一入口
+
+在板子的 `/nvt_ros2_example/demo_script` 執行。舊腳本會將參數交給同一個入口。
+無參數啟動動態建圖加 AI。WebUI 選取 Mapping 並勾選 AI 可啟動同一流程。明確指定 mapping 時預設關閉 AI，其他模式預設開啟。
+可用 `--ai`、`--no-ai`、`--keepout` 或 `--no-keepout` 明確指定。
+Mapping、Localization、AMCL 預設並行啟動。既有 --fast 參數和含 fast 的快捷入口仍可使用。Localization 讀取 posegraph，不接受 Deskew。
+`--plan` 只印出模式與功能，不會啟動程序。切換模式前請先停止。
+`status_demo.sh` 顯示上次腳本寫入的狀態，現況請另查 WebUI。
+
+```bash
+./start_demo.sh --mode mapping --deskew --plan
+./start_demo.sh --mode mapping --deskew
+./record_map.sh slam_map_latest
+./stop_demo.sh
+./start_demo.sh --mode amcl --deskew --ai --map /nvt_ros2_example/maps/slam_map_latest.yaml
+./status_demo.sh
+./stop_demo.sh
+```
+
+地圖預設存到 `/nvt_ros2_example/maps`，可透過 `MAP_DIR` 修改。
+
+| Shortcut | start_demo.sh |
+|---|---|
+| start_mapping.sh | --mode mapping --no-ai |
+| start_mapping_deskew.sh | --mode mapping --deskew --no-ai |
+| start_demo_localization.sh | --mode localization |
+| start_demo_amcl.sh | --mode amcl |
+| start_demo_amcl_deskew.sh | --mode amcl --deskew |
+
 ## 固定地圖快速啟動
 
-新增 `scripts/start_demo_static_fast.sh`，使用固定 YAML 地圖＋AMCL。
+新增 `scripts/start_demo_amcl.sh`，使用固定 YAML 地圖＋AMCL。
 直接啟動 LiDAR／靜態 TF、RF2O、RealSense／EKF、Nav2／底盤、AI、
 recovery 與 demo_manager，中間不等待 topic／TF，也不加入固定啟動 sleep。
 所有啟動命令送出後，才由 `check_demo_ready.py` 在共同期限內（預設 60 秒）
@@ -13,9 +46,9 @@ recovery 與 demo_manager，中間不等待 topic／TF，也不加入固定啟�
 `/cmd_vel`、`/demo/state` 等事件／控制 topic 不要求持續有資料。
 
 ```bash
-MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_static_fast.sh
-START_AI=0 READY_TIMEOUT=90 ./start_demo_static_fast.sh
-DRY_RUN=1 ./start_demo_static_fast.sh  # 檢查輸入檔並列出啟動命令
+MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_amcl.sh
+START_AI=0 READY_TIMEOUT=90 ./start_demo_amcl.sh
+DRY_RUN=1 ./start_demo_amcl.sh  # 檢查輸入檔並列出啟動命令
 ./stop_demo.sh
 ```
 
@@ -31,14 +64,14 @@ RF2O 必須包含本專案的 `rf2o_laser_tf_retry.patch`，才能在靜態 TF �
 啟動入口：
 
 ```text
-start_demo.sh          mapping 模式 + AI
-start_demo_static.sh   slam_toolbox localization 模式 + AI
-start_demo_static_amcl.sh  固定地圖 + AMCL + AI
-start_demo_static_fast.sh  固定地圖 + AMCL，全部啟動後才檢查 topic
-start_mapping.sh       mapping 模式，不含 AI
+start_demo.sh                mapping 模式 + AI
+start_demo_localization.sh   slam_toolbox localization 模式 + AI
+start_demo_amcl.sh           固定地圖 + AMCL + AI
+start_demo_amcl_deskew.sh    固定地圖 + AMCL + deskew + AI
+start_mapping.sh             mapping 模式，不含 AI
 ```
 
-`start_demo.sh` 與 `start_demo_static.sh` 會啟動四層：
+`start_demo.sh`、`start_demo_localization.sh` 與 `start_demo_amcl.sh` 會啟動四層：
 
 ```text
 1. RPLIDAR S2 + rf2o + slam_toolbox
@@ -56,6 +89,7 @@ start_mapping.sh       mapping 模式，不含 AI
 
 ```text
 scripts/                  start/stop/demo_common + record_map
+scripts/lib/              shared helpers and deskew parameters
 scripts/for_rtabmap/      RTAB-Map demo scripts + README
 ```
 
@@ -66,13 +100,17 @@ cd slam_toolbox_rf2o
 colcon build --merge-install --packages-select demo_script_bringup
 ```
 
-install 會是扁平結構：
+安裝時請保留以下完整結構。
 
 ```text
 install/start_demo.sh
-install/start_demo_static.sh
-install/start_demo_static_amcl.sh
-install/start_demo_static_fast.sh
+install/start_demo_localization.sh
+install/start_demo_amcl.sh
+install/start_demo_amcl_deskew.sh
+install/start_mapping_deskew.sh
+install/status_demo.sh
+install/restart_realsense.py
+install/lib/
 install/check_demo_ready.py
 install/start_mapping.sh
 install/stop_demo.sh
@@ -97,18 +135,19 @@ install/for_rtabmap/README.zh-TW.md
 | 檔案 | 用途 |
 |---|---|
 | `scripts/start_demo.sh` | 完整 demo，slam_toolbox mapping 模式 + AI |
-| `scripts/start_demo_static.sh` | 完整 demo，slam_toolbox localization 模式 + AI |
-| `scripts/start_demo_static_amcl.sh` | 完整 demo，map_server 固定地圖 + AMCL + AI |
+| `scripts/start_demo_localization.sh` | 完整 demo，slam_toolbox localization 模式 + AI |
+| `scripts/start_demo_amcl.sh` | 完整 demo，map_server 固定地圖 + AMCL + AI |
+| `scripts/start_demo_amcl_deskew.sh` | 完整 demo，固定地圖 + AMCL + deskew + AI |
 | `scripts/start_mapping.sh` | mapping stack：SLAM + EKF + Nav2，不含 AI |
 | `scripts/record_map.sh` | 儲存 pgm/yaml + posegraph（呼叫 `$SLAM_DIR/save_map.sh`） |
-| `scripts/stop_demo.sh` | 關閉四個 start script 啟動的 stack |
+| `scripts/stop_demo.sh` | 關閉任一 start script 啟動的 stack |
 | `scripts/demo_common.sh` | 共用函式（由 start script source） |
 | `scripts/for_rtabmap/start_demo.sh` | 完整 RTAB-Map demo + AI |
 | `scripts/for_rtabmap/stop_demo.sh` | 停止 RTAB-Map demo |
 
 ## 2. Mapping 與 localization 的差別
 
-| | `start_demo.sh` | `start_demo_static.sh` | `start_mapping.sh` |
+| | `start_demo.sh` | `start_demo_localization.sh` | `start_mapping.sh` |
 |---|---|---|---|
 | SLAM 模式 | `mapping` | `localization` | `mapping` |
 | SLAM 參數 | `$SLAM_DIR/slam_toolbox_rf2o.yaml` | `$SLAM_DIR/slam_toolbox_localization.yaml` | `$SLAM_DIR/slam_toolbox_rf2o.yaml` |
@@ -170,14 +209,14 @@ Localization demo：
 
 ```bash
 cd /nvt_ros2_example/demo_script
-./start_demo_static.sh
+./start_demo_localization.sh
 ```
 
 AMCL 固定地圖 demo：
 
 ```bash
 cd /nvt_ros2_example/demo_script
-MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_static_amcl.sh
+MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_amcl.sh
 ```
 
 新入口不啟動 slam_toolbox；`map_server` 發布固定的 `/map`，AMCL 發布
@@ -216,7 +255,7 @@ mapping 時儲存 map：
 
 ```bash
 START_AI=0 ./start_demo.sh          # 只跑 SLAM + EKF + Nav2
-SLAM_PARAMS=/path/to/other.yaml ./start_demo_static.sh
+SLAM_PARAMS=/path/to/other.yaml ./start_demo_localization.sh
 NAV2_PARAMS_FILE=$NAV2_DIR/nav2_params_plugin.yaml ./start_demo.sh
 ```
 
@@ -234,15 +273,15 @@ NAV2_PARAMS_FILE=$NAV2_DIR/nav2_params_plugin.yaml ./start_demo.sh
 | `EKF_DIR` | `/nvt_ros2_example/ekf` | 獨立 EKF script |
 | `START_REALSENSE` | `0` | 保持 0；相機由 EKF 啟動 |
 | `CAMERA_X` / `CAMERA_Y` / `CAMERA_Z` | `0.0` / `0.0` / `0.0` | AI TF 偏移 |
-| `LOG_DIR` | 系統暫存目錄 | log 與 PID |
-| `RUN_DIR` | 系統暫存目錄 | PID 檔目錄 |
+| `LOG_DIR` | /tmp/demo_script/logs | 程序輸出 |
+| `RUN_DIR` | /tmp/demo_script | 狀態與 PID 目錄 |
 | `TOPIC_WAIT` | `20` | 每個 topic 等待秒數 |
 | `DEMO_READY_WAIT` | `40` | `/demo/person_markers` 的較長（非致命）等待時間，主要給 localization 模式用 |
 
 `START_REALSENSE=1` 在 demo 中沒有用途，因為相機由 EKF 啟動。
 若目前沒有相機在跑，script 會直接報錯。
 
-在 localization 模式（`start_demo_static.sh`）下，slam_toolbox 會載入
+在 localization 模式（`start_demo_localization.sh`）下，slam_toolbox 會載入
 posegraph，`map` frame 可能短暫不存在、TF buffer 需要時間補資料。現在 script
 會先等 `map -> base_link` 連續 3 次查詢成功才啟動 Nav2/AI，並給 demo_manager
 最多 `DEMO_READY_WAIT` 秒發布 `/demo/person_markers`。逾時只是警告，demo 仍會
@@ -273,7 +312,7 @@ robot_localization ekf_node
 
 ### Nav2
 
-透過 `$NAV2_DIR/start_nav2.sh`：
+標準流程會啟動這些 Nav2 元件。
 
 ```text
 controller_server（DeadbandController plugin）
@@ -311,40 +350,24 @@ vendor tarball 的 `setup.bash`/`setup.sh` 會 chain 到打包機器的
 `ai_human_detection` 路徑，而且每次 source 都執行 `sudo apt-get install`；
 安裝後兩者都已移除（部署紀錄見 repo）。
 
-## 6. 啟動順序
+## 6. 啟動流程
 
-```text
-start_demo.sh
-  ├─ $SLAM_DIR/start_slam.sh mapping|localization
-  ├─ $RF2O_DIR/start.sh
-  ├─ $EKF_DIR/start_ekf.sh
-  ├─ 等 /map + /odometry/filtered + TF map -> base_link
-  ├─ $NAV2_DIR/start_nav2.sh
-  └─ AI node -> AI TF -> recovery -> demo manager
-```
+`start_demo.sh` 讀取模式和選項，再由 `lib/launch_stack.sh` 啟動感測器、里程計、SLAM 或 AMCL、Nav2 和選用的 AI。程序全部啟動後，`check_demo_ready.py` 用同一個時限檢查資料、TF、PID 和 Nav2 lifecycle。`start_mapping.sh` 預設關閉 AI。
 
-SLAM/EKF 最多等 60 秒，逾時就停止，不會硬啟動 Nav2。
-
-`start_mapping.sh` 使用相同順序，但停在 Nav2，不會啟動 AI。
+標準模式直接啟動 ROS 程序。獨立的 SLAM、Nav2 啟停腳本仍供單模組除錯、RTAB-Map 與舊流程使用。`stop_demo.sh` 也沿用下層停止腳本來清理舊 PID 檔和獨立模組。
 
 ## 7. Log 與停止
 
-log 與 PID 會放在 `LOG_DIR`（預設是系統暫存目錄）：
+新版會傳遞 LOG_DIR 給各子模組。Fast 的程序群組全部寫入 stack.pids，獨立啟動仍保留各子模組自己的 PID 檔。AI_PID_FILE 仍可覆寫直接管理的 PID 清單。執行 `./stop_demo.sh` 時也支援舊的 ai_pids。RTAB-Map 請繼續使用 for_rtabmap 內的成對腳本。
 
 ```text
-<LOG_DIR>/ai_node.log
-<LOG_DIR>/ai_tf.log
-<LOG_DIR>/demo_runtime.log        (person_target_recovery_node + demo_manager_node)
-<LOG_DIR>/ai_pids
+/tmp/demo_script/
+  state.json
+  pids/stack.pids
+  logs/startup.log
+  logs/stop.log
+  logs/<component>.log
 ```
-
-停止：
-
-```bash
-./stop_demo.sh
-```
-
-`stop_demo.sh` 會先停有記錄的 AI process，再停獨立 slam_toolbox / rf2o，最後停 Nav2 / EKF / driver。
 
 ## 8. 注意
 

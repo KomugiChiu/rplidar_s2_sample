@@ -2,7 +2,7 @@
 //
 //	browser ── HTTP :8080 ──► robot-console (this binary, Go stdlib only)
 //	                            ├─ /proc system + process monitor, log file tailer
-//	                            ├─ whitelisted stack scripts (start_all.sh …)
+//	                            ├─ whitelisted stack scripts (start_demo.sh, stop_demo.sh)
 //	                            └─ stdio ──► robot_console_gateway.py (rclpy)
 //
 // Server→browser data uses Server-Sent Events (one stream per tab, channels
@@ -46,7 +46,7 @@ func main() {
 	base := filepath.Dir(exe)
 	addr := flag.String("addr", ":8080", "listen address")
 	gwScript := flag.String("gateway", filepath.Join(base, "..", "gateway", "run_gateway.sh"), "ROS gateway launcher")
-	stackDir := flag.String("stack-dir", "/nvt_ros2_example/slam_toolbox_rf2o", "directory with start_all.sh / stop_all.sh / start_ai.sh / stop_ai.sh")
+	stackDir := flag.String("stack-dir", "/nvt_ros2_example/demo_script", "directory with start_demo.sh and stop_demo.sh")
 	webDir := flag.String("web", "", "serve the UI from this directory instead of the embedded copy (UI development)")
 	flag.Parse()
 
@@ -303,7 +303,24 @@ func (s *Server) handleTeleop(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleStack(w http.ResponseWriter, r *http.Request) {
-	if err := s.scripts.Start(r.PathValue("name"), clientIP(r)); err != nil {
+	name := r.PathValue("name")
+	var args []string
+	if name == "start_demo" {
+		var o demoOptions
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&o); err != nil {
+			writeJSON(w, 400, map[string]any{"ok": false, "msg": "invalid start request"})
+			return
+		}
+		var err error
+		args, err = o.args()
+		if err != nil {
+			writeJSON(w, 400, map[string]any{"ok": false, "msg": err.Error()})
+			return
+		}
+	}
+	if err := s.scripts.Start(name, clientIP(r), args...); err != nil {
 		writeJSON(w, 409, map[string]any{"ok": false, "msg": err.Error()})
 		return
 	}

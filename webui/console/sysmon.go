@@ -23,7 +23,11 @@ var procDefs = []struct {
 }{
 	{"rplidar_node", "LIDAR", "rplidar_node", true},
 	{"rf2o_laser_odometry", "ODOM", "rf2o_laser_odometry_node", true},
-	{"slam_toolbox", "SLAM", "slam_toolbox_node", true},
+	{"slam_toolbox", "SLAM", "slam_toolbox_node", false},
+	{"amcl", "SLAM", "nav2_amcl/amcl", false},
+	{"map_server", "SLAM", "nav2_map_server/map_server", false},
+	{"scan_deskew", "LIDAR", "/scan_deskew_node", false},
+	{"person_recovery", "DEMO", "person_target_recovery_node", false},
 	{"ekf_node", "EKF", "robot_localization/ekf_node", true},
 	{"realsense2_camera", "CAMERA", "realsense2_camera_node", true},
 	{"static_transform_publisher", "TF", "tf2_ros/static_transform_publisher", true},
@@ -43,14 +47,14 @@ var procDefs = []struct {
 	{"record_cmd_vel", "TOOLS", "record_cmd_vel.py", false},
 	{"ai_human_detection", "AI", "ai_human_detection/ai_human_detection_node", false},
 	{"demo_manager", "DEMO", "demo_manager/demo_manager_node", false},
-	{"console gateway", "CONSOLE", "robot_console_gateway.py", false},
+	{"console gateway", "CONSOLE", "robot_console_gateway", false},
 }
 
 var pidFiles = []struct{ path, owner string }{
-	{"/tmp/slam_toolbox_rf2o/pids", "LIDAR"},
+	{"/tmp/slam_toolbox_only/pids", "SLAM"},
+	{"/tmp/rf2o_only/pids", "ODOM"},
 	{"/tmp/slam_toolbox_rf2o_ekf/pids", "EKF"},
 	{"/tmp/raspybot_nav2/pids", "NAV2"},
-	{"/tmp/slam_toolbox_rf2o_ai/pids", "AI"},
 }
 
 const lidarSerial = "/dev/ttyUSB0"
@@ -267,34 +271,38 @@ func (s *SysMon) sample(n int) {
 	out["clock_synced"] = err == nil
 
 	// processes + PID files (every 2 s, cached in between)
+	demo := readDemo()
+	out["maps"] = demoMaps()
+	out["domain"] = envOr("ROS_DOMAIN_ID", "99")
 	if n%2 == 1 {
 		procChecks := []Check{}
-		procs, running := s.processes()
+		procs, running := s.processes(demo)
 		stackUp := false
 		for _, p := range procs {
-			if p.Core && !p.Missing && p.Owner != "CONSOLE" {
+			if !p.Missing && p.Owner != "CONSOLE" && p.Owner != "TOOLS" {
 				stackUp = true
 			}
 		}
-		if !stackUp {
+		if !stackUp && demo.Status != "STOPPED" && demo.Status != "UNKNOWN" && demo.Status != "STARTING" && demo.Status != "STOPPING" {
 			procChecks = append(procChecks, Check{"proc:stack", "SYSTEM", "ROS stack", "ERROR", "not running",
-				"start it with start_all.sh (System tab)"})
+				"start it with Start Stack (System tab)"})
 		}
 		for _, d := range procDefs {
 			was, is := s.alive[d.Name], running[d.Name]
 			if was && !is {
-				emitEvent(s.hub, d.Owner, map[bool]string{true: "ERROR", false: "WARN"}[d.Core], d.Name+" process exited")
+				emitEvent(s.hub, d.Owner, map[bool]string{true: "ERROR", false: "WARN"}[demo.required(d.Name, d.Core)], d.Name+" process exited")
 			} else if !was && is && n > 2 {
 				emitEvent(s.hub, d.Owner, "INFO", d.Name+" process started")
 			}
 			s.alive[d.Name] = is
-			if d.Core && stackUp && !is {
+			if demo.required(d.Name, d.Core) && stackUp && !is && demo.Status != "STARTING" && demo.Status != "STOPPING" {
 				procChecks = append(procChecks, Check{"proc:" + d.Name, d.Owner, "Process " + d.Name, "ERROR", "not running", ""})
 			}
 		}
 		// PID files written by the start scripts
 		pf := []map[string]any{}
-		for _, f := range pidFiles {
+		files := append(pidFiles, struct{ path, owner string }{filepath.Join(demoRoot(), "pids/stack.pids"), "SYSTEM"}, struct{ path, owner string }{filepath.Join(demoRoot(), "ai_pids"), "SYSTEM"})
+		for _, f := range files {
 			b, err := os.ReadFile(f.path)
 			if err != nil {
 				continue
@@ -304,8 +312,11 @@ func (s *SysMon) sample(n int) {
 				if len(fs) < 2 {
 					continue
 				}
-				pid, _ := strconv.Atoi(fs[0])
-				_, err := os.Stat(fmt.Sprintf("/proc/%d", pid))
+				pid, err := strconv.Atoi(fs[0])
+				if err != nil || pid <= 1 {
+					continue
+				}
+				_, err = os.Stat(fmt.Sprintf("/proc/%d", pid))
 				alive := err == nil
 				pf = append(pf, map[string]any{"file": f.path, "name": fs[1], "pid": pid, "alive": alive})
 				if !alive {
@@ -319,6 +330,22 @@ func (s *SysMon) sample(n int) {
 	out["procs"] = s.lastProcs
 	out["pidfiles"] = s.lastPidFiles
 	out["stack_up"] = s.lastStackUp
+	if demo.Status == "READY" || demo.Status == "STARTED" {
+		if demo.Deskew == 1 && !deskewAvailable(s.hub.Latest("rates")) {
+			checks = append(checks, Check{"demo:deskew", "LIDAR", "Deskew output", "ERROR", "no /scan_deskew data", "check scan_deskew.log and gateway version"})
+			demo.Status = "DEGRADED"
+		}
+		if !s.gw.Status().Up || !s.lastStackUp || len(s.procChecks) > 0 {
+			demo.Status = "DEGRADED"
+		}
+	} else if demo.Status == "UNKNOWN" || demo.Status == "STOPPED" {
+		if s.lastStackUp {
+			demo.Status = "UNMANAGED"
+		} else {
+			demo.Status = "STOPPED"
+		}
+	}
+	out["demo"] = demo
 	checks = append(checks, s.procChecks...)
 
 	// lidar serial port + USB events
@@ -445,7 +472,7 @@ func usbEvents() []string {
 	return ev
 }
 
-func (s *SysMon) processes() ([]ProcInfo, map[string]bool) {
+func (s *SysMon) processes(demo demoState) ([]ProcInfo, map[string]bool) {
 	now := time.Now()
 	entries, _ := os.ReadDir("/proc")
 	found := []ProcInfo{}
@@ -476,7 +503,7 @@ func (s *SysMon) processes() ([]ProcInfo, map[string]bool) {
 			if !strings.Contains(cmd, d.Match) {
 				continue
 			}
-			p := ProcInfo{Name: d.Name, Owner: d.Owner, PID: pid, Core: d.Core}
+			p := ProcInfo{Name: d.Name, Owner: d.Owner, PID: pid, Core: demo.required(d.Name, d.Core)}
 			if len(cmd) > 160 {
 				cmd = cmd[:160] + "…"
 			}
@@ -520,7 +547,7 @@ func (s *SysMon) processes() ([]ProcInfo, map[string]bool) {
 	}
 	for _, d := range procDefs {
 		if !running[d.Name] {
-			found = append(found, ProcInfo{Name: d.Name, Owner: d.Owner, Missing: true, Core: d.Core})
+			found = append(found, ProcInfo{Name: d.Name, Owner: d.Owner, Missing: true, Core: demo.required(d.Name, d.Core)})
 		}
 	}
 	sort.SliceStable(found, func(i, j int) bool { return found[i].CPU > found[j].CPU })

@@ -320,3 +320,9 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   .card { padding: 12px; }
   .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+#stackBtns { display: grid; gap: 14px; margin: 14px 0; }
+#stackBtns label { font-size: 14px; }
+#stackBtns input { accent-color: var(--accent); vertical-align: middle; }
+#stackMap, #logSrc { max-width: min(320px, 75vw); }
+#stackStatus { font-size: 14px; overflow-wrap: anywhere; }

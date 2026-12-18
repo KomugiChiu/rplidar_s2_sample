@@ -1,18 +1,33 @@
 #!/usr/bin/env bash
-# Fixed YAML map + AMCL. Launch every process before probing topics or TF.
-# MAP_FILE=/path/map.yaml READY_TIMEOUT=60 ./start_demo_static_fast.sh
+# AMCL or slam_toolbox mapping/localization. Launch every process before probing topics or TF.
+# MAP_FILE=/path/map.yaml READY_TIMEOUT=60 ./start_demo_amcl.sh
 # DRY_RUN=1 prints commands without starting processes or checking ROS topics.
 # Stop with ./stop_demo.sh. Does not call /demo/start or send motion commands.
 set -eo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
-  sed -n '2,5p' "$0" | sed 's/^# //'
-  exit 0
+if [[ "$DEMO_MODE" == amcl ]]; then
+  if [[ "$DEMO_DESKEW" == 1 ]]; then source "$SCRIPT_DIR/lib/amcl_deskew.sh"; fi
+  NAV2_PARAMS_FILE="${NAV2_PARAMS_FILE:-${NAV2_DIR:-/nvt_ros2_example/nav2}/nav2_params_amcl.yaml}"
 fi
-NAV2_PARAMS_FILE="${NAV2_PARAMS_FILE:-${NAV2_DIR:-/nvt_ros2_example/nav2}/nav2_params_amcl.yaml}"
-source "$SCRIPT_DIR/demo_common.sh"
-export MAP_FILE="${MAP_FILE:-/nvt_ros2_example/maps/slam_map_latest.yaml}"
+source "$SCRIPT_DIR/lib/common.sh"
+if [[ "$DEMO_MODE" == mapping ]]; then
+  export SLAM_PARAMS="${SLAM_PARAMS:-$SLAM_DIR/slam_toolbox_rf2o.yaml}"
+  [[ -r "$SLAM_PARAMS" ]] || demo_die "missing mapping params: $SLAM_PARAMS"
+  if [[ "$DEMO_DESKEW" == 1 ]]; then source "$SCRIPT_DIR/lib/mapping_deskew.sh"; fi
+  slam_launch=online_async_launch.py
+  nav_localization=(use_localization:=False)
+  map_input="$SLAM_PARAMS"
+elif [[ "$DEMO_MODE" == localization ]]; then
+  slam_launch=localization_launch.py
+  SLAM_PARAMS="${SLAM_PARAMS:-$SLAM_DIR/slam_toolbox_localization.yaml}"
+  [[ -r "$SLAM_PARAMS" ]] || demo_die "missing localization params: $SLAM_PARAMS"
+  demo_validate_posegraph
+  nav_localization=(use_localization:=False)
+  map_input="$SLAM_PARAMS"
+else
+  nav_localization=(use_localization:=True map:="$MAP_FILE")
+  map_input="$MAP_FILE"
+fi
 export NAV2_PARAMS_FILE
 export READY_TIMEOUT="${READY_TIMEOUT:-60}"
 export START_AI
@@ -29,16 +44,17 @@ KEEPOUT="${KEEPOUT:-1}"
 KEEPOUT_MASK="${KEEPOUT_MASK:-$NAV2_DIR/maps/keepout_mask.yaml}"
 
 # Files/process ownership are checked before launching. No DDS probes here.
-python3 - "$MAP_FILE" "$READY_TIMEOUT" <<'PY'
+python3 - "$map_input" "$READY_TIMEOUT" "$DEMO_MODE" <<'PY'
 import math, pathlib, sys, yaml
 try:
-    path = pathlib.Path(sys.argv[1])
-    config = yaml.safe_load(path.read_text())
-    image = pathlib.Path(config['image'])
-    if not image.is_absolute():
-        image = path.parent / image
-    if not image.is_file():
-        raise ValueError(f'map image not found: {image}')
+    if sys.argv[3] == 'amcl':
+        path = pathlib.Path(sys.argv[1])
+        config = yaml.safe_load(path.read_text())
+        image = pathlib.Path(config['image'])
+        if not image.is_absolute():
+            image = path.parent / image
+        if not image.is_file():
+            raise ValueError(f'map image not found: {image}')
     seconds = float(sys.argv[2])
     if not math.isfinite(seconds) or seconds <= 0:
         raise ValueError('READY_TIMEOUT must be positive and finite')
@@ -116,7 +132,7 @@ if [[ "$KEEPOUT" == 1 && ! -f "$KEEPOUT_MASK" && "$DRY_RUN" != 1 ]]; then
 fi
 
 SECONDS=0
-demo_log "fast static map + AMCL; domain=$ROS_DOMAIN_ID map=$MAP_FILE"
+demo_log "fast $DEMO_MODE; domain=$ROS_DOMAIN_ID input=$map_input"
 # Intentionally bypass start_slam/start.sh/start_ekf/start_nav2 readiness gates
 # and fixed sleeps. RF2O must include patches/rf2o_laser_tf_retry.patch.
 fast_start tf_base ros2 run tf2_ros static_transform_publisher \
@@ -147,6 +163,11 @@ fast_start tf_camera ros2 run tf2_ros static_transform_publisher \
   --x "${CAM_X:-0.08}" --y "${CAM_Y:-0}" --z "${CAM_Z:-0.10}" \
   --qx 0 --qy 0 --qz 0 --qw 1 --frame-id base_footprint --child-frame-id camera_link
 fast_start ekf ros2 run robot_localization ekf_node --ros-args --params-file "$EKF_PARAMS_FILE"
+if [[ "$DEMO_MODE" != amcl ]]; then
+  fast_start slam ros2 launch slam_toolbox "$slam_launch" \
+    slam_params_file:="$SLAM_PARAMS" use_sim_time:=false
+  ready_args+=(--slam-map)
+fi
 if [[ "${START_DRIVER:-true}" == true ]]; then
   fast_start yahboomcar ros2 run yahboomcar_bringup Mcnamu_driver
 fi
@@ -155,7 +176,7 @@ if [[ "$KEEPOUT" == 1 ]]; then
 fi
 fast_start nav2 ros2 launch "$NAV2_DIR/bringup_bond_launch.py" \
   slam:=False params_file:="$NAV2_PARAMS_FILE" use_sim_time:=false autostart:=True \
-  use_composition:=False use_localization:=True map:="$MAP_FILE"
+  use_composition:=False "${nav_localization[@]}"
 if [[ "$START_AI" == 1 ]]; then
   fast_start ai_tf ros2 run tf2_ros static_transform_publisher \
     --x "$CAMERA_X" --y "$CAMERA_Y" --z "$CAMERA_Z" \
@@ -180,6 +201,7 @@ if [[ "$DRY_RUN" == 1 ]]; then
   exit 0
 fi
 # Keep the stack available for diagnosis on timeout; use the normal stop script.
+demo_state CHECKING
 if python3 "$SCRIPT_DIR/check_demo_ready.py" --timeout "$READY_TIMEOUT" --pid-file "$AI_PID_FILE" "${ready_args[@]}"; then
   demo_log "ready (${SECONDS}s total); logs=$LOG_DIR; stop=$SCRIPT_DIR/stop_demo.sh"
 else

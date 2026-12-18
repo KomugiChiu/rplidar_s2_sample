@@ -8,7 +8,7 @@ Wants=network-online.target
 
 [Service]
 Environment=ROS_DOMAIN_ID=99
-ExecStart=/root/rplidar_s2_sample/webui/console/robot-console -addr :8080 -stack-dir /nvt_ros2_example/slam_toolbox_rf2o
+ExecStart=/root/rplidar_s2_sample/webui/console/robot-console -addr :8080 -stack-dir /nvt_ros2_example/demo_script
 Restart=on-failure
 RestartSec=3
 Nice=5

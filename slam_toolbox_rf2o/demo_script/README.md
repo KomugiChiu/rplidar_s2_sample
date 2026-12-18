@@ -2,9 +2,43 @@
 
 # demo_script
 
+## Fast localization
+
+Use `./start_demo.sh --mode localization` or `./start_demo_localization.sh`. The launcher checks the posegraph and data pair in SLAM_PARAMS, starts slam_toolbox alongside Nav2 with Nav2 localization disabled, then checks PIDs, sensors, TF, active Nav2 lifecycle states and the slam_toolbox map publisher. Add --no-ai for navigation-only tests.
+
+## Unified entry point
+
+Run from `/nvt_ros2_example/demo_script` on the board. The original shortcuts
+forward to this entry point. Run without arguments to launch online mapping with AI, or select Mapping with AI in the WebUI. Explicit
+mapping defaults to AI off. Other modes default to AI on. Override with
+`--ai`, `--no-ai`, `--keepout` or `--no-keepout`. Mapping, Localization and AMCL always launch in parallel. Legacy --fast arguments and shortcut names remain accepted.
+Localization loads a posegraph and rejects deskew. Use `--plan` for a
+side-effect-free option summary. Stop before changing modes. The status
+script reports the last launcher state. WebUI adds live checks.
+
+```bash
+./start_demo.sh --mode mapping --deskew --plan
+./start_demo.sh --mode mapping --deskew
+./record_map.sh slam_map_latest
+./stop_demo.sh
+./start_demo.sh --mode amcl --deskew --ai --map /nvt_ros2_example/maps/slam_map_latest.yaml
+./status_demo.sh
+./stop_demo.sh
+```
+
+Maps default to `/nvt_ros2_example/maps`. Set `MAP_DIR` to change the directory.
+
+| Shortcut | start_demo.sh |
+|---|---|
+| start_mapping.sh | --mode mapping --no-ai |
+| start_mapping_deskew.sh | --mode mapping --deskew --no-ai |
+| start_demo_localization.sh | --mode localization |
+| start_demo_amcl.sh | --mode amcl |
+| start_demo_amcl_deskew.sh | --mode amcl --deskew |
+
 ## Fast static-map startup
 
-`scripts/start_demo_static_fast.sh` starts a fixed YAML map + AMCL demo. It
+`scripts/start_demo_amcl.sh` starts a fixed YAML map + AMCL demo. It
 launches LiDAR/static TF, RF2O, RealSense/EKF, Nav2/chassis, AI, recovery and
 demo_manager without intermediate topic/TF waits or fixed startup sleeps.
 After all launch commands have been issued, `check_demo_ready.py` uses one
@@ -13,9 +47,9 @@ loaded `/map`, and `map -> base_link/laser` TF at scan time. It does not start
 following or send velocity commands. Event topics are not readiness gates.
 
 ```bash
-MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_static_fast.sh
-START_AI=0 READY_TIMEOUT=90 ./start_demo_static_fast.sh
-DRY_RUN=1 ./start_demo_static_fast.sh  # validate input files and print commands
+MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_amcl.sh
+START_AI=0 READY_TIMEOUT=90 ./start_demo_amcl.sh
+DRY_RUN=1 ./start_demo_amcl.sh  # validate input files and print commands
 ./stop_demo.sh
 ```
 
@@ -35,14 +69,14 @@ entry point; existing startup modes keep their readiness gates.
 Entry points:
 
 ```text
-start_demo.sh          mapping mode + AI
-start_demo_static.sh   slam_toolbox localization mode + AI
-start_demo_static_amcl.sh  fixed map + AMCL + AI
-start_demo_static_fast.sh  fixed map + AMCL, check topics only after launching all components
-start_mapping.sh       mapping mode, no AI
+start_demo.sh                 mapping mode + AI
+start_demo_localization.sh    slam_toolbox localization mode + AI
+start_demo_amcl.sh            fixed map + AMCL + AI
+start_demo_amcl_deskew.sh     fixed map + AMCL + deskew + AI
+start_mapping.sh              mapping mode, no AI
 ```
 
-`start_demo.sh` and `start_demo_static.sh` start all four layers:
+`start_demo.sh`, `start_demo_localization.sh` and `start_demo_amcl.sh` start all four layers:
 
 ```text
 1. RPLIDAR S2 + rf2o + slam_toolbox
@@ -60,6 +94,7 @@ Source layout:
 
 ```text
 scripts/                  start/stop/demo_common + record_map
+scripts/lib/              shared helpers and deskew parameters
 scripts/for_rtabmap/      RTAB-Map demo scripts + READMEs
 ```
 
@@ -70,13 +105,17 @@ cd slam_toolbox_rf2o
 colcon build --merge-install --packages-select demo_script_bringup
 ```
 
-The install tree is flat:
+Deploy the complete install tree:
 
 ```text
 install/start_demo.sh
-install/start_demo_static.sh
-install/start_demo_static_amcl.sh
-install/start_demo_static_fast.sh
+install/start_demo_localization.sh
+install/start_demo_amcl.sh
+install/start_demo_amcl_deskew.sh
+install/start_mapping_deskew.sh
+install/status_demo.sh
+install/restart_realsense.py
+install/lib/
 install/check_demo_ready.py
 install/start_mapping.sh
 install/stop_demo.sh
@@ -101,18 +140,19 @@ Do not copy an `install/` subdirectory to the board.
 | File | Purpose |
 |---|---|
 | `scripts/start_demo.sh` | Full demo, slam_toolbox mapping mode + AI |
-| `scripts/start_demo_static.sh` | Full demo, slam_toolbox localization mode + AI |
-| `scripts/start_demo_static_amcl.sh` | Full demo, map_server fixed map + AMCL + AI |
+| `scripts/start_demo_localization.sh` | Full demo, slam_toolbox localization mode + AI |
+| `scripts/start_demo_amcl.sh` | Full demo, map_server fixed map + AMCL + AI |
+| `scripts/start_demo_amcl_deskew.sh` | Full demo, fixed map + AMCL + deskew + AI |
 | `scripts/start_mapping.sh` | Mapping stack: SLAM + EKF + Nav2, no AI |
 | `scripts/record_map.sh` | Save pgm/yaml + posegraph (calls `$SLAM_DIR/save_map.sh`) |
-| `scripts/stop_demo.sh` | Stop the stack started by any of the four start scripts |
+| `scripts/stop_demo.sh` | Stop the stack started by any start script |
 | `scripts/demo_common.sh` | Shared helpers (sourced by the start scripts) |
 | `scripts/for_rtabmap/start_demo.sh` | Full RTAB-Map demo + AI |
 | `scripts/for_rtabmap/stop_demo.sh` | Stop the RTAB-Map demo |
 
 ## 2. Mapping vs. localization
 
-| | `start_demo.sh` | `start_demo_static.sh` | `start_mapping.sh` |
+| | `start_demo.sh` | `start_demo_localization.sh` | `start_mapping.sh` |
 |---|---|---|---|
 | SLAM mode | `mapping` | `localization` | `mapping` |
 | SLAM params | `$SLAM_DIR/slam_toolbox_rf2o.yaml` | `$SLAM_DIR/slam_toolbox_localization.yaml` | `$SLAM_DIR/slam_toolbox_rf2o.yaml` |
@@ -175,14 +215,14 @@ Static/localization demo:
 
 ```bash
 cd /nvt_ros2_example/demo_script
-./start_demo_static.sh
+./start_demo_localization.sh
 ```
 
 AMCL fixed-map demo:
 
 ```bash
 cd /nvt_ros2_example/demo_script
-MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_static_amcl.sh
+MAP_FILE=/nvt_ros2_example/maps/slam_map_latest.yaml ./start_demo_amcl.sh
 ```
 
 This entry point starts no slam_toolbox node. `map_server` publishes the fixed
@@ -223,7 +263,7 @@ Useful variants:
 
 ```bash
 START_AI=0 ./start_demo.sh          # SLAM + EKF + Nav2 only
-SLAM_PARAMS=/path/to/other.yaml ./start_demo_static.sh
+SLAM_PARAMS=/path/to/other.yaml ./start_demo_localization.sh
 NAV2_PARAMS_FILE=$NAV2_DIR/nav2_params_plugin.yaml ./start_demo.sh
 ```
 
@@ -241,15 +281,15 @@ NAV2_PARAMS_FILE=$NAV2_DIR/nav2_params_plugin.yaml ./start_demo.sh
 | `EKF_DIR` | `/nvt_ros2_example/ekf` | Standalone EKF scripts |
 | `START_REALSENSE` | `0` | Keep at 0; EKF starts the camera |
 | `CAMERA_X` / `CAMERA_Y` / `CAMERA_Z` | `0.0` / `0.0` / `0.0` | AI TF offset |
-| `LOG_DIR` | temp directory | Logs and PID files |
-| `RUN_DIR` | temp directory | PID file directory |
+| `LOG_DIR` | /tmp/demo_script/logs | Process output |
+| `RUN_DIR` | /tmp/demo_script | State and PID root |
 | `TOPIC_WAIT` | `20` | Seconds to wait for each topic |
 | `DEMO_READY_WAIT` | `40` | Longer (non-fatal) wait for `/demo/person_markers`, mainly for localization mode |
 
 `START_REALSENSE=1` is not useful here: the demo starts the camera through EKF.
 If no camera is running, the script exits with an error.
 
-In localization mode (`start_demo_static.sh`) slam_toolbox loads a posegraph, so
+In localization mode (`start_demo_localization.sh`) slam_toolbox loads a posegraph, so
 the `map` frame can briefly disappear while TF buffers fill. The script now
 waits for `map -> base_link` to be stable (3 consecutive lookups) before
 starting Nav2/AI, and gives demo_manager up to `DEMO_READY_WAIT` seconds to
@@ -281,7 +321,7 @@ robot_localization ekf_node
 
 ### Nav2
 
-Called through `$NAV2_DIR/start_nav2.sh`:
+The standard launcher starts the following Nav2 components:
 
 ```text
 controller_server (DeadbandController plugin)
@@ -320,41 +360,30 @@ The vendor tarball's `setup.bash`/`setup.sh` chained a build-machine
 `ai_human_detection` prefix and ran `sudo apt-get install` on every source;
 both were removed after installation (see the deploy notes in the repo).
 
-## 6. Startup order
+## 6. Startup
 
-```text
-start_demo.sh
-  ├─ $SLAM_DIR/start_slam.sh mapping|localization
-  ├─ $RF2O_DIR/start.sh
-  ├─ $EKF_DIR/start_ekf.sh
-  ├─ wait /map + /odometry/filtered + TF map -> base_link
-  ├─ $NAV2_DIR/start_nav2.sh
-  └─ AI node -> AI TF -> recovery -> demo manager
-```
+`start_demo.sh` parses the selected mode and calls `lib/launch_stack.sh` to
+start the sensors, odometry, SLAM or AMCL, Nav2 and optional AI. After all
+launches are issued, `check_demo_ready.py` checks streams, TF, PIDs and Nav2
+lifecycle within a shared deadline. `start_mapping.sh` defaults to AI off.
 
-The script waits up to 60 seconds for SLAM/EKF before starting Nav2.
-
-`start_mapping.sh` uses the same order but stops after Nav2; it does not start AI.
+The standard modes launch ROS processes directly. Keep the standalone SLAM
+and Nav2 scripts for subsystem diagnostics, RTAB-Map and
+legacy workflows. `stop_demo.sh` still uses the lower-level stop scripts for
+legacy PID files and standalone modules.
 
 ## 7. Logs and stop
 
-Logs and PID files go to `LOG_DIR` (default is a temp directory).
+The launcher passes LOG_DIR to child modules. Fast tracks all process groups in stack.pids. Standalone tools keep subsystem PID files. AI_PID_FILE still overrides the supervisor PID list. Run `./stop_demo.sh` to stop the stack. It also recognizes legacy ai_pids. Use the separate for_rtabmap pair for RTAB-Map.
 
 ```text
-<LOG_DIR>/ai_node.log
-<LOG_DIR>/ai_tf.log
-<LOG_DIR>/demo_runtime.log        (person_target_recovery_node + demo_manager_node)
-<LOG_DIR>/ai_pids
+/tmp/demo_script/
+  state.json
+  pids/stack.pids
+  logs/startup.log
+  logs/stop.log
+  logs/<component>.log
 ```
-
-Stop:
-
-```bash
-./stop_demo.sh
-```
-
-`stop_demo.sh` stops the recorded AI processes first, then the standalone
-slam_toolbox + rf2o scripts, then the Nav2/EKF/driver stack.
 
 ## 8. Notes
 

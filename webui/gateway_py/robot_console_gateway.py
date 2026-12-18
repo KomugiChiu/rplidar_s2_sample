@@ -60,6 +60,7 @@ from action_msgs.msg import GoalStatusArray  # noqa: E402
 from action_msgs.srv import CancelGoal  # noqa: E402
 from diagnostic_msgs.msg import DiagnosticArray  # noqa: E402
 from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped, Twist  # noqa: E402
+from lifecycle_msgs.msg import State
 from lifecycle_msgs.srv import GetState  # noqa: E402
 from nav2_msgs.action import FollowWaypoints, NavigateToPose  # noqa: E402
 from nav2_msgs.msg import BehaviorTreeLog  # noqa: E402
@@ -93,14 +94,16 @@ SAMPLE_WINDOW_S = 1.0
 # topic, type, qos, owner, label, expected Hz, WARN below, ERROR below, optional, mode
 MONITORS = [
     ('/scan', 'sensor_msgs/msg/LaserScan', 'sensor', 'LIDAR', 'Lidar scan', 10, 8, 5, False, 'adaptive'),
+    ('/scan_deskew', 'sensor_msgs/msg/LaserScan', 'sensor', 'LIDAR', 'Deskew scan', 10, 8, 5, True, 'sampled'),
+    ('/scan_mapping', 'sensor_msgs/msg/LaserScan', 'sensor', 'LIDAR', 'Mapping scan', None, None, None, True, 'sampled'),
     ('/odom_rf2o', 'nav_msgs/msg/Odometry', 'sensor', 'ODOM', 'rf2o odometry', 10, 8, 3, False, 'sampled'),
     ('/odometry/filtered', 'nav_msgs/msg/Odometry', 'sensor', 'EKF', 'EKF odometry', 20, 15, 8, False, 'sampled'),
     ('/camera/camera/gyro/sample', 'sensor_msgs/msg/Imu', 'sensor', 'CAMERA', 'D455 gyro (EKF input)',
      200, 100, 1, False, 'sampled'),
     ('/camera/camera/color/camera_info', 'sensor_msgs/msg/CameraInfo', 'sensor', 'CAMERA', 'Color stream',
-     30, 20, 5, True, 'sampled'),
+     15, 10, 5, True, 'sampled'),
     ('/camera/camera/aligned_depth_to_color/camera_info', 'sensor_msgs/msg/CameraInfo', 'sensor', 'CAMERA',
-     'Aligned depth stream', 30, 20, 5, True, 'sampled'),
+     'Aligned depth stream', 15, 10, 5, True, 'sampled'),
     ('/ultrasonic', 'std_msgs/msg/Float32', 'sensor', 'CHASSIS', 'Chassis driver (sonar)', 10, 8, 3, False, 'always'),
     ('/person_infos', 'ai_human_detection/msg/PersonInfoArray', 'sensor', 'AI', 'Person positions',
      None, 2, 0.5, True, 'always'),
@@ -127,7 +130,7 @@ TYPED = [('/tf', 'TF', 'TF'), ('/rosout', '', 'rosout'), ('/debug_log', 'AI', 'A
 
 # parent, child, owner, label, WARN age s, ERROR age s, static
 TF_CHECKS = [
-    ('map', 'odom', 'SLAM', 'map→odom (slam_toolbox)', 0.3, 1.0, False),
+    ('map', 'odom', 'SLAM', 'map→odom (SLAM / AMCL)', 0.3, 1.0, False),
     ('odom', 'base_footprint', 'EKF', 'odom→base_footprint (EKF)', 0.15, 0.5, False),
     ('base_footprint', 'base_link', 'TF', 'base_footprint→base_link', None, None, True),
     ('base_link', 'laser', 'TF', 'base_link→laser (yaw 180°)', None, None, True),
@@ -143,7 +146,7 @@ LIFECYCLE = [
     ('velocity_smoother', 'NAV2', True), ('collision_monitor', 'NAV2', True),
     ('global_costmap/global_costmap', 'NAV2', True), ('local_costmap/local_costmap', 'NAV2', True),
     ('route_server', 'NAV2', False), ('docking_server', 'NAV2', False),
-    ('slam_toolbox', 'SLAM', False),
+    ('slam_toolbox', 'SLAM', False), ('amcl', 'SLAM', False), ('map_server', 'SLAM', False),
 ]
 
 CAMERAS = {'color': '/camera/camera/color/image_raw/compressed', 'debug': '/debug_image/compressed'}
@@ -634,7 +637,7 @@ class Gateway(Node):
         now = time.monotonic()
         for s in m.status:
             lvl = s.level if isinstance(s.level, int) else ord(s.level)
-            self.diag[s.name] = {'name': s.name, 'level': lvl, 'msg': s.message, 'hw': s.hardware_id, 't': now}
+            self.diag[s.name] = {'name': s.name, 'level': lvl, 'msg': s.message, 'hw': s.hardware_id, 'values': {item.key: item.value for item in s.values}, 't': now}
 
     def on_goal_pose(self, m):
         p = m.pose
@@ -1091,7 +1094,7 @@ class Gateway(Node):
             name, cli, deadline, called = self.lc_cur
             if called:
                 if now > deadline + 3.0:          # no answer: give up on this one
-                    self.lc[name] = 'error'
+                    self.lc[name] = 'query timed out'
                     self.destroy_client(cli)
                     self.lc_cur = None
                 return
@@ -1100,7 +1103,7 @@ class Gateway(Node):
                 self.lc_cur = (name, cli, deadline, True)
                 fut.add_done_callback(lambda f, name=name, cli=cli: self._lc_done(name, cli, f))
             elif now > deadline:
-                self.lc[name] = 'unavailable'
+                self.lc[name] = 'service unavailable'
                 self.destroy_client(cli)
                 self.lc_cur = None
             return
@@ -1109,10 +1112,13 @@ class Gateway(Node):
         self.lc_cur = (name, self.create_client(GetState, f'/{name}/get_state'), now + 2.5, False)
 
     def _lc_done(self, name, cli, fut):
+        if self.lc_cur is None or self.lc_cur[1] is not cli:
+            return
         try:
-            self.lc[name] = fut.result().current_state.label
+            state = fut.result().current_state
+            self.lc[name] = 'active' if state.id == State.PRIMARY_STATE_ACTIVE else state.label
         except Exception:
-            self.lc[name] = 'error'
+            self.lc[name] = 'query failed'
         self.destroy_client(cli)
         self.lc_cur = None
         emit('lifecycle', self.lc)
@@ -1503,9 +1509,11 @@ class Gateway(Node):
             st = self.lc.get(name, '?')
             if st == 'active':
                 H.add('lc:' + name, owner, name, 'OK', 'active')
-            elif st == 'unavailable':
-                if required:
-                    H.add('lc:' + name, owner, name, 'ERROR', 'not running', '', immediate=True)
+            elif st in ('service unavailable', 'query timed out', 'query failed'):
+                if required or st != 'service unavailable':
+                    H.add('lc:' + name, owner, name, 'WARN', st, 'lifecycle state unconfirmed')
+            elif st in ('configuring', 'activating', 'deactivating', 'cleaningup', 'shuttingdown'):
+                H.add('lc:' + name, owner, name, 'WARN', st, 'lifecycle transition')
             elif st != '?':
                 H.add('lc:' + name, owner, name, 'ERROR', st, 'lifecycle not active', immediate=True)
         names = {0: 'OK', 1: 'WARN', 2: 'ERROR', 3: 'STALE'}
@@ -1517,7 +1525,7 @@ class Gateway(Node):
             # capped at WARN: the console's own checks are authoritative
             # (robot_localization says "No events recorded" at 20 Hz output)
             H.add('diag:' + v['name'], owner, v['name'], 'OK' if v['level'] == 0 else 'WARN', v['msg'][:60],
-                  f'/diagnostics level {names.get(v["level"], v["level"])}', immediate=True)
+                  f'ROS /diagnostics {names.get(v["level"], v["level"])} · see System for diagnostic values', immediate=True)
         if self.mons['/demo/state'].pubs == 0:
             H.add('demo:state', 'DEMO', 'demo_manager state', 'OFF', 'not running', '', immediate=True)
         else:

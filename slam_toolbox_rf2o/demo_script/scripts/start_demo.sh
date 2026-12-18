@@ -1,44 +1,63 @@
 #!/usr/bin/env bash
-# Start the full person-follow demo in MAPPING mode.
-#
-# Starts, in order:
-#   rplidar S2 + rf2o + slam_toolbox (mapping)
-#   RealSense + EKF
-#   Nav2 + chassis driver
-#   AI detection + person_target_recovery + demo_manager
-#
-# This script intentionally does NOT call ../start_all.sh or ../start_ai.sh.
-# It orchestrates the lower-level start scripts and the vendor helpers directly.
-#
-# Usage:
-#   ./start_demo.sh
-#   START_AI=0 ./start_demo.sh
-#   NAV2_PARAMS_FILE=$NAV2_DIR/nav2_params_plugin.yaml ./start_demo.sh
-#
-# Stop with: ./stop_demo.sh
 set -eo pipefail
-
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)"
-# shellcheck source=demo_common.sh
-source "$SCRIPT_DIR/demo_common.sh"
-
-export SLAM_MODE="mapping"
-SLAM_PARAMS="${SLAM_PARAMS:-$SLAM_DIR/slam_toolbox_rf2o.yaml}"
-export SLAM_PARAMS
-
-[ -f "$SLAM_PARAMS" ] || demo_die "mapping params not found: $SLAM_PARAMS"
-
-demo_preflight
-demo_check_not_running
-
-echo "== start_demo (mapping) =="
-echo "   domain : $ROS_DOMAIN_ID"
-echo "   slam   : $SLAM_PARAMS"
-echo "   nav2   : $NAV2_PARAMS_FILE"
-
-demo_start_slam
-demo_start_ekf
-demo_wait_for_slam
-demo_start_nav2
-demo_start_ai
-demo_print_done
+export SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/lib/paths.sh"
+usage() {
+  echo 'start_demo.sh --mode mapping|localization|amcl [--ai|--no-ai] [--deskew] [--map FILE] [--keepout|--no-keepout] [--plan]'
+  echo 'No mode: mapping with AI. Explicit mapping defaults to AI off. All standard modes launch in parallel.'
+}
+bad() { echo "Invalid demo options: $*" >&2; usage >&2; exit 64; }
+mode='' fast=1 deskew=0 plan=0 map_arg=0
+while (($#)); do
+  case "$1" in
+    --mode) [[ -n "${2:-}" && -z "$mode" ]] || bad "$1"; mode=$2; shift ;;
+    --map) [[ -n "${2:-}" && "$2" != -* ]] || bad "$1"; export MAP_FILE="$2"; map_arg=1; shift ;;
+    --fast) ;; # Compatibility with existing callers
+    --deskew) deskew=1 ;;
+    --ai) START_AI=1 ;;
+    --no-ai) START_AI=0 ;;
+    --keepout) KEEPOUT=1 ;;
+    --no-keepout) KEEPOUT=0 ;;
+    --plan) plan=1 ;;
+    --help|-h) usage; exit 0 ;;
+    *) bad "$1" ;;
+  esac
+  shift
+done
+if [[ -z "$mode" ]]; then mode=mapping; START_AI=${START_AI:-1}; fi
+entry=launch_stack
+case "$mode" in
+  mapping) START_AI=${START_AI:-0} ;;
+  localization) [[ $deskew == 0 ]] || bad 'localization + deskew' ;;
+  amcl) export MAP_FILE="${MAP_FILE:-${MAP_DIR:-/nvt_ros2_example/maps}/slam_map_latest.yaml}" ;;
+  *) bad "$mode" ;;
+esac
+[[ $mode == amcl || $map_arg == 0 ]] || bad 'map requires AMCL'
+export START_AI=${START_AI:-1} KEEPOUT=${KEEPOUT:-1}
+[[ $START_AI$KEEPOUT =~ ^[01]{2}$ ]] || bad 'invalid AI or keepout value'
+export DEMO_MODE=$mode DEMO_DESKEW=$deskew DEMO_FAST=$fast
+echo "mode=$mode entry=$entry ai=$START_AI deskew=$deskew fast=$fast keepout=$KEEPOUT"
+if [[ $plan == 1 ]]; then exit 0; fi
+launch() { source "$SCRIPT_DIR/lib/$entry.sh"; }
+if [[ ${DRY_RUN:-0} == 1 ]]; then
+  if [[ $entry == launch_stack ]]; then launch; fi
+  exit 0
+fi
+demo_lock
+for file in "$AI_PID_FILE" "$RUN_DIR/ai_pids"; do
+  [[ -s "$file" ]] || continue
+  while read -r pid name; do
+    if [[ $pid =~ ^[1-9][0-9]*$ ]] && kill -0 "$pid" 2>/dev/null; then
+      echo "$name ($pid) running. Stop the demo first." >&2; exit 1
+    fi
+  done < "$file"
+  if [[ "$file" != "$AI_PID_FILE" ]]; then mv "$file" "$file.stale"; fi
+done
+# A dead entry from a previous launch must not be appended to a new PID list.
+: > "$AI_PID_FILE"
+demo_state STARTING
+trap 'demo_state FAILED' EXIT
+# Background ROS processes must never inherit the supervisor lock.
+( launch ) 9>&- 2>&1 | tee "$LOG_DIR/startup.log"
+if [[ $fast == 1 ]]; then demo_state READY; else demo_state STARTED; fi
+trap - EXIT

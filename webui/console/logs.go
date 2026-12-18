@@ -27,26 +27,20 @@ type LogEntry struct {
 
 // Log files written by the stack scripts; first matching glob sets the owner.
 var logGlobs = []struct{ glob, owner string }{
-	{"/tmp/lidar_rplidar.log", "LIDAR"},
-	{"/tmp/lidar_rf2o.log", "ODOM"},
-	{"/tmp/lidar_slam_toolbox.log", "SLAM"},
-	{"/tmp/slam_toolbox.log", "SLAM"},
-	{"/tmp/lidar_static_*.log", "TF"},
+	{"/tmp/slam_toolbox_only/logs/*.log", "SLAM"},
+	{"/tmp/rf2o_only/logs/*.log", "ODOM"},
 	{"/tmp/slam_toolbox_rf2o_ekf/logs/ekf.log", "EKF"},
 	{"/tmp/slam_toolbox_rf2o_ekf/logs/realsense.log", "CAMERA"},
 	{"/tmp/slam_toolbox_rf2o_ekf/logs/*.log", "TF"},
 	{"/tmp/raspybot_nav2/logs/yahboomcar.log", "CHASSIS"},
 	{"/tmp/raspybot_nav2/logs/*.log", "NAV2"},
-	{"/tmp/slam_toolbox_rf2o_ai/demo_manager.log", "DEMO"},
-	{"/tmp/slam_toolbox_rf2o_ai/realsense.log", "CAMERA"},
-	{"/tmp/slam_toolbox_rf2o_ai/*.log", "AI"},
 	{"/tmp/nav2_logs/logger.out", "TOOLS"},
 }
 
 // ROS logger name -> owner (exact name first, then prefix).
 var nodeOwnerExact = map[string]string{"scan": "NAV2", "getTransform": "NAV2", "launch": ""}
 var nodeOwnerPrefix = []struct{ prefix, owner string }{
-	{"rplidar", "LIDAR"}, {"CLaserOdometry2D", "ODOM"}, {"rf2o", "ODOM"}, {"ekf", "EKF"},
+	{"scan_deskew", "LIDAR"}, {"person_target_recovery", "DEMO"}, {"rplidar", "LIDAR"}, {"CLaserOdometry2D", "ODOM"}, {"rf2o", "ODOM"}, {"ekf", "EKF"},
 	{"slam_toolbox", "SLAM"}, {"map_server", "SLAM"}, {"amcl", "SLAM"},
 	{"static_transform_publisher", "TF"}, {"transform_listener", "TF"},
 	{"camera", "CAMERA"}, {"realsense", "CAMERA"},
@@ -266,7 +260,11 @@ func (l *LogStore) TailFiles(stop <-chan struct{}) {
 }
 
 func (l *LogStore) discover(startup bool) {
-	for _, g := range logGlobs {
+	globs := logGlobs
+	for _, dir := range []string{demoRoot(), filepath.Join(demoRoot(), "logs")} {
+		globs = append(globs, struct{ glob, owner string }{filepath.Join(dir, "*.log"), "SYSTEM"})
+	}
+	for _, g := range globs {
 		matches, _ := filepath.Glob(g.glob)
 		for _, p := range matches {
 			l.mu.Lock()
@@ -275,11 +273,16 @@ func (l *LogStore) discover(startup bool) {
 			if known {
 				continue
 			}
-			st, err := os.Stat(p)
-			if err != nil || st.IsDir() {
+			st, err := os.Lstat(p)
+			if err != nil || !st.Mode().IsRegular() {
 				continue
 			}
-			f := &tailFile{path: p, owner: g.owner, ino: inode(st)}
+			owner := g.owner
+			base := strings.TrimSuffix(filepath.Base(p), ".log")
+			if o := demoLogOwners[base]; o != "" {
+				owner = o
+			}
+			f := &tailFile{path: p, owner: owner, ino: inode(st)}
 			if startup {
 				// existing file: only the recent context
 				f.off = st.Size() - 32*1024
@@ -309,8 +312,8 @@ func (l *LogStore) readAll() {
 	}
 	l.mu.Unlock()
 	for _, f := range files {
-		st, err := os.Stat(f.path)
-		if err != nil {
+		st, err := os.Lstat(f.path)
+		if err != nil || !st.Mode().IsRegular() {
 			continue
 		}
 		if ino := inode(st); ino != f.ino || st.Size() < f.off {
@@ -351,7 +354,7 @@ func (l *LogStore) ingestFile(f *tailFile, lines []string) {
 		if line == "" {
 			continue
 		}
-		e := LogEntry{T: now, Lvl: "I", Node: base, Msg: line, Src: "file:" + filepath.Base(f.path), Owner: f.owner}
+		e := LogEntry{T: now, Lvl: "I", Node: base, Msg: line, Src: "file:" + f.path, Owner: f.owner}
 		rest := line
 		if m := launchRe.FindStringSubmatch(rest); m != nil {
 			e.Node = m[1]
@@ -398,4 +401,12 @@ func (l *LogStore) pruneSeen() {
 		}
 	}
 	l.mu.Unlock()
+}
+
+var demoLogOwners = map[string]string{
+	"rplidar": "LIDAR", "rplidar_driver_test": "LIDAR", "scan_deskew": "LIDAR", "rf2o": "ODOM", "slam": "SLAM",
+	"tf_base": "TF", "tf_camera": "TF", "tf_laser": "TF", "static_tf": "TF", "realsense": "CAMERA", "ekf": "EKF",
+	"yahboomcar": "CHASSIS", "chassis": "CHASSIS", "nav2": "NAV2", "keepout": "NAV2",
+	"ai_tf": "AI", "ai_node": "AI", "person_recovery": "DEMO", "demo_runtime": "DEMO", "demo_manager": "DEMO",
+	"startup": "CONSOLE", "stop": "CONSOLE",
 }

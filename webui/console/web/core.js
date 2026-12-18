@@ -5,7 +5,7 @@ export const OWNERS = {
   LIDAR: { label: 'Lidar (rplidar S2)', team: 'nav' },
   ODOM: { label: 'rf2o odometry', team: 'nav' },
   EKF: { label: 'EKF', team: 'nav' },
-  SLAM: { label: 'SLAM (slam_toolbox)', team: 'nav' },
+  SLAM: { label: 'SLAM / AMCL', team: 'nav' },
   TF: { label: 'TF tree', team: 'nav' },
   NAV2: { label: 'Nav2', team: 'nav' },
   CHASSIS: { label: 'Chassis driver', team: 'nav' },
@@ -209,6 +209,28 @@ export function worst(levels) {
 // All checks: ROS-side health (gateway) + board/process checks (Go).
 export function allChecks() {
   return [...(S.ch.health || []), ...((S.ch.sys && S.ch.sys.checks) || [])];
+}
+
+// Present conflicting evidence on Overview while retaining the original ROS diagnostic.
+export function overviewChecks() {
+  const checks = allChecks();
+  const odom = S.ch.rates?.['/odometry/filtered'];
+  if (!S.connected || !S.ch.sys?.gateway?.up || !odom?.pubs ||
+      !Number.isFinite(odom.age) || odom.age > 1 ||
+      !Number.isFinite(odom.hz) || odom.hz <= 0) return checks;
+
+  const diag = S.ch.diag?.find(d => d.level === 2 &&
+    /(?:^|\/)ekf[^:]*:\s*\/?odometry\/filtered topic status$/i.test(d.name) &&
+    d.msg === 'No events recorded.' && Number.isFinite(d.age) && d.age <= 10);
+  if (!diag) return checks;
+
+  const id = 'diag:' + diag.name;
+  return [...checks.filter(c => c.id !== id), {
+    id, owner: 'EKF', level: 'WARN',
+    name: 'EKF diagnostic and measured rate disagree',
+    value: f(odom.hz, 1) + ' Hz measured',
+    detail: 'ROS diagnostic recorded no events. See System → /diagnostics for the original ERROR and values.',
+  }];
 }
 
 export function store(key, val) {

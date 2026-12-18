@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Fixed map + AMCL + RF2O with continuous yaw-corrected scans.
-# Usage: [DRY_RUN=1] [MAP_FILE=/path/map.yaml] ./start_demo_static_fast_deskew.sh
-# Stop with ./stop_demo.sh. No motion or follow commands are sent.
-set -eo pipefail
-here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
-  sed -n '2,4p' "$0" | sed 's/^# //'
-  exit 0
-fi
 prefix="${DESKEW_DIR:-/nvt_ros2_example/scan_deskew}"
 export FAST_DESKEW_NODE="$prefix/lib/scan_deskew/scan_deskew_node"
 export DESKEW_PARAMS="${DESKEW_PARAMS:-$prefix/share/scan_deskew/config/deskew.yaml}"
@@ -40,4 +31,3 @@ configure(sys.argv[2], 'RF2O_PARAMS', '/**', 'laser_scan_topic', '/scan_deskew')
 configure(sys.argv[3], 'EKF_PARAMS_FILE', 'ekf_filter_node', 'frequency', 50.0)
 PY
 echo "[deskew] AMCL + RF2O: /scan_deskew, EKF: 50 Hz, runtime configs: $cfg"
-exec "$here/start_demo_static_fast.sh" "$@"

@@ -4,7 +4,7 @@
 #   ./start_console.sh                 # C++ gateway (cross-compiled binary in gateway/)
 #   ./start_console_py.sh              # Python gateway instead (slower, no build needed)
 #   ADDR=:8090 ./start_console.sh
-#   STACK_DIR=/nvt_ros2_example/slam_toolbox_rf2o ./start_console.sh
+#   STACK_DIR=/nvt_ros2_example/demo_script ./start_console.sh
 #
 # The C++ gateway is NOT built here: compiling it on the board takes too long
 # and too much memory.  Stop with ./stop_console.sh
@@ -12,7 +12,7 @@ set -eo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)"
 ADDR="${ADDR:-:8080}"
-STACK_DIR="${STACK_DIR:-/nvt_ros2_example/slam_toolbox_rf2o}"
+STACK_DIR="${STACK_DIR:-/nvt_ros2_example/demo_script}"
 GATEWAY="${GATEWAY:-$SCRIPT_DIR/gateway/run_gateway.sh}"
 RUN_DIR="${RUN_DIR:-/tmp/robot_console}"
 PID_FILE="$RUN_DIR/pid"

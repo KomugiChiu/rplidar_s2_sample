@@ -189,5 +189,5 @@ SIGTERM、等待，再送 SIGKILL 並按名稱掃一遍；因為 `rplidar_node`�
   這也是 nav2_params_rtabmap.yaml 裡的設定。
 - 同時間只能有一個行程佔用 rplidar 的序列埠。
 - 這裡沒有 static/localization 模式；那要用 slam_toolbox 的
-  `start_demo_static.sh`。
+  `start_demo_localization.sh`。
 ```

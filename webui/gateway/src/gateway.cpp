@@ -44,6 +44,7 @@
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/pose_with_covariance_stamped.hpp>
 #include <geometry_msgs/msg/twist.hpp>
+#include <lifecycle_msgs/msg/state.hpp>
 #include <lifecycle_msgs/srv/get_state.hpp>
 #include <nav2_msgs/action/follow_waypoints.hpp>
 #include <nav2_msgs/action/navigate_through_poses.hpp>
@@ -94,14 +95,16 @@ struct MonDef
 };
 static const MonDef MONITORS[] = {
   {"/scan", "sensor_msgs/msg/LaserScan", "sensor", "LIDAR", "Lidar scan", 10, 8, 5, false},
+  {"/scan_deskew", "sensor_msgs/msg/LaserScan", "sensor", "LIDAR", "Deskew scan", 10, 8, 5, true},
+  {"/scan_mapping", "sensor_msgs/msg/LaserScan", "sensor", "LIDAR", "Mapping scan", NONE, NONE, NONE, true},
   {"/odom_rf2o", "nav_msgs/msg/Odometry", "sensor", "ODOM", "rf2o odometry", 10, 8, 3, false},
   {"/odometry/filtered", "nav_msgs/msg/Odometry", "sensor", "EKF", "EKF odometry", 20, 15, 8, false},
   {"/camera/camera/gyro/sample", "sensor_msgs/msg/Imu", "sensor", "CAMERA", "D455 gyro (EKF input)",
     200, 100, 1, false},
   {"/camera/camera/color/camera_info", "sensor_msgs/msg/CameraInfo", "sensor", "CAMERA", "Color stream",
-    30, 20, 5, true},
+    15, 10, 5, true},
   {"/camera/camera/aligned_depth_to_color/camera_info", "sensor_msgs/msg/CameraInfo", "sensor", "CAMERA",
-    "Aligned depth stream", 30, 20, 5, true},
+    "Aligned depth stream", 15, 10, 5, true},
   {"/ultrasonic", "std_msgs/msg/Float32", "sensor", "CHASSIS", "Chassis driver (sonar)", 10, 8, 3, false},
   {"/person_infos", "ai_human_detection/msg/PersonInfoArray", "sensor", "AI", "Person positions",
     NONE, 2, 0.5, true},
@@ -137,7 +140,7 @@ struct TfCheck
   bool is_static;
 };
 static const TfCheck TF_CHECKS[] = {
-  {"map", "odom", "SLAM", "map→odom (slam_toolbox)", 0.3, 1.0, false},
+  {"map", "odom", "SLAM", "map→odom (SLAM / AMCL)", 0.3, 1.0, false},
   {"odom", "base_footprint", "EKF", "odom→base_footprint (EKF)", 0.15, 0.5, false},
   {"base_footprint", "base_link", "TF", "base_footprint→base_link", 0, 0, true},
   {"base_link", "laser", "TF", "base_link→laser (yaw 180°)", 0, 0, true},
@@ -157,7 +160,7 @@ static const LcDef LIFECYCLE[] = {
   {"velocity_smoother", "NAV2", true}, {"collision_monitor", "NAV2", true},
   {"global_costmap/global_costmap", "NAV2", true}, {"local_costmap/local_costmap", "NAV2", true},
   {"route_server", "NAV2", false}, {"docking_server", "NAV2", false},
-  {"slam_toolbox", "SLAM", false},
+  {"slam_toolbox", "SLAM", false}, {"amcl", "SLAM", false}, {"map_server", "SLAM", false},
 };
 
 static const std::map<std::string, std::string> CAMERAS = {
@@ -668,8 +671,10 @@ private:
   void on_diag(const diagnostic_msgs::msg::DiagnosticArray & m)
   {
     for (const auto & s : m.status) {
+      auto values = json::object();
+      for (const auto & value : s.values) {values[value.key] = value.value;}
       diag_[s.name] = {{"name", s.name}, {"level", static_cast<int>(s.level)}, {"msg", s.message},
-        {"hw", s.hardware_id}, {"t", mono()}};
+        {"hw", s.hardware_id}, {"values", values}, {"t", mono()}};
     }
   }
 
@@ -1101,17 +1106,30 @@ private:
     std::sort(nodes.begin(), nodes.end());
     emit("graph", {{"nodes", nodes}, {"topics", tl}});
 
+    const double now = mono();
     for (const auto & l : LIFECYCLE) {
       std::string name = l.node;
       auto & cli = lc_cli_[name];
+      if (auto pending = lc_pending_.find(name); pending != lc_pending_.end()) {
+        if (now - pending->second.second < 5.0) {continue;}
+        cli->remove_pending_request(pending->second.first);
+        lc_pending_.erase(pending);
+        lc_[name] = "query timed out";
+      }
       if (!cli->service_is_ready()) {
-        lc_[name] = "unavailable";
+        lc_[name] = "service unavailable";
         continue;
       }
-      cli->async_send_request(std::make_shared<lifecycle_msgs::srv::GetState::Request>(),
+      auto request = cli->async_send_request(std::make_shared<lifecycle_msgs::srv::GetState::Request>(),
         [this, name](rclcpp::Client<lifecycle_msgs::srv::GetState>::SharedFuture f) {
-          try {lc_[name] = f.get()->current_state.label;} catch (...) {lc_[name] = "error";}
+          lc_pending_.erase(name);
+          try {
+            const auto & state = f.get()->current_state;
+            lc_[name] = state.id == lifecycle_msgs::msg::State::PRIMARY_STATE_ACTIVE ? "active" : state.label;
+          } catch (...) {lc_[name] = "query failed";}
+          emit("lifecycle", lc_);
         });
+      lc_pending_[name] = {request.request_id, now};
     }
     emit("lifecycle", lc_);
   }
@@ -1468,8 +1486,13 @@ private:
       std::string st = lc_.contains(l.node) ? lc_[l.node].get<std::string>() : "?";
       if (st == "active") {
         H.add(std::string("lc:") + l.node, l.owner, l.node, "OK", "active");
-      } else if (st == "unavailable") {
-        if (l.required) {H.add(std::string("lc:") + l.node, l.owner, l.node, "ERROR", "not running", "", true);}
+      } else if (st == "service unavailable" || st == "query timed out" || st == "query failed") {
+        if (l.required || st != "service unavailable") {
+          H.add(std::string("lc:") + l.node, l.owner, l.node, "WARN", st, "lifecycle state unconfirmed");
+        }
+      } else if (st == "configuring" || st == "activating" || st == "deactivating" ||
+        st == "cleaningup" || st == "shuttingdown") {
+        H.add(std::string("lc:") + l.node, l.owner, l.node, "WARN", st, "lifecycle transition");
       } else if (st != "?") {
         H.add(std::string("lc:") + l.node, l.owner, l.node, "ERROR", st, "lifecycle not active", true);
       }
@@ -1486,7 +1509,7 @@ private:
         "EKF" : "NAV2";
       int level = v["level"];
       H.add("diag:" + name, owner, name, level == 0 ? "OK" : "WARN", v["msg"].get<std::string>().substr(0, 60),
-        std::string("/diagnostics level ") + dn[std::clamp(level, 0, 3)], true);
+        std::string("ROS /diagnostics ") + dn[std::clamp(level, 0, 3)] + " · see System for diagnostic values", true);
     }
     auto & dm = *mons_["/demo/state"];
     if (dm.pubs == 0) {
@@ -1525,6 +1548,7 @@ private:
   rclcpp::Client<std_srvs::srv::Trigger>::SharedPtr demo_stop_;
   rclcpp::Client<nav2_msgs::srv::ClearEntireCostmap>::SharedPtr clear_global_, clear_local_;
   std::map<std::string, rclcpp::Client<lifecycle_msgs::srv::GetState>::SharedPtr> lc_cli_;
+  std::map<std::string, std::pair<int64_t, double>> lc_pending_;
   json lc_ = json::object();
   struct Blocker {std::string owner, text; double t{0}; int n{0};};
   std::map<std::string, Blocker> blockers_;
