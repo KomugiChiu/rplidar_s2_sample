@@ -1,7 +1,7 @@
 # Project Progress
 
-- **Last updated**: 2026-12-18 17:15
-- **Current phase**: EKF diagnostic mismatch display deployed
+- **Last updated**: 2026-12-19 22:46
+- **Current phase**: RViz Person Follow guide verified offline
 - **Overall status**: In progress
 
 ## 1. Current Focus and Next Actions
@@ -9,6 +9,7 @@
 - [ ] **Secondary task**: Investigate occasional gyro gaps before collecting additional motion data.
 
 ## 2. Done and Verified
+- [x] `slam_toolbox_rf2o/rviz_person_follow.zh-TW.html` documents desktop launchers, person selection, follow and return home. Chromium passed 8 anchors and 4 demo buttons at 1440 and 390 px. Local file links and bash -n passed. Built optional Qt key bindings in a temporary copy with colcon. No installed plugin changes or vehicle commands.
 - [x] Pre-commit checks passed for the current demo and WebUI source directories. Ran demo_script/test/offline.sh, go test -race ./..., go vet ./..., JS syntax checks and git diff --check.
 - [x] Overview labels EKF zero-event diagnostics alongside fresh measured odometry. System preserves the raw ERROR and diagnostic values. Node cases, Go race tests and ARM64 build passed.
 - [x] Live board Chromium verified Overview measured frequency, raw System ERROR with zero events, and diagnostic details staying expanded. WebUI updated in place, LiDAR PID and AMCL READY state preserved. Backup verified under /root/lidar-releases/20261218-ekf-overview.

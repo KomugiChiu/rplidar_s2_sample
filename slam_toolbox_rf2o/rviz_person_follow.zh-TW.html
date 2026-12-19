@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RViz 2 人員跟隨與返航指南 | Person Follow</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142e42;--muted:#506679;--sea:#006e66;--line:#dae4ea;--side:260px}
+body{margin:0;color:var(--ink);font:16px/1.8 system-ui,"Noto Sans CJK TC",sans-serif}
+aside{position:fixed;inset:0 auto 0 0;width:var(--side);background:#112b3e;color:white;padding:38px 21px;overflow:auto}
+.brand{display:flex;align-items:center;gap:13px;font-size:23px;font-weight:750}
+small,.tag,nav b{font: bold 12px/1.6 monospace;letter-spacing:1.4px}
+aside small{color:#8adcd0;display:block;margin:8px 0 36px}
+nav b{color:#a3baca;display:block;padding:18px 12px 7px}
+nav a{display:block;color:#e0eaf1;padding:9px 12px;text-decoration:none;border-radius:7px;font-size:15px}
+nav a:before{content:attr(data-i);font:13px monospace;margin-right:14px;color:#85cfc5}
+nav a:hover,nav a.active{background:#23485b;color:white;box-shadow:inset 3px 0 #60d5be}
+main{margin-left:var(--side);padding:44px 6vw 90px;max-width:1180px}
+section{border-bottom:1px solid var(--line);padding:34px 0;scroll-margin-top:10px}
+section:first-child{padding-top:0}
+h1,h2,h3{line-height:1.4;letter-spacing:-.02em;margin:10px 0 16px}
+h1{font-size:clamp(29px,3.3vw,46px)}
+h2{font-size:26px}h3{font-size:19px;margin-top:26px}
+.tag,a{color:var(--sea)}p{margin:10px 0} .lead{font-size:18px;color:var(--muted)}
+code,kbd,pre{font: .89em/1.65 ui-monospace,monospace}
+code,kbd{background:#edf3f6;padding:3px 5px;border-radius:4px;overflow-wrap:anywhere}
+kbd{border:1px solid #c8d5da;border-bottom-width:3px;white-space:nowrap}
+pre{background:#112b3e;color:#dcf7f1;border-radius:9px;overflow:auto;padding:18px}
+.panel{display:grid;grid-template-columns:1fr 1fr;gap:22px;background:#eff6f6;border:1px solid #d1e4e3;border-radius:14px;padding:23px;margin:22px 0 12px;align-items:center}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+button{cursor:pointer;background:white;border:1px solid #acc4cb;border-radius:7px;padding:13px 4px;color:var(--ink);font:bold 15px system-ui;box-shadow:0 2px 0 #d6e3e6}
+button:hover{border-color:var(--sea)}button[aria-pressed=true]{background:var(--sea);color:white}
+#hint{border-left:1px solid #c1d7db;padding-left:23px;overflow-wrap:anywhere}
+#hint strong{display:block;font-size:21px}
+.note,.warn{padding:14px 18px;background:#eaf7f4;border-left:4px solid #158378;margin:18px 0 0}
+.warn{background:#fff6e5;border-color:#dc942c;color:#694419}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:16px 0}
+th,td{text-align:left;vertical-align:top;padding:12px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{background:#f1f5f8;color:var(--muted)}td:first-child{font-weight:650}
+li{margin:10px 0}li::marker{color:var(--sea);font-weight:bold}
+footer{font-size:14px;color:var(--muted);padding-top:25px;overflow-wrap:anywhere}
+@media(max-width:1000px){:root{--side:224px}main{padding:32px 4vw 60px}.panel{grid-template-columns:1fr}#hint{border:0;padding:0}}
+@media(max-width:760px){aside{position:static;width:auto;padding:18px}aside small,nav b{display:none}nav{display:grid;grid-template-columns:1fr 1fr;margin-top:10px}nav a{padding:6px;font-size:14px}nav a:before{margin-right:6px}main{margin:0}td,th{padding:9px 5px}table{font-size:14px;table-layout:fixed}ol{padding-left:23px}.panel{padding:16px}}
+@media print{aside,.panel{display:none}main{margin:0;padding:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:black;background:#eee}tr,pre,h2,h3{break-inside:avoid}h2,h3{break-after:avoid}}
+</style>
+<aside>
+<div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="#75dfc9" stroke-width="1.6" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="10"/><path d="M20 2v36M2 20h36M20 20 32 7"/><circle cx="26" cy="13.5" r="3" fill="#75dfc9"/></svg>RViz 2</div>
+<small>PERSON FOLLOW</small>
+<nav aria-label="章節索引">
+<b>INDEX　操作指南</b>
+<a data-i="01" href="#quick" class="active">快捷操作總覽</a>
+<a data-i="02" href="#launch">桌面啟動與網路</a>
+<a data-i="03" href="#follow">選人與跟隨</a>
+<a data-i="04" href="#home">停止與返航</a>
+<a data-i="05" href="#layers">地圖與影像</a>
+<b>實作與維護</b>
+<a data-i="06" href="#scripts">撰寫控制腳本</a>
+<a data-i="07" href="#keys">新增鍵盤快捷鍵</a>
+<a data-i="08" href="#check">故障排查</a>
+</nav>
+</aside>
+<main>
+<section id="quick">
+<div class="tag">ROS 2 JAZZY　 /　 DOMAIN 99</div>
+<h1>RViz 人員跟隨與返航指南</h1>
+<p class="lead">用 Publish Point 在地圖上選人，按 Start Follow 開始跟隨。要回到起點時，按 Return Home，並確認狀態進入 HOME。</p>
+<div class="panel">
+<div><strong>Person Follow</strong>　<small>離線示意</small>
+<div class="keys" aria-label="查看按鈕說明">
+<button aria-pressed="true">Start Follow</button><button aria-pressed="false">Stop</button>
+<button aria-pressed="false">Clear Target</button><button aria-pressed="false">Return Home</button>
+</div></div>
+<div id="hint" aria-live="polite"><strong>開始跟隨</strong><code>/demo/start</code><p>先確認選中的人物與起點，再啟動跟隨。</p></div>
+</div>
+<p>點上方按鈕只會切換說明，網頁不連線到機器人。實際 RViz 面板目前用滑鼠操作，沒有預設的 Follow 或 Home 鍵盤組合。<a href="#keys">查看新增方式</a>。</p>
+<table>
+<tr><th>面板按鈕</th><th>ROS 2 服務</th><th>用途</th></tr>
+<tr><td>Start Follow</td><td><code>/demo/start</code></td><td>跟隨已選取的人員</td></tr>
+<tr><td>Stop</td><td><code>/demo/stop</code></td><td>要求停止目前任務</td></tr>
+<tr><td>Clear Target</td><td><code>/demo/clear_target</code></td><td>清除選取，以便換人</td></tr>
+<tr><td>Return Home</td><td><code>/demo/return_home</code></td><td>導向已記錄的起點</td></tr>
+</table>
+<div class="warn"><b>實車操作前</b>　確認車旁與預定路線淨空，現場有人能操作實體急停。Stop 依賴網路與 ROS 服務，不能取代急停。關閉 RViz 也不保證車輛停止。</div>
+</section>
+<section id="launch">
+<div class="tag">02　/　STARTUP</div><h2>選擇桌面啟動方式</h2>
+<p>先在板端啟動含 AI 的 Person Follow demo，確認定位、Nav2 和 demo_manager 已就緒。桌面捷徑只啟動電腦端 RViz。以下三個入口預設使用 <code>ROS_DOMAIN_ID=99</code>，若環境已設定其他值則沿用。</p>
+<table>
+<tr><th>桌面名稱</th><th>啟動腳本</th><th>適用情境</th></tr>
+<tr><td>RViz Ethernet 優先</td><td><code>tools/start_rviz_ethernet.sh</code></td><td>優先用 enp3s0，有線無全域 IPv4 才改用 wlp0s20f3。兩者皆無則退出。</td></tr>
+<tr><td>RViz Wi-Fi</td><td><code>tools/start_rviz_wifi.sh</code></td><td>板端在無線網段時使用。預設只用 wlp0s20f3，即使已插網路線。</td></tr>
+<tr><td>RViz (ROS 99)</td><td><code>~/Desktop/start_rviz_domain99.sh</code></td><td>不指定單一網卡。會先關閉既有 rviz2 程序，預設寫入 /tmp/rviz_domain99.log。</td></tr>
+</table>
+<p>前兩項都透過 Wi-Fi 腳本產生暫時的 Fast DDS UDPv4 設定，限制使用指定網卡。兩者只檢查 IP，無法判定該網卡能否連到板端。切換網路或 IP 後請重開 RViz。</p>
+<h3>從終端啟動並查看使用的網卡</h3>
+<pre>cd ~/Downloads/komugi/lidar/slam_toolbox_rf2o
+bash tools/start_rviz_ethernet.sh</pre>
+<p>需要指定其他網卡時，先用 <code>ip -br -4 addr</code> 查名稱，再替換下例的 <code>enp3s0</code>。</p>
+<pre>RVIZ_NET_IFACE=enp3s0 bash tools/start_rviz_wifi.sh</pre>
+<p>不加參數時會載入 <a href="rviz_slam_toolbox_rf2o.rviz">rviz_slam_toolbox_rf2o.rviz</a>。確認畫面有 Displays、Person Follow 和右上方的 AI Debug Image 浮動視窗。</p>
+</section>
+<section id="follow">
+<div class="tag">03　/　FOLLOW</div><h2>在地圖上選人並跟隨</h2>
+<ol>
+<li><b>確認起點。</b> 把車停在希望返航的位置。確認 Fixed Frame 為 <code>map</code>，雷射點和牆面吻合，車體位置穩定。</li>
+<li><b>核對人物。</b> 讓目標進入相機視野，比對 AI Debug Image 和地圖上的 Person Markers。多人靠近時，先讓目標與旁人分開。</li>
+<li><b>選取目標。</b> 按工具列的 <b>Publish Point</b>，在地圖上點人物標記附近，送出 <code>/clicked_point</code>。檢查標記的 <code>[SELECTED]</code>、追蹤 ID 或 <code>TARGET_SELECTED</code> 狀態。</li>
+<li><b>按 Start Follow 一次。</b> 面板回覆 OK 後，檢查 <code>/demo/state</code> 是否進入 <code>FOLLOWING</code>，再觀察人物 ID、規劃路線與實車反應。</li>
+</ol>
+<div class="warn"><b>選人請用 Publish Point。</b> Select 只供 RViz 檢視物件。SetGoal 會送出 <code>/goal_pose</code>，可能觸發直接導航。不要用它來點選人物。</div>
+<h3>在另一個終端持續看狀態</h3>
+<pre>source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=99
+export ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET
+unset ROS_LOCALHOST_ONLY
+ros2 topic echo /demo/state</pre>
+<p>在相同環境執行 <code>ros2 topic echo /demo/selected_tracking_id</code> 可核對目標。按 <kbd>Ctrl+C</kbd> 只會結束該終端的監看。</p>
+</section>
+<section id="home">
+<div class="tag">04　/　RETURN HOME</div><h2>停止、換人或返回起點</h2>
+<p><b>暫停任務</b>　按 Stop，觀察 <code>STOPPED</code> 和實際車速，確認車已停下。若目標消失或出現 <code>TARGET_LOST</code>，先確認車況再重新選人。</p>
+<p><b>改跟另一人</b>　停穩後按 Clear Target，再用 Publish Point 選新目標。重新按 Start Follow 前，先判斷是否仍需返回原起點。</p>
+<div class="note"><b>Home 記在哪裡？</b>　隨附的 demo_manager 1.1.0 設定為 <code>capture_home_on_every_start: true</code>。每次成功開始跟隨都可能更新 Home。若要保留原起點，請勿在途中重按 Start Follow。Home 也不一定是地圖原點或充電座。</div>
+<h3>確認返航完成</h3>
+<ol>
+<li>確認已成功記錄 Home，定位仍可靠且返程路線可通行。跟隨中可直接按 <b>Return Home</b>。</li>
+<li>面板的 <code>OK - returning home</code> 表示服務接受請求。觀察 <code>RETURN_HOME</code>、地圖上的路徑與車輛行進方向。</li>
+<li>等到 <code>HOME</code>，再核對車已在預期起點停穩。路線異常時按 Stop，確認停止後再排查。</li>
+</ol>
+<p>參考設定的選人半徑為 0.75 m，跟隨距離為 1.20 m。這些是套件參數，現場值可在相同 ROS 環境查詢。若節點名稱不同，請以 <code>ros2 node list</code> 的結果替換。</p>
+<pre>ros2 param get /demo_manager_node capture_home_on_every_start
+ros2 param get /demo_manager_node selection_radius
+ros2 param get /demo_manager_node follow_distance</pre>
+</section>
+<section id="layers">
+<div class="tag">05　/　DISPLAYS</div><h2>讀懂地圖與影像</h2>
+<p>在 Displays 勾選或隱藏圖層，只會改變本機顯示。地圖太雜時，可暫時隱藏兩個 Costmap，保留 Map、LaserScan、TF 和 Person Markers。</p>
+<table>
+<tr><th>顯示項目</th><th>Topic</th><th>觀察重點</th></tr>
+<tr><td>Map (slam_toolbox)</td><td><code>/map</code></td><td>底圖。圖層名稱固定，實際來源依定位模式而定。</td></tr>
+<tr><td>LaserScan</td><td><code>/scan</code></td><td>雷射點與固定障礙物是否對齊。</td></tr>
+<tr><td>Global / Local Costmap</td><td><code>/global_costmap/costmap</code><br><code>/local_costmap/costmap</code></td><td>全域通行成本與車旁障礙物。</td></tr>
+<tr><td>Nav2 Plan / Robot Footprint</td><td><code>/plan</code><br><code>/local_costmap/published_footprint</code></td><td>規劃路線及車身占用範圍。</td></tr>
+<tr><td>Goal Pose</td><td><code>/goal_pose</code></td><td>手動指定的導航目標，不能用來判斷是否已返航。</td></tr>
+<tr><td>Person Markers</td><td><code>/demo/person_markers</code></td><td>人物位置、識別與選取結果。</td></tr>
+<tr><td>AI Debug Image</td><td><code>/debug_image/compressed</code></td><td>比對相機辨識結果。浮窗預設寬高各為主螢幕的一半。</td></tr>
+<tr><td>Odometry (rf2o)</td><td><code>/odom_rf2o</code></td><td>預設關閉，診斷時可開啟。</td></tr>
+</table>
+</section>
+<section id="scripts">
+<div class="tag">06　/　SHELL</div><h2>撰寫 ROS 2 控制腳本</h2>
+<p>四個按鈕共用 <code>std_srvs/srv/Trigger</code>，請求內容為空物件 <code>{}</code>。面板直接呼叫 ROS 服務。若要在終端操作，可查看專案中對應的腳本。</p>
+<ul>
+<li>Start Follow → <a href="demo_command/start_follow.sh">start_follow.sh</a></li>
+<li>Stop → <a href="demo_command/stop_follow.sh">stop_follow.sh</a></li>
+<li>Clear Target → <a href="demo_command/clear_follow.sh">clear_follow.sh</a></li>
+<li>Return Home → <a href="demo_command/return_home.sh">return_home.sh</a></li>
+</ul>
+<p>現有腳本固定使用 domain 99。已載入 Jazzy 的終端可從專案目錄執行 <code>bash demo_command/stop_follow.sh</code>。下例另存成 <code>follow.sh</code>，預設只列用法，每次接受一個動作。</p>
+<pre id="shell">#!/usr/bin/env bash
+set -e
+source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=99
+case "${1:-}" in
+  start) service=/demo/start ;;
+  stop)  service=/demo/stop ;;
+  clear) service=/demo/clear_target ;;
+  home)  service=/demo/return_home ;;
+  *) echo "Usage: bash follow.sh start|stop|clear|home" &gt;&amp;2
+     exit 2 ;;
+esac
+ros2 service call "$service" std_srvs/srv/Trigger '{}'</pre>
+<p><b>有連線時會真的控制車輛。</b> 例如 <code>bash follow.sh home</code> 會要求返航。請讀取回覆的 <code>success</code> 和 <code>message</code>，再查狀態。只想確認服務是否存在時，使用下方的唯讀指令。</p>
+</section>
+<section id="keys">
+<div class="tag">07　/　QT 5</div><h2>替面板新增鍵盤快捷鍵</h2>
+<p><b>以下為選用範例，尚未安裝。</b> <a href="rviz_person_follow_panel/src/demo_control_panel.cpp">demo_control_panel.cpp</a> 在 <code>buildUi()</code> 建立四個 QPushButton，由 clicked 訊號呼叫對應函式。<code>onInitialize()</code> 建立服務 client，<code>callService()</code> 透過非同步請求更新狀態列。快捷鍵可沿用這條流程。</p>
+<p>在檔案頂端加入 <code>#include &lt;QShortcut&gt;</code> 和 <code>#include &lt;QKeySequence&gt;</code>。在 <code>buildUi()</code> 的四個 connect 之後、函式結束前加入下例。組合鍵依面板順序對應開始、停止、清除與返航。</p>
+<pre id="cpp">auto bindKey = [this](const char * key, QPushButton * button) {
+  auto * shortcut = new QShortcut(QKeySequence(key), this);
+  shortcut-&gt;setContext(Qt::WidgetWithChildrenShortcut);
+  shortcut-&gt;setAutoRepeat(false);
+  connect(shortcut, &amp;QShortcut::activated, button, &amp;QPushButton::click);
+  button-&gt;setToolTip(button-&gt;toolTip() + "  " + key);
+};
+bindKey("Ctrl+Alt+1", start_button_);
+bindKey("Ctrl+Alt+2", stop_button_);
+bindKey("Ctrl+Alt+3", clear_button_);
+bindKey("Ctrl+Alt+4", home_button_);</pre>
+<p>此寫法只在面板或子元件有焦點時生效，長按不連發。點過地圖後快捷鍵可能失效，請用 <kbd>Tab</kbd> 切回面板，或直接按畫面上的按鈕。先檢查桌面環境是否攔截相同組合鍵。</p>
+<h3>在執行 RViz 的電腦重建外掛</h3>
+<p>本機 <code>~/rviz_panel_ws/src/person_follow_panel</code> 已連到專案的 <code>rviz_person_follow_panel</code>。先核對路徑，關閉 RViz，再建置。</p>
+<pre>source /opt/ros/jazzy/setup.bash
+cd ~/rviz_panel_ws
+readlink -f src/person_follow_panel
+colcon build --packages-select person_follow_panel
+source install/local_setup.bash
+ros2 pkg prefix person_follow_panel</pre>
+<p>第一次測試請選用確認與實車隔離、沒有 demo 服務的 domain。例如確認 107 未使用後，在同一終端執行下列命令。先查服務清單，若看見 demo 服務就停止測試。</p>
+<pre>export ROS_DOMAIN_ID=107
+ros2 service list | grep '^/demo/'</pre>
+<p>確認隔離後再啟動測試視窗。</p>
+<pre>rviz2 -d ~/Downloads/komugi/lidar/slam_toolbox_rf2o/rviz_slam_toolbox_rf2o.rviz</pre>
+<p>用 Tab 聚焦面板，依序測四組按鍵。狀態列應顯示對應的動作名稱和 <code>service not available</code>。確認切回地圖時不會觸發。測完關閉測試終端，用桌面捷徑回到正式環境。</p>
+</section>
+<section id="check">
+<div class="tag">08　/　DIAGNOSTICS</div><h2>故障排查</h2>
+<p>面板的 <b>Ready</b> 表示本機介面已初始化。先在載入 Jazzy 並設定與 RViz 相同 domain 的終端檢查以下項目。一般終端不會自動繼承桌面腳本的網卡限制。</p>
+<pre>ros2 service list -t | grep '^/demo/'
+ros2 action list | grep navigate_to_pose
+ros2 topic info /demo/person_markers -v
+ros2 topic info /debug_image/compressed -v
+ros2 run tf2_ros tf2_echo map base_link</pre>
+<table>
+<tr><th>現象或訊息</th><th>處理方式</th></tr>
+<tr><td>找不到 Person Follow</td><td>載入 <code>~/rviz_panel_ws/install/local_setup.bash</code> 後檢查 <code>ros2 pkg prefix person_follow_panel</code>。重開 RViz，從 Panels → Add New Panel → person_follow_panel → DemoControlPanel 加入。</td></tr>
+<tr><td>service not available</td><td>確認網卡、子網、domain 與 demo_manager。面板只額外等待約 200 ms 供服務探索，剛啟動時可先查服務清單。</td></tr>
+<tr><td>calling... 持續不變</td><td>尚未收到回覆。先查實車與 /demo/state，避免重複送出可能已執行的要求。</td></tr>
+<tr><td>FAILED / select a person first</td><td>重新核對人物標記，使用 Publish Point 靠近目標點選。若出現 no person near click，確認標記是否仍在更新。</td></tr>
+<tr><td>cannot capture home pose / home unavailable</td><td>查 map 到 base_link 的 TF 與定位。若未記錄起點，先讓車回到預定起點再開始新任務。</td></tr>
+<tr><td>Nav2 unavailable</td><td>確認板端導航已就緒，檢查 /navigate_to_pose 是否有 action server。僅出現名稱仍不足以確認可導航。</td></tr>
+<tr><td>有地圖，沒有人或影像</td><td>確認板端有啟用 AI，檢查發布者與 QoS。此設定人物標記用 Reliable，影像用 Best Effort。若只有影像缺失，確認浮窗未被遮住。</td></tr>
+</table>
+</section>
+<footer>依據本機桌面啟動器、專案 RViz 設定、<a href="rviz_person_follow_panel/plugin_description.xml">外掛定義</a>、demo_command 及 demo_manager 1.1.0（nvt-20261118-1913）整理。文件可離線閱讀，原始碼連結需保留專案相對路徑。</footer>
+</main>
+<script>
+const tips=[
+ ['開始跟隨','先確認選中的人物與起點，再啟動跟隨。'],
+ ['停止任務','要求停止後，確認車輛已停穩。'],
+ ['清除目標','換人前先停車，清除後再用 Publish Point 選人。'],
+ ['返回起點','需有已記錄的 Home。等到 HOME 再核對車輛位置。']
+];
+const buttons=document.querySelectorAll('.keys button');
+buttons.forEach((button,i)=>button.addEventListener('click',()=>{
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+ document.querySelector('#hint strong').textContent=tips[i][0];
+ document.querySelector('#hint code').textContent=document.querySelectorAll('#quick td code')[i].textContent;
+ document.querySelector('#hint p').textContent=tips[i][1];
+}));
+const links=[...document.querySelectorAll('nav a')];
+function mark(){
+ let active=links.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<=65).pop()||links[0];
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)active=links.at(-1);
+ links.forEach(a=>a.classList.toggle('active',a===active));
+}
+addEventListener('scroll',mark,{passive:true});addEventListener('resize',mark);mark();
+</script>
+</html>
