@@ -16,6 +16,7 @@
 | `start_demo_amcl_deskew_for_testing.sh` | 固定地圖 AMCL + Deskew + AI + 里程計融合 + 人體過濾 | amcl | 開啟 | 有 |
 | `stop_demo.sh` | 停止整個 demo stack 並更新狀態 | — | — | — |
 | `status_demo.sh` | 印出 `state.json` 內容 | — | — | — |
+| `record_amcl_bag.sh` | 錄製定位對照資料並核對必要 Topic | AMCL READY | 依執行狀態 | 依執行狀態 |
 | `record_map.sh` | 儲存目前 slam_toolbox 地圖與 posegraph | mapping | — | — |
 | `restart_realsense.py` | RealSense 相機程序檢查與重啟 | — | — | — |
 | `check_demo_ready.py` | 啟動後就緒檢查（topic、TF、PID、Nav2 lifecycle） | — | — | — |

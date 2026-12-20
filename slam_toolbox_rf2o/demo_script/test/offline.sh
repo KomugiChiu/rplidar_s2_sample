@@ -9,6 +9,11 @@ export RUN_DIR="$tmp/run" LOG_DIR="$tmp/logs" AI_PID_FILE="$tmp/run/pids/stack.p
 for f in "$scripts"/*.py; do python3 -c 'import sys; compile(open(sys.argv[1]).read(),sys.argv[1],"exec")' "$f"; done
 for f in "$scripts"/*.sh "$scripts"/lib/*.sh; do bash -n "$f"; done
 check() { local name=$1; shift; [[ $("$scripts/$name.sh" --plan) == "$("$scripts/start_demo.sh" "$@" --plan)" ]]; }
+"$scripts/record_amcl_bag.sh" --plan > "$tmp/topics"
+for topic in /map /tf_static /scan /scan_static /person_infos /gyro_corrected /odom_rf2o_cov /amcl_pose; do
+  grep -Fxq "$topic" "$tmp/topics"
+done
+if grep -q 'image' "$tmp/topics"; then exit 1; fi
 check start_mapping --mode mapping
 check start_mapping_deskew --mode mapping --deskew
 check start_demo_localization --mode localization

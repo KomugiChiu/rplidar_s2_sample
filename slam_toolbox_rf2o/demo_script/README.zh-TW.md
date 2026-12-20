@@ -56,6 +56,39 @@ Mapping、Localization、AMCL 預設並行啟動。既有 --fast 參數和含 fa
 加 `--plan` 只檢視選項。設 `DRY_RUN=1` 可查看暫存 YAML 與程序清單。
 啟動後保持車身靜止，等待 `READY`。檢查失敗時保留程序和日誌供排查。
 
+### 錄製 AMCL 對照實驗
+
+車上安裝同版 demo_script、scan_deskew、ROS 2 Jazzy 的 ros2bag、MCAP 外掛及 AI 訊息套件。
+在 `/nvt_ros2_example/demo_script` 執行下列步驟。兩組都開 AI，固定地圖、起點、初始朝向與路線。
+每次啟動後靜止等待 `READY`，再開始錄製。若另開終端，沿用相同的 `ROS_DOMAIN_ID`（預設 99）與 `RUN_DIR`。
+
+```bash
+# A 組，原本的 Deskew
+./start_demo_amcl_deskew.sh --ai
+./record_amcl_bag.sh --label A_route_01
+# 按 Ctrl+C 並等錄製結束後再停 demo
+./stop_demo.sh
+
+# B 組，額外開啟里程計融合與人體過濾
+./start_demo_amcl_deskew_for_testing.sh
+./record_amcl_bag.sh --label B_route_01
+# 按 Ctrl+C 並等錄製結束後再停 demo
+./stop_demo.sh
+```
+
+- `--plan` 列出 Topic。`--seconds 120` 從啟動錄製程序計時，包含探索時間。省略時用 Ctrl+C 結束。
+  `--output /mnt/usb/amcl_bags` 可指定父目錄。預設使用 MCAP，若已安裝 SQLite3 外掛也可用 `--storage sqlite3`。
+- 腳本只錄製，沒有控制車輛的功能。確認終端顯示已訂閱雷射、IMU、里程計和 TF，再留 10 秒靜止資料。
+  建議分段錄製原地行人穿越、已量距直線 5 m、左右各 90° 和回到起點，每段結束靜止 10 秒。每組重複三次。
+  記下測試段落、實測距離、朝向與回到起點的偏差。若要分離兩項新功能的影響，可另錄只加 `--odom-fusion` 的組別。
+- 錄製原始與處理後的掃描、陀螺儀、RF2O、EKF、AMCL 位姿、地圖、TF、人體位置及可用的速度指令、
+  超音波和診斷資料。未訂閱 RGB 或深度影像。地圖、軌跡和人物追蹤資料可能敏感，分享前請確認範圍。
+- 依 `state.json` 判斷必要 Topic。每次建立新的 `~/amcl_bags/時間_功能_標籤/`，請保留並傳送整個資料夾，
+  包含 `trial.json`、`qos.yaml`、`bag/metadata.yaml` 和資料檔。若顯示 `Missing or empty`，請先檢查列出的 Topic。
+  即使皆有訊息，仍須檢查頻率、時間差與 TF 內容。若剩餘空間低於 256 MiB，錄製會提早停止。
+- 可由錄檔比對靜止漂移、軌跡連續性、雷射過濾比例和地圖修正量。AMCL 與 RF2O 使用同一顆雷射，
+  量測絕對定位誤差仍需獨立參考。請勿在接通底盤的 ROS 網域直接回放含 `/cmd_vel` 的錄檔。
+
 ### 轉向與位移
 
 - `--odom-fusion` 可搭配 `--no-ai`。Deskew 用至少 2 秒的靜止資料估計偏差。

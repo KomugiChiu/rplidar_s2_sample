@@ -2,6 +2,16 @@
 
 # demo_script
 
+## Record AMCL comparison bags
+
+After the demo reports READY, run `./record_amcl_bag.sh --label route_01` in the same
+ROS domain. Stop with Ctrl+C before stopping the demo, or add `--seconds 120`.
+Use `--plan` to list topics. Share the entire trial directory under `~/amcl_bags`.
+The recorder checks message counts against the active demo features. Use independent
+distance and angle measurements to assess accuracy. Recordings include maps, person
+positions and velocity commands. Only replay in an isolated domain away from the robot.
+See the [paired test procedure](README.zh-TW.md#錄製-amcl-對照實驗).
+
 ## Optional AMCL odometry tests
 
 Use matching builds of `scan_deskew` and `demo_script`. Both flags below imply

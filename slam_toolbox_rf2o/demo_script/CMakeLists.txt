@@ -18,6 +18,7 @@ install(PROGRAMS
   scripts/stop_demo.sh
   scripts/status_demo.sh
   scripts/record_map.sh
+  scripts/record_amcl_bag.sh
   scripts/demo_common.sh
   DESTINATION .
 )
