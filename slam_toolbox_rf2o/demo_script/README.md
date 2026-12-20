@@ -56,6 +56,7 @@ Maps default to `/nvt_ros2_example/maps`. Set `MAP_DIR` to change the directory.
 | start_demo_localization.sh | --mode localization |
 | start_demo_amcl.sh | --mode amcl |
 | start_demo_amcl_deskew.sh | --mode amcl --deskew |
+| start_demo_amcl_deskew_for_testing.sh | --mode amcl --deskew --ai --odom-fusion --person-mask |
 
 ## Fast static-map startup
 

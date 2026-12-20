@@ -14,6 +14,7 @@ check start_mapping_deskew --mode mapping --deskew
 check start_demo_localization --mode localization
 check start_demo_amcl --mode amcl
 check start_demo_amcl_deskew --mode amcl --deskew
+check start_demo_amcl_deskew_for_testing --mode amcl --deskew --ai --odom-fusion --person-mask
 check start_demo --mode mapping --ai
 for args in 'localization --deskew' 'mapping --map foo' 'mapping --bogus' 'wrong' \
     'mapping --odom-fusion' 'mapping --person-mask' 'amcl --person-mask --no-ai'; do
@@ -31,18 +32,16 @@ mkdir -p "$tmp/lib/scan_deskew"
 ln -s /bin/false "$tmp/lib/scan_deskew/scan_deskew_node"
 "$scripts/start_demo_amcl.sh" > "$tmp/plain"
 "$scripts/start_demo_amcl_deskew.sh" > "$tmp/deskew"
+"$scripts/start_demo_amcl.sh" --odom-fusion --no-ai > "$tmp/fusion"
+"$scripts/start_demo_amcl.sh" --person-mask --ai > "$tmp/mask"
+"$scripts/start_demo_amcl_deskew_for_testing.sh" > "$tmp/both"
 for variant in fusion mask both; do
-  case $variant in
-    fusion) options=(--odom-fusion --no-ai) ;;
-    mask) options=(--person-mask --ai) ;;
-    both) options=(--odom-fusion --person-mask --ai) ;;
-  esac
-  "$scripts/start_demo_amcl.sh" "${options[@]}" > "$tmp/$variant"
   if grep -q "launch odometry_inputs:" "$tmp/$variant"; then exit 1; fi
   grep -q "launch scan_deskew:" "$tmp/$variant"
 done
 grep -q "person_mask:=true" "$tmp/mask"
 grep -q "person_mask:=true" "$tmp/both"
+grep -q "publish_corrected_gyro:=true" "$tmp/both"
 grep -q 'publish_corrected_gyro:=true' "$tmp/fusion"
 if grep -q 'odometry_inputs' "$tmp/deskew"; then exit 1; fi
 python3 - "$tmp" "$NAV2_PARAMS_FILE" <<'PY'

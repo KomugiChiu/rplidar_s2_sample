@@ -13,6 +13,7 @@
 | `start_demo_localization.sh` | 使用已存 posegraph 的 slam_toolbox 定位 | localization | 開啟 | 無（不支援） |
 | `start_demo_amcl.sh` | AMCL 定位 + Nav2 導航 + AI | amcl | 開啟 | 無 |
 | `start_demo_amcl_deskew.sh` | AMCL 定位 + Deskew + AI | amcl | 開啟 | 有 |
+| `start_demo_amcl_deskew_for_testing.sh` | 固定地圖 AMCL + Deskew + AI + 里程計融合 + 人體過濾 | amcl | 開啟 | 有 |
 | `stop_demo.sh` | 停止整個 demo stack 並更新狀態 | — | — | — |
 | `status_demo.sh` | 印出 `state.json` 內容 | — | — | — |
 | `record_map.sh` | 儲存目前 slam_toolbox 地圖與 posegraph | mapping | — | — |

@@ -1,6 +1,6 @@
 # Project Progress
 
-- **Last updated**: 2026-12-20 11:05
+- **Last updated**: 2026-12-20 14:51
 - **Current phase**: Integrated C++ AMCL odometry verified offline, awaiting vehicle tests
 - **Overall status**: In progress
 
@@ -9,6 +9,7 @@
 - [ ] **Secondary task**: Investigate gyro gaps, intermittent map_server/change_state timeout and RealSense startup warnings.
 
 ## 2. Done and Verified
+- [x] start_demo_amcl_deskew_for_testing.sh enables AMCL, Deskew, AI, odometry fusion and person masking. CMake install, installed --plan and demo_script/test/offline.sh passed. Standard launcher defaults unchanged.
 - [x] Reviewed scan_deskew.zh-TW.png and odom_input.zh-TW.png in slam_toolbox_rf2o against C++ defaults and checked both PNGs at 2880 × 2320. Illustrations are schematic.
 - [x] C++ scan_deskew includes RF2O covariance floors and person masking via static TF. CTest, demo_script/test/offline.sh, odometry_ros.py and gating.sh passed on localhost Jazzy. Reviewed ros2_amcl_cpp_flow.zh-TW.png (3280 × 2920) with one shaded scan_deskew group and external RF2O.
 - [x] i5-1335U replay in slam_toolbox_rf2o/artifacts/odom_cpu_20261220.csv. Two paired comparisons, each 3 × 9 s, recorded scan/gyro, reconstructed RF2O and one simulated person at 15 Hz. Python to C++ 18.15% to 13.85% of one core, 433/433 common ranges matched. Separate C++ features off vs on 13.71% to 15.52%.

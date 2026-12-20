@@ -34,6 +34,7 @@ Mapping、Localization、AMCL 預設並行啟動。既有 --fast 參數和含 fa
 | start_demo_localization.sh | --mode localization |
 | start_demo_amcl.sh | --mode amcl |
 | start_demo_amcl_deskew.sh | --mode amcl --deskew |
+| start_demo_amcl_deskew_for_testing.sh | --mode amcl --deskew --ai --odom-fusion --person-mask |
 
 ## 靜態地圖里程計實驗
 
@@ -49,7 +50,7 @@ Mapping、Localization、AMCL 預設並行啟動。既有 --fast 參數和含 fa
 ```bash
 ./start_demo.sh --mode amcl --deskew --ai                  # 對照組及切回原版
 ./start_demo.sh --mode amcl --odom-fusion --ai             # 單測 EKF
-./start_demo.sh --mode amcl --odom-fusion --person-mask --ai
+./start_demo_amcl_deskew_for_testing.sh                   # 一次開啟完整測試組
 ```
 
 加 `--plan` 只檢視選項。設 `DRY_RUN=1` 可查看暫存 YAML 與程序清單。

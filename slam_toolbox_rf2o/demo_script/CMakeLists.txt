@@ -10,6 +10,7 @@ install(PROGRAMS
   scripts/start_demo_localization.sh
   scripts/start_demo_amcl.sh
   scripts/start_demo_amcl_deskew.sh
+  scripts/start_demo_amcl_deskew_for_testing.sh
   scripts/restart_realsense.py
   scripts/check_demo_ready.py
   scripts/start_mapping.sh
