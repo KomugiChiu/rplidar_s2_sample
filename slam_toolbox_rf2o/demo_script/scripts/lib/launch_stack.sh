@@ -107,6 +107,10 @@ if [[ "$DRY_RUN" != 1 ]]; then
     [[ -e /dev/nvt_gfx0 ]] || modprobe nvt_gfx || demo_die "cannot load nvt_gfx"
   fi
   export PYTHONPATH="$LIBRARY_WS:${PYTHONPATH:-}"
+  if [[ $DEMO_PERSON_MASK == 1 ]]; then
+    python3 -c 'from ai_human_detection.msg import PersonInfoArray' \
+      || demo_die "Missing PersonInfoArray for --person-mask"
+  fi
   export ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET
   unset ROS_LOCALHOST_ONLY
   mkdir -p "$LOG_DIR" "$(dirname -- "$AI_PID_FILE")"
@@ -146,7 +150,16 @@ fast_start rplidar ros2 launch rplidar_ros rplidar_s2_launch.py \
   angle_compensate:=true scan_mode:="${SCAN_MODE:-DenseBoost}"
 ready_args=()
 if [[ -n "${FAST_DESKEW_NODE:-}" ]]; then
-  fast_start scan_deskew "$FAST_DESKEW_NODE" --ros-args --params-file "$DESKEW_PARAMS"
+  deskew_args=(--ros-args --params-file "$DESKEW_PARAMS")
+  if [[ $DEMO_FUSION == 1 ]]; then
+    deskew_args+=(-p publish_corrected_gyro:=true)
+    ready_args+=(--odom-fusion)
+  fi
+  if [[ $DEMO_PERSON_MASK == 1 ]]; then
+    deskew_args+=(-p person_mask:=true)
+    ready_args+=(--person-mask)
+  fi
+  fast_start scan_deskew "$FAST_DESKEW_NODE" "${deskew_args[@]}"
   ready_args+=(--deskew)
 fi
 fast_start rf2o ros2 run rf2o_laser_odometry rf2o_laser_odometry_node --ros-args --params-file "$RF2O_PARAMS"

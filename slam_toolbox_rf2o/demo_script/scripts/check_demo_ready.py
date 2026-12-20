@@ -21,8 +21,14 @@ def main():
     parser.add_argument('--timeout', type=float, default=60)
     parser.add_argument('--pid-file', type=Path)
     parser.add_argument('--deskew', action='store_true')
+    parser.add_argument('--odom-fusion', action='store_true')
+    parser.add_argument('--person-mask', action='store_true')
     parser.add_argument('--slam-map', '--localization', dest='slam_map', action='store_true')
     args = parser.parse_args()
+    if (args.odom_fusion or args.person_mask) and (args.slam_map or not args.deskew):
+        parser.error('odometry options require AMCL and --deskew')
+    if args.person_mask and os.environ.get('START_AI', '1') != '1':
+        parser.error('--person-mask requires AI')
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error('--timeout must be positive and finite')
 
@@ -57,6 +63,14 @@ def main():
         topics['/camera/camera/depth/image_rect_raw'] = 'sensor_msgs/msg/Image'
     if args.deskew and args.slam_map:
         topics['/scan_mapping'] = topics['/scan']
+    if args.odom_fusion:
+        topics['/gyro_corrected'] = topics['/camera/camera/gyro/sample']
+        topics['/odom_rf2o_cov'] = topics['/odom_rf2o']
+    if args.person_mask:
+        topics['/scan_static'] = topics['/scan']
+    localization_scan = '/scan_deskew' if args.deskew else '/scan'
+    if args.person_mask:
+        localization_scan = '/scan_static'
     if os.environ.get('START_AI', '1') == '1':
         topics.update({
             '/person_infos': 'ai_human_detection/msg/PersonInfoArray',
@@ -75,12 +89,22 @@ def main():
     def receive(topic):
         def callback(msg):
             # Receipt proves transport; reject empty sensor payloads too.
-            if topic in ('/scan', '/scan_deskew', '/scan_mapping'):
+            if args.person_mask and topic == '/person_infos' and (
+                    msg.header.frame_id != 'ai_human_detection' or Time.from_msg(msg.header.stamp).nanoseconds == 0):
+                return
+            if topic == '/gyro_corrected' and (
+                    msg.header.frame_id != 'camera_gyro_optical_frame'
+                    or not math.isfinite(msg.angular_velocity.y)
+                    or not msg.angular_velocity_covariance[4] > 0):
+                return
+            if topic == '/odom_rf2o_cov' and not all(msg.pose.covariance[i] > 0 for i in (0, 7, 35)):
+                return
+            if topic in ('/scan', '/scan_deskew', '/scan_mapping', '/scan_static'):
                 if not msg.ranges or not any(math.isfinite(v) and v > 0 for v in msg.ranges):
                     return
-                if topic == '/scan_deskew' and msg.time_increment != 0:
+                if topic in ('/scan_deskew', '/scan_static') and msg.time_increment != 0:
                     return  # raw fallback during missing IMU coverage
-                if topic == ('/scan_deskew' if args.deskew else '/scan'):
+                if topic == localization_scan:
                     recent_scans.append((Time.from_msg(msg.header.stamp), msg.header.frame_id))
             if topic == '/map' and (msg.info.width <= 0 or msg.info.height <= 0 or not msg.data):
                 return
@@ -112,7 +136,8 @@ def main():
         state = stats[topic]
         if topic == '/map':
             return state['count'] >= 1
-        if topic in ('/scan_deskew', '/scan_mapping') and time.monotonic() - state.get('last', 0) > 1:
+        if topic in ('/scan_deskew', '/scan_mapping', '/scan_static', '/gyro_corrected',
+                     '/odom_rf2o_cov') and time.monotonic() - state.get('last', 0) > 1:
             return False
         return state['count'] >= 2 and (not state['stamps'] or len(state['stamps']) >= 2)
 
@@ -140,12 +165,27 @@ def main():
             if not any(info.node_name == 'slam_toolbox' for info in publishers):
                 missing.add('slam_toolbox publisher on /map')
         if args.deskew:
-            required_scans = {'/scan_deskew': {'CLaserOdometry2DNode'}}
+            required_inputs = {localization_scan: {'CLaserOdometry2DNode'}}
             if args.slam_map:
-                required_scans['/scan_mapping'] = {'slam_toolbox'}
+                required_inputs['/scan_mapping'] = {'slam_toolbox'}
             else:
-                required_scans['/scan_deskew'].add('amcl')
-            for topic, names in required_scans.items():
+                required_inputs[localization_scan].add('amcl')
+            if args.person_mask:
+                required_inputs['/person_infos'] = {'scan_deskew'}
+                if not buffer.can_transform('laser', 'ai_human_detection', Time()):
+                    missing.add('TF laser <- ai_human_detection')
+            if args.odom_fusion:
+                required_inputs['/gyro_corrected'] = {'ekf_filter_node'}
+                required_inputs['/odom_rf2o_cov'] = {'ekf_filter_node'}
+                required_inputs['/odom_rf2o'] = {'scan_deskew'}
+                source = 'camera_gyro_optical_frame'
+                if not buffer.can_transform('base_footprint', source, Time()):
+                    missing.add('TF base_footprint <- ' + source)
+                else:
+                    q = buffer.lookup_transform('base_footprint', source, Time()).transform.rotation
+                    if not 2 * (q.y*q.z + q.x*q.w) < -0.99:
+                        missing.add('gyro optical -Y not aligned to chassis +Z')
+            for topic, names in required_inputs.items():
                 subscribers = node.get_subscriptions_info_by_topic(topic)
                 for name in names - {info.node_name for info in subscribers}:
                     missing.add(f'{name} subscriber on {topic}')

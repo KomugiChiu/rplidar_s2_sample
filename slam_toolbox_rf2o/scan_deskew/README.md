@@ -31,8 +31,8 @@ cd /nvt_ros2_example/demo_script
 
 ## 固定地圖與 AMCL
 
-在車上執行 `/nvt_ros2_example/demo_script/start_demo_static_fast_deskew.sh`。
-此入口需要同版本的 `start_demo_static_fast.sh` 和 `check_demo_ready.py`。
+在車上執行 `/nvt_ros2_example/demo_script/start_demo_amcl_deskew.sh`。
+此入口需要同版本的 `start_demo.sh` 和 `check_demo_ready.py`。
 可指定 `MAP_FILE`、`READY_TIMEOUT`、`START_AI=0` 或 `DRY_RUN=1`。
 正常停止使用同目錄的 `stop_demo.sh`。
 

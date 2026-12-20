@@ -1,0 +1,7 @@
+comparison,run,record,reference_percent_one_core,integrated_percent_one_core,difference_pp,common_scan_stamps,equal_ranges
+python,1,dsk4_a,18.7829,14.6707,-4.1122,145,145
+python,2,dsk4_b,18.8839,13.7741,-5.1098,143,143
+python,3,dsk4_a,16.7825,13.1148,-3.6677,145,145
+deskew_only,1,dsk4_a,14.4487,16.5605,2.1117,145,87
+deskew_only,2,dsk4_b,12.4412,13.441,0.9997,143,84
+deskew_only,3,dsk4_a,14.2266,16.5607,2.3341,145,87

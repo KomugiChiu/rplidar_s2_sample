@@ -2,6 +2,27 @@
 
 # demo_script
 
+## Optional AMCL odometry tests
+
+Use matching builds of `scan_deskew` and `demo_script`. Both flags below imply
+deskew. The existing launch defaults and WebUI are unchanged.
+
+- `--odom-fusion` enables optical Y rate updates after a stationary calibration
+  of at least two seconds. Keep the vehicle still until READY. A 0.5 s EKF
+  history handles delayed LiDAR poses. The RF2O pose standard deviation floors
+  are 0.02 m and 0.05 rad. The corrected Y rate uses 0.010 rad/s as its
+  standard deviation. Validate these initial values on the vehicle.
+- `--person-mask` requires AI with the PersonInfoArray C++ message and introspection libraries and static TF. Tracked detections
+  within 100 ms of the scan mask nearby returns within 0.30 m in the laser
+  plane. RF2O and AMCL use `/scan_static`. Both costmaps and the collision
+  monitor retain `/scan`. Missing TF, stale data, deskew fallback and masks
+  removing over 25% of valid returns pass the whole scan through.
+
+Run `./start_demo.sh --mode amcl --ai --odom-fusion --person-mask --plan` to
+inspect the selection. Drop `--plan` to launch. Stop with `./stop_demo.sh`
+before switching back to `./start_demo.sh --mode amcl --deskew --ai`.
+See the [test procedure](README.zh-TW.md#靜態地圖里程計實驗) for details.
+
 ## Fast localization
 
 Use `./start_demo.sh --mode localization` or `./start_demo_localization.sh`. The launcher checks the posegraph and data pair in SLAM_PARAMS, starts slam_toolbox alongside Nav2 with Nav2 localization disabled, then checks PIDs, sensors, TF, active Nav2 lifecycle states and the slam_toolbox map publisher. Add --no-ai for navigation-only tests.

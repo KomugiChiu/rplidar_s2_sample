@@ -10,8 +10,9 @@ demo_state() {
   if [[ ${DEMO_MODE:-} == amcl ]]; then
     map=$(python3 -c 'import json, sys; print(json.dumps(sys.argv[1]))' "${MAP_FILE##*/}")
   fi
-  printf '{"status":"%s","mode":"%s","ai":%s,"deskew":%s,"fast":%s,"keepout":%s,"updated":%s,"map":%s}\n' \
-    "$1" "${DEMO_MODE:-}" "${START_AI:-0}" "${DEMO_DESKEW:-0}" "${DEMO_FAST:-0}" "${KEEPOUT:-0}" "$(date +%s)" "$map" > "$tmp"
+  printf '{"status":"%s","mode":"%s","ai":%s,"deskew":%s,"fast":%s,"keepout":%s,"updated":%s,"map":%s,"odom_fusion":%s,"person_mask":%s}\n' \
+    "$1" "${DEMO_MODE:-}" "${START_AI:-0}" "${DEMO_DESKEW:-0}" "${DEMO_FAST:-0}" "${KEEPOUT:-0}" "$(date +%s)" "$map" \
+    "${DEMO_FUSION:-0}" "${DEMO_PERSON_MASK:-0}" > "$tmp"
   mv -f "$tmp" "$RUN_DIR/state.json"
 }
 demo_lock() {

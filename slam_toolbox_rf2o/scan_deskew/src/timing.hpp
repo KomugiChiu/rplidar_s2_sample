@@ -26,9 +26,17 @@ struct ScanClock {
 // Stationary windows are independent, so repeated scan callbacks don't overweight them.
 struct Bias {
   double value = 0, since = 0;
+  double valid_from = 0;
   bool learned = false;
   std::vector<float> reference;
+  // A scan may have been queued before a gyro gap. Start the next still
+  // window with a fresh scan instead of rejecting a whole window two seconds later.
+  void restart_window(double t) {
+    reference.clear();
+    valid_from = t;
+  }
   bool update(double stamp, const std::vector<float>& r, const std::deque<Rate>& rates) {
+    if (stamp < valid_from) return false;
     if (reference.size()!=r.size() || stamp<=since || stamp-since>3) {
       since=stamp;
       reference=r;

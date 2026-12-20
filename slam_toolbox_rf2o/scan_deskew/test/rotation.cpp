@@ -28,6 +28,11 @@ int main() {
   scene.assign(1000,3.f);
   require(!bias.update(6,scene,still));
   require(std::abs(bias.value-.003)<1e-9);
+  bias.restart_window(4.05);
+  require(!bias.update(4.0,scene,still) && bias.reference.empty() && bias.learned);
+  require(!bias.update(4.05,scene,still));
+  for (int j=1;j<=10;j++) still.push_back({6+j*.005,.005});
+  require(bias.update(6.05,scene,still) && std::abs(bias.value-.0034)<1e-9);
   constexpr int n=3240;
   const double dt=0.1/(n-1), step=359*deskew::rad/(n-1);
   for (double speed : {-180.,-90.,0.,90.,180.}) {

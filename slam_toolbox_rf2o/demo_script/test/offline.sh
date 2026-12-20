@@ -15,7 +15,8 @@ check start_demo_localization --mode localization
 check start_demo_amcl --mode amcl
 check start_demo_amcl_deskew --mode amcl --deskew
 check start_demo --mode mapping --ai
-for args in 'localization --deskew' 'mapping --map foo' 'mapping --bogus' 'wrong'; do
+for args in 'localization --deskew' 'mapping --map foo' 'mapping --bogus' 'wrong' \
+    'mapping --odom-fusion' 'mapping --person-mask' 'amcl --person-mask --no-ai'; do
   if "$scripts/start_demo.sh" --plan --mode $args 2>/dev/null; then exit 1; fi
 done
 export NAV2_DIR="$PWD/nav2_1028/scripts" NAV2_PARAMS_FILE="$PWD/nav2_1028/config/nav2_params_amcl.yaml"
@@ -30,6 +31,43 @@ mkdir -p "$tmp/lib/scan_deskew"
 ln -s /bin/false "$tmp/lib/scan_deskew/scan_deskew_node"
 "$scripts/start_demo_amcl.sh" > "$tmp/plain"
 "$scripts/start_demo_amcl_deskew.sh" > "$tmp/deskew"
+for variant in fusion mask both; do
+  case $variant in
+    fusion) options=(--odom-fusion --no-ai) ;;
+    mask) options=(--person-mask --ai) ;;
+    both) options=(--odom-fusion --person-mask --ai) ;;
+  esac
+  "$scripts/start_demo_amcl.sh" "${options[@]}" > "$tmp/$variant"
+  if grep -q "launch odometry_inputs:" "$tmp/$variant"; then exit 1; fi
+  grep -q "launch scan_deskew:" "$tmp/$variant"
+done
+grep -q "person_mask:=true" "$tmp/mask"
+grep -q "person_mask:=true" "$tmp/both"
+grep -q 'publish_corrected_gyro:=true' "$tmp/fusion"
+if grep -q 'odometry_inputs' "$tmp/deskew"; then exit 1; fi
+python3 - "$tmp" "$NAV2_PARAMS_FILE" <<'PY'
+from pathlib import Path
+import sys, yaml
+for mode in ('deskew', 'fusion', 'mask', 'both'):
+    text = (Path(sys.argv[1]) / mode).read_text()
+    folder = Path(text.split('runtime configs: ')[1].splitlines()[0])
+    nav, rf, ekf = (yaml.safe_load((folder / name).read_text())
+                    for name in ('nav2.yaml', 'rf2o.yaml', 'ekf.yaml'))
+    topic = '/scan_static' if mode in ('mask', 'both') else '/scan_deskew'
+    assert rf['/**']['ros__parameters']['laser_scan_topic'] == topic
+    assert nav['amcl']['ros__parameters']['scan_topic'] == topic
+    baseline = yaml.safe_load(Path(sys.argv[2]).read_text())
+    baseline['amcl']['ros__parameters']['scan_topic'] = topic
+    assert nav == baseline  # includes both costmaps and collision_monitor
+    p = ekf['ekf_filter_node']['ros__parameters']
+    assert p['frequency'] == 50 and p['odom0_differential']
+    assert [i for i,x in enumerate(p['odom0_config']) if x] == [0,1,5]
+    fusion = mode in ('fusion','both')
+    assert p['imu0'] == ('/gyro_corrected' if fusion else '/camera/camera/gyro/sample')
+    assert [i for i,x in enumerate(p['imu0_config']) if x] == ([10] if fusion else [11])
+    assert p['odom0'] == ('/odom_rf2o_cov' if fusion else '/odom_rf2o')
+    assert bool(p.get('smooth_lagged_data')) == fusion
+PY
 grep -q 'launch scan_deskew:' "$tmp/deskew"
 ! grep -q 'launch scan_deskew:' "$tmp/plain"
 grep -q 'launch nav2:' "$tmp/plain"

@@ -1,14 +1,21 @@
 # Project Progress
 
-- **Last updated**: 2026-12-19 22:46
-- **Current phase**: RViz Person Follow guide verified offline
+- **Last updated**: 2026-12-20 11:05
+- **Current phase**: Integrated C++ AMCL odometry verified offline, awaiting vehicle tests
 - **Overall status**: In progress
 
 ## 1. Current Focus and Next Actions
-- [ ] **Primary task**: Investigate intermittent map_server/change_state timeout and RealSense startup warnings.
-- [ ] **Secondary task**: Investigate occasional gyro gaps before collecting additional motion data.
+- [ ] **Primary task**: Verify live TF, gyro, RF2O and AI frames, then compare AMCL deskew with --odom-fusion and --person-mask on the vehicle.
+- [ ] **Secondary task**: Investigate gyro gaps, intermittent map_server/change_state timeout and RealSense startup warnings.
 
 ## 2. Done and Verified
+- [x] Reviewed scan_deskew.zh-TW.png and odom_input.zh-TW.png in slam_toolbox_rf2o against C++ defaults and checked both PNGs at 2880 × 2320. Illustrations are schematic.
+- [x] C++ scan_deskew includes RF2O covariance floors and person masking via static TF. CTest, demo_script/test/offline.sh, odometry_ros.py and gating.sh passed on localhost Jazzy. Reviewed ros2_amcl_cpp_flow.zh-TW.png (3280 × 2920) with one shaded scan_deskew group and external RF2O.
+- [x] i5-1335U replay in slam_toolbox_rf2o/artifacts/odom_cpu_20261220.csv. Two paired comparisons, each 3 × 9 s, recorded scan/gyro, reconstructed RF2O and one simulated person at 15 Hz. Python to C++ 18.15% to 13.85% of one core, 433/433 common ranges matched. Separate C++ features off vs on 13.71% to 15.52%.
+- [x] artifacts/amcl-odometry-cpp-arm64-20261220.tar.gz passed QEMU dynamic link check, plan, dry run, SHA256 and extracted manifest. Vehicle AI C++ introspection and static TF still need runtime verification.
+- [x] Isolated Jazzy 3.8.4 EKF replay, same 12 short turns repeated three times, reconstructed RF2O delivery with +35 ms delay. Mean absolute difference vs pre/post LiDAR 0.139° baseline to 0.034° fusion, 24/36 smaller. No AI in replay. CSV in /home/user/Downloads/komugi/work_log/ekf_replay_20261219.csv.
+- [x] Offline RF2O replay of 12 short turns (Dec 17 dsk4_a/b). Mean absolute differences vs pre/post raw LiDAR registration (3 scans per side) were 0.321° raw, 0.022° deskewed, 0.180° gyro and 0.035° gyro after startup bias removal. Sensor agreement only, no EKF or ground-truth accuracy claim.
+- [x] Checked Jazzy angular update masks with Python, both Oct 13 D456 bag TFs and the demo camera mount. Optical -Y maps to chassis yaw. The current optical Z selection maps to roll.
 - [x] `slam_toolbox_rf2o/rviz_person_follow.zh-TW.html` documents desktop launchers, person selection, follow and return home. Chromium passed 8 anchors and 4 demo buttons at 1440 and 390 px. Local file links and bash -n passed. Built optional Qt key bindings in a temporary copy with colcon. No installed plugin changes or vehicle commands.
 - [x] Pre-commit checks passed for the current demo and WebUI source directories. Ran demo_script/test/offline.sh, go test -race ./..., go vet ./..., JS syntax checks and git diff --check.
 - [x] Overview labels EKF zero-event diagnostics alongside fresh measured odometry. System preserves the raw ERROR and diagnostic values. Node cases, Go race tests and ARM64 build passed.
@@ -40,6 +47,7 @@
 - [x] Documented the demo data flow, field validation results and six CSVs in [the Scan Deskew work log](work_log/2026-12-17_scan_deskew.md).
 
 ## 3. In Progress or Awaiting Verification
+- [~] No deployment or vehicle commands. SSH to 192.168.50.200 returned No route to host. Check CPU, stationary person crossings, 5 m, 90° and return drift with independent references. WebUI/default launch unchanged.
 - [~] Matching WebUI deployed. Mapping + AI and Mapping + Deskew live bringup remain untested. AMCL + Deskew + AI was READY during the EKF UI deployment.
 - [~] Hardware reset untested. MIPI/depth startup warnings cleared during observation. Recheck on cold start. Ultrasonic reports 0.17–0.19 m in front.
 - [~] Physical validation at 80–90°/s is pending. Verify sensor continuity and stopping margin before extending the pulse further.

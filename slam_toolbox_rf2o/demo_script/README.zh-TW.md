@@ -35,6 +35,56 @@ Mapping、Localization、AMCL 預設並行啟動。既有 --fast 參數和含 fa
 | start_demo_amcl.sh | --mode amcl |
 | start_demo_amcl_deskew.sh | --mode amcl --deskew |
 
+## 靜態地圖里程計實驗
+
+[ROS 2 節點流程](../ros2_amcl_cpp_flow.zh-TW.png) · [掃描旋轉補償](../scan_deskew.zh-TW.png) · [里程計輸入處理](../odom_input.zh-TW.png)
+
+在原始碼目錄 `slam_toolbox_rf2o` 執行 `/usr/bin/python3 tools/render_amcl_diagrams.py` 可重新產生三張圖。需要 `python3-cairo` 和 `fonts-noto-cjk`。
+
+兩個選項都只適用於 AMCL，會自動開啟 Deskew。預設與 WebUI 仍沿用原本的設定。
+在目標平台重新建置並安裝同一版的 `scan_deskew` 和 `demo_script`。兩項功能都在 C++ 節點內執行。
+人體過濾需板上 AI 的 PersonInfoArray 訊息套件（含 C++ introspection）和相機到雷射的靜態 TF。
+在 `/nvt_ros2_example/demo_script` 選一行啟動，換組前執行 `./stop_demo.sh`。
+
+```bash
+./start_demo.sh --mode amcl --deskew --ai                  # 對照組及切回原版
+./start_demo.sh --mode amcl --odom-fusion --ai             # 單測 EKF
+./start_demo.sh --mode amcl --odom-fusion --person-mask --ai
+```
+
+加 `--plan` 只檢視選項。設 `DRY_RUN=1` 可查看暫存 YAML 與程序清單。
+啟動後保持車身靜止，等待 `READY`。檢查失敗時保留程序和日誌供排查。
+
+### 轉向與位移
+
+- `--odom-fusion` 可搭配 `--no-ai`。Deskew 用至少 2 秒的靜止資料估計偏差。
+  間隔超過 25 ms 重新累計靜止時間，超過 1 秒則捨棄舊校正。完成前僅用 RF2O。
+- `/gyro_corrected` 保留相機光學座標系。EKF 選取角速度 Y，透過 TF 轉換為車身轉向。
+  啟動檢查會核對光學負 Y 與車身正 Z 的方向。校正後 Y 軸的標準差參數
+  `gyro_stddev_rad_s` 預設為 0.010 rad/s，覆寫相機該軸的原始變異數。
+- `scan_deskew_node` 保留 `/odom_rf2o`，將位姿標準差下限設為 X/Y 各 0.02 m、
+  yaw 0.05 rad 後發布至 `/odom_rf2o_cov`。這些是待實車調整的起始值。
+  EKF 仍取位姿差分，保留 0.5 秒歷史以處理晚到的量測。AMCL 繼續提供 map → odom。
+
+### 人體過濾
+
+- `--person-mask` 可單獨搭配 `--ai`。以最接近掃描時間的 `/person_infos` 為準，
+  只接受時間差不超過 100 ms、追蹤中、信心值至少 0.5、光學深度 0.35–5 m 的人。
+  請先核對 `ai_human_detection` 到 `laser` 的安裝偏移。
+- 將人體位置轉到雷射座標系，移除平面半徑 0.30 m 內的回波。站著不動的人也可能被移除。
+  沒有有效偵測、缺 TF、Deskew 退回原始掃描、移除超過 25% 有效點或剩不到 80 點時，
+  完整轉發該圈。`/scan_static` 只供 RF2O 和 AMCL 使用。避障與碰撞監控保留 `/scan`。
+- 查看 `/tmp/demo_script/logs/scan_deskew.log` 的 `masked`、`points_removed` 和
+  `over_limit`。啟動成功只代表訊息與 TF 就緒，仍需檢查有人通過時的過濾效果。
+
+### 驗證
+
+在專案目錄執行 `bash demo_script/test/offline.sh` 檢查模式與 YAML。
+載入 Jazzy 和 AI 訊息環境後，用 `python3 demo_script/test/odometry_ros.py "$DESKEW_DIR/lib/scan_deskew/scan_deskew_node"`
+在本機隔離網域 181 測試合成輸入。實車請在相同地圖、起點和 AI 設定下，分組記錄
+靜止時有人走過的漂移、直行 5 m 的距離差、左右 90° 的轉角差、回到起點的偏差及 CPU。
+用地面標記或其他獨立量測核對位置，並分開評估 odom 和 map 座標。
+
 ## 固定地圖快速啟動
 
 新增 `scripts/start_demo_amcl.sh`，使用固定 YAML 地圖＋AMCL。
