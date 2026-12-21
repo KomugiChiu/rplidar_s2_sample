@@ -41,21 +41,26 @@ def main(path):
     node = rclpy.create_node('demo_nav_shutdown')
     try:
         # Discover all managers together. Keep shutdown ordered and reserve
-        # 3 x 6 s for responses inside stop.sh's 26 s process timeout.
+        # time for the two smaller managers inside stop.sh's 26 s timeout.
         clients = {}
         for suffix in services:
             service = f'/lifecycle_manager_{suffix}/manage_nodes'
             clients[service] = node.create_client(ManageLifecycleNodes, service)
-        deadline = time.monotonic() + 6.0
+        start = time.monotonic()
+        deadline = start + 6.0
         failed = False
-        for service, client in clients.items():
+        for index, (service, client) in enumerate(clients.items()):
             if not client.service_is_ready() and not client.wait_for_service(
                     timeout_sec=max(0.0, deadline - time.monotonic())):
                 print(f'{service} unavailable', flush=True)
                 failed = True
                 continue
             future = client.call_async(ManageLifecycleNodes.Request(command=ManageLifecycleNodes.Request.SHUTDOWN))
-            rclpy.spin_until_future_complete(node, future, timeout_sec=6.0)
+            # Navigation cleans up many nodes serially on the board.
+            remaining = len(clients) - index - 1
+            budget = start + 24.0 - time.monotonic() - 4.0 * remaining
+            limit = 12.0 if service == '/lifecycle_manager_navigation/manage_nodes' else 6.0
+            rclpy.spin_until_future_complete(node, future, timeout_sec=max(0.0, min(limit, budget)))
             ok = future.done() and not future.exception() and future.result().success
             print(f'{service} shutdown={ok}', flush=True)
             failed |= not ok
