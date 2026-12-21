@@ -19,6 +19,7 @@ install(PROGRAMS
   scripts/status_demo.sh
   scripts/record_map.sh
   scripts/record_amcl_bag.sh
+  scripts/measure_static.py
   scripts/demo_common.sh
   DESTINATION .
 )

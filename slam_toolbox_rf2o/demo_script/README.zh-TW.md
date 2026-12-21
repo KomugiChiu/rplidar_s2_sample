@@ -11,7 +11,7 @@
 在板子的 `/nvt_ros2_example/demo_script` 執行。舊腳本會將參數交給同一個入口。
 無參數啟動動態建圖加 AI。WebUI 選取 Mapping 並勾選 AI 可啟動同一流程。明確指定 mapping 時預設關閉 AI，其他模式預設開啟。
 可用 `--ai`、`--no-ai`、`--keepout` 或 `--no-keepout` 明確指定。
-Mapping、Localization、AMCL 預設並行啟動。既有 --fast 參數和含 fast 的快捷入口仍可使用。Localization 讀取 posegraph，不接受 Deskew。
+Mapping、Localization、AMCL 先等相機與陀螺儀就緒，再並行啟動其餘節點。既有 --fast 參數和含 fast 的快捷入口仍可使用。Localization 讀取 posegraph，不接受 Deskew。
 `--plan` 只印出模式與功能，不會啟動程序。切換模式前請先停止。
 `status_demo.sh` 顯示上次腳本寫入的狀態，現況請另查 WebUI。
 
@@ -55,6 +55,13 @@ Mapping、Localization、AMCL 預設並行啟動。既有 --fast 參數和含 fa
 
 加 `--plan` 只檢視選項。設 `DRY_RUN=1` 可查看暫存 YAML 與程序清單。
 啟動後保持車身靜止，等待 `READY`。檢查失敗時保留程序和日誌供排查。
+
+### 車機啟動與關閉
+
+- 相機先以 200 Hz 啟動陀螺儀。以 root 啟動時相機用一般排程、nice 值調低 4。等相機回報啟動且光學 Y 軸資料連續 0.5 秒後再啟動其他元件。若預熱期間相機程序群組已結束，留存 `realsense.first.log` 並重試一次。若相機仍存活但逾時，請先查日誌再停止。
+- Deskew 模式在啟動雷射前再次確認 IMU 連續性，AMCL 同時確認靜態地圖。每次預熱最多等 25 秒，另計後續的 READY_TIMEOUT。車上 YAML 允許等 60 ms 補齊晚到資料，積分仍拒絕超過 25 ms 的內部缺口。
+- 請使用相同 ROS 網域及 `./stop_demo.sh`。先停跟隨與底盤，再依序關閉導航、定位和禁行區的生命週期。禁行區改成三個獨立程序，請同步更新 nav2_1028、demo_script、scan_deskew 設定及 WebUI console。舊版 WebUI 只辨識容器。
+- 隔離靜態測試請用獨立 RUN_DIR、ROS_DOMAIN_ID、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 和 `START_DRIVER=false`。停止時保留相同環境，設定 `DEMO_SCOPED_STOP=1` 僅清理本次受管程序。
 
 ### 錄製 AMCL 對照實驗
 

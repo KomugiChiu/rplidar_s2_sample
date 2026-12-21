@@ -103,3 +103,22 @@ func TestRenamedDemoEntrypoints(t *testing.T) {
 		}
 	}
 }
+
+func TestKeepoutServerIdentification(t *testing.T) {
+	d := demoState{Keepout: 1}
+	for _, cmd := range []string{"component_container --ros-args -r __node:=keepout_container", "nav2_map_server/map_server --ros-args -r __node:=keepout_filter_mask_server"} {
+		found := false
+		for _, def := range procDefs {
+			if strings.Contains(cmd, def.Match) {
+				if def.Name != "keepout" || !d.required(def.Name, def.Core) {
+					t.Fatal("misidentified keepout", cmd, def.Name)
+				}
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatal("missing keepout", cmd)
+		}
+	}
+}

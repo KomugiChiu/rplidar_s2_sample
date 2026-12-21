@@ -33,7 +33,7 @@ const (
 	keepoutMaxPts    = 256
 	keepoutMaxCells  = 4000 * 4000
 	keepoutLoadSrv   = "/keepout_filter_mask_server/load_map"
-	keepoutProcPat   = "__node:=keepout_container"
+	keepoutProcPat   = "__node:=keepout_(container|filter_mask_server)([[:space:]]|$)"
 )
 
 type KeepoutZone struct {

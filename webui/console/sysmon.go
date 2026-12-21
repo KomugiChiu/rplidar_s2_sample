@@ -25,6 +25,9 @@ var procDefs = []struct {
 	{"rf2o_laser_odometry", "ODOM", "rf2o_laser_odometry_node", true},
 	{"slam_toolbox", "SLAM", "slam_toolbox_node", false},
 	{"amcl", "SLAM", "nav2_amcl/amcl", false},
+	// Match the mask server before the generic nav2_map_server executable.
+	{"keepout", "NAV2", "__node:=keepout_", false},
+	{"costmap_filter_info_server", "NAV2", "__node:=costmap_filter_info_server", false},
 	{"map_server", "SLAM", "nav2_map_server/map_server", false},
 	{"scan_deskew", "LIDAR", "/scan_deskew_node", false},
 	{"person_recovery", "DEMO", "person_target_recovery_node", false},
@@ -41,7 +44,6 @@ var procDefs = []struct {
 	{"waypoint_follower", "NAV2", "nav2_waypoint_follower/waypoint_follower", true},
 	{"lifecycle_manager", "NAV2", "nav2_lifecycle_manager/lifecycle_manager", true},
 	{"route_server", "NAV2", "nav2_route/route_server", false},
-	{"keepout_container", "NAV2", "__node:=keepout_container", false},
 	{"docking_server", "NAV2", "opennav_docking/opennav_docking", false},
 	{"Mcnamu_driver", "CHASSIS", "yahboomcar_bringup/Mcnamu_driver", true},
 	{"record_cmd_vel", "TOOLS", "record_cmd_vel.py", false},

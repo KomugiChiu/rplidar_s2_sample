@@ -91,7 +91,7 @@ func (d demoState) required(name string, core bool) bool {
 		return d.Deskew == 1
 	case "demo_manager", "person_recovery", "ai_human_detection":
 		return d.AI == 1
-	case "keepout_container":
+	case "keepout":
 		return d.Keepout == 1
 	}
 	return core

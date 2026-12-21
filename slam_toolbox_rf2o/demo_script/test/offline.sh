@@ -44,6 +44,14 @@ for variant in fusion mask both; do
   if grep -q "launch odometry_inputs:" "$tmp/$variant"; then exit 1; fi
   grep -q "launch scan_deskew:" "$tmp/$variant"
 done
+START_DRIVER=false "$scripts/start_demo_amcl_deskew_for_testing.sh" > "$tmp/still"
+if grep -Eq 'Mcnamu_driver|launch yahboomcar:' "$tmp/still"; then exit 1; fi
+grep -q 'launch realsense:.*gyro_fps:=200' "$tmp/still"
+python3 - "$tmp/still" <<'PYTEST'
+import sys
+text = open(sys.argv[1]).read()
+assert text.index('launch realsense:') < text.index('launch nav2:') < text.index('launch rplidar:')
+PYTEST
 grep -q "person_mask:=true" "$tmp/mask"
 grep -q "person_mask:=true" "$tmp/both"
 grep -q "publish_corrected_gyro:=true" "$tmp/both"

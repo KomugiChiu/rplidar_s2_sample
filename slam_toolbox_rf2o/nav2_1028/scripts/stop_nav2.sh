@@ -51,6 +51,7 @@ PATTERNS=(
     "nav2_collision_monitor/collision_monitor"
     "nav2_lifecycle_manager/lifecycle_manager"
     "nav2_map_server/map_server"
+    "nav2_map_server/costmap_filter_info_server"
     "nav2_amcl/amcl"
     "keepout_filter_launch.py"
     "__node:=keepout_container"

@@ -204,7 +204,7 @@ busy. The local costmap uses 3.0 s so `isGoalReached()` does not return
 Keepout is provided by `keepout_filter_launch.py`:
 
 ```text
-keepout_container
+keepout_filter_launch.py (three separate processes)
   ├─ keepout_filter_mask_server   (nav2_map_server)
   ├─ costmap_filter_info_server   (nav2_map_server)
   └─ lifecycle_manager_keepout

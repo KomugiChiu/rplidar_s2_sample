@@ -139,15 +139,49 @@ SECONDS=0
 demo_log "fast $DEMO_MODE; domain=$ROS_DOMAIN_ID input=$map_input"
 # Intentionally bypass start_slam/start.sh/start_ekf/start_nav2 readiness gates
 # and fixed sleeps. RF2O must include patches/rf2o_laser_tf_retry.patch.
+# Isolate camera runtime from the AI/vendor overlays: their camera build can
+# require a different librealsense ABI than the system runtime.
+camera=(env -u AMENT_PREFIX_PATH -u CMAKE_PREFIX_PATH -u COLCON_PREFIX_PATH \
+  -u LD_LIBRARY_PATH -u PYTHONPATH bash -c 'set -e; source "$1"; shift; exec "$@"' \
+  bash "$REALSENSE_SETUP" ros2 launch realsense2_camera rs_launch.py \
+  enable_gyro:=true gyro_fps:=200 enable_accel:=true enable_rgbd:=true enable_sync:=true \
+  align_depth.enable:=true enable_color:=true enable_depth:=true \
+  enable_infra1:=false enable_infra2:=false \
+  rgb_camera.color_profile:=640x480x15 depth_module.depth_profile:=640x480x15)
+# Do not start image consumers or LiDAR during the camera's sensor restart.
+# Reserve scheduling headroom for the camera HID thread on the four-core board.
+# Remain under normal time-sharing. Unprivileged installs retain normal priority.
+if [[ $EUID == 0 ]] && command -v nice >/dev/null; then
+  camera=(nice -n -4 "${camera[@]}")
+fi
+for attempt in 1 2; do
+  fast_start realsense "${camera[@]}"
+  if [[ "$DRY_RUN" == 1 ]]; then break; fi
+  camera_pid=$!
+  if python3 "$SCRIPT_DIR/lib/camera_ready.py" "$camera_pid" "$LOG_DIR/realsense.log"; then
+    demo_log "camera and gyro ready (attempt $attempt)"
+    break
+  fi
+  # ros2 launch can outlive the failed node briefly while it writes its logs.
+  for ((poll=0; poll<30; ++poll)); do
+    kill -0 -- "-$camera_pid" 2>/dev/null || break
+    sleep .1
+  done
+  # Never start another publisher over a living session. Keep it tracked for stop.
+  if [[ $attempt == 2 ]] || kill -0 -- "-$camera_pid" 2>/dev/null; then
+    demo_die "Camera or gyro not ready. Inspect $LOG_DIR/realsense.log and stop before retrying."
+  fi
+  sed -i "/^$camera_pid realsense$/d" "$AI_PID_FILE"
+  mv "$LOG_DIR/realsense.log" "$LOG_DIR/realsense.first.log"
+  demo_log "camera exited during startup; retrying once"
+  sleep 2
+done
 fast_start tf_base ros2 run tf2_ros static_transform_publisher \
   --x 0 --y 0 --z "${BASE_LINK_Z:-0.10}" --qx 0 --qy 0 --qz 0 --qw 1 \
   --frame-id base_footprint --child-frame-id base_link
 fast_start tf_laser ros2 run tf2_ros static_transform_publisher \
   --x 0 --y 0 --z "${LASER_REL_Z:-0.10}" --roll 0 --pitch 0 --yaw "${LASER_YAW:-3.141592653589793}" \
   --frame-id base_link --child-frame-id laser
-fast_start rplidar ros2 launch rplidar_ros rplidar_s2_launch.py \
-  serial_port:="$SERIAL_PORT" serial_baudrate:=1000000 frame_id:=laser \
-  angle_compensate:=true scan_mode:="${SCAN_MODE:-DenseBoost}"
 ready_args=()
 if [[ -n "${FAST_DESKEW_NODE:-}" ]]; then
   deskew_args=(--ros-args --params-file "$DESKEW_PARAMS")
@@ -163,15 +197,6 @@ if [[ -n "${FAST_DESKEW_NODE:-}" ]]; then
   ready_args+=(--deskew)
 fi
 fast_start rf2o ros2 run rf2o_laser_odometry rf2o_laser_odometry_node --ros-args --params-file "$RF2O_PARAMS"
-# Isolate camera runtime from the AI/vendor overlays: their camera build can
-# require a different librealsense ABI than the system runtime.
-fast_start realsense env -u AMENT_PREFIX_PATH -u CMAKE_PREFIX_PATH -u COLCON_PREFIX_PATH \
-  -u LD_LIBRARY_PATH -u PYTHONPATH bash -c 'set -e; source "$1"; shift; exec "$@"' \
-  bash "$REALSENSE_SETUP" ros2 launch realsense2_camera rs_launch.py \
-  enable_gyro:=true enable_accel:=true enable_rgbd:=true enable_sync:=true \
-  align_depth.enable:=true enable_color:=true enable_depth:=true \
-  enable_infra1:=false enable_infra2:=false \
-  rgb_camera.color_profile:=640x480x15 depth_module.depth_profile:=640x480x15
 fast_start tf_camera ros2 run tf2_ros static_transform_publisher \
   --x "${CAM_X:-0.08}" --y "${CAM_Y:-0}" --z "${CAM_Z:-0.10}" \
   --qx 0 --qy 0 --qz 0 --qw 1 --frame-id base_footprint --child-frame-id camera_link
@@ -208,6 +233,17 @@ if [[ "$START_AI" == 1 ]]; then
   fast_start demo_manager ros2 run demo_manager demo_manager_node \
     --ros-args --params-file "$DEMO_CONFIG/demo_manager.yaml"
 fi
+# Avoid feeding the odometry pipeline while CPU-heavy ROS launch and DDS
+# discovery are interrupting the IMU stream. No dependency on TF or scans here.
+if [[ "$DRY_RUN" != 1 && "$DEMO_DESKEW" == 1 ]]; then
+  warmup_args=()
+  if [[ "$DEMO_MODE" == amcl ]]; then warmup_args+=(--map); fi
+  python3 "$SCRIPT_DIR/lib/camera_ready.py" "$camera_pid" "$LOG_DIR/realsense.log" "${warmup_args[@]}" \
+    || demo_die "Gyro or static map not ready after node discovery. Stop before retrying."
+fi
+fast_start rplidar ros2 launch rplidar_ros rplidar_s2_launch.py \
+  serial_port:="$SERIAL_PORT" serial_baudrate:=1000000 frame_id:=laser \
+  angle_compensate:=true scan_mode:="${SCAN_MODE:-DenseBoost}"
 demo_log "all launch commands issued (${SECONDS}s); checking topics and TF now (PID checks included)"
 if [[ "$DRY_RUN" == 1 ]]; then
   demo_log "DRY_RUN: final readiness check skipped"

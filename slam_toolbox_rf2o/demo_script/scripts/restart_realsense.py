@@ -14,7 +14,7 @@ LAUNCH = [ROS + "/bin/ros2", "launch", "realsense2_camera", "rs_launch.py"]
 NODE = ROS + "/lib/realsense2_camera/realsense2_camera_node"
 # Recovery profile from start_demo_amcl.sh when /proc/<pid> is gone.
 DEFAULTS = [
-    "enable_gyro:=true", "enable_accel:=true", "enable_rgbd:=true",
+    "enable_gyro:=true", "gyro_fps:=200", "enable_accel:=true", "enable_rgbd:=true",
     "enable_sync:=true", "align_depth.enable:=true", "enable_color:=true",
     "enable_depth:=true", "enable_infra1:=false", "enable_infra2:=false",
     "rgb_camera.color_profile:=640x480x15", "depth_module.depth_profile:=640x480x15",

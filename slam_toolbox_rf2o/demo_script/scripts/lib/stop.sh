@@ -31,6 +31,18 @@ log "stopping demo stack (DRY_RUN=$DRY_RUN)"
 
 # --- 1. Processes recorded by start_demo* --------------------------------
 if [ -s "$AI_PID_FILE" ]; then
+  if [[ "$DRY_RUN" != 1 ]]; then
+    # Quiesce command sources and the chassis before waiting for lifecycle services.
+    while read -r pid name; do
+      case "$name" in
+        yahboomcar|demo_manager|person_recovery)
+          [[ "$pid" =~ ^[1-9][0-9]+$ ]] && kill -TERM -- "-$pid" 2>/dev/null || true ;;
+      esac
+    done < "$AI_PID_FILE"
+    export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-99}"
+    timeout 26 bash -c 'source /opt/ros/jazzy/setup.bash && exec python3 "$@"' \
+      bash "$SCRIPT_DIR/lib/nav_shutdown.py" "$AI_PID_FILE" || log "Lifecycle shutdown incomplete"
+  fi
   while read -r pid name; do
     [[ "$pid" =~ ^[1-9][0-9]+$ ]] || continue
     if ! kill -0 "$pid" 2>/dev/null; then
@@ -40,11 +52,11 @@ if [ -s "$AI_PID_FILE" ]; then
     if [ "$DRY_RUN" = "1" ]; then
       continue
     fi
-    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+    kill -INT -- "-$pid" 2>/dev/null || kill -INT "$pid" 2>/dev/null || true
   done < "$AI_PID_FILE"
 
   if [ "$DRY_RUN" != "1" ]; then
-    sleep 2
+    sleep 6
     while read -r pid name; do
       [[ "$pid" =~ ^[1-9][0-9]+$ ]] || continue
       if kill -0 "$pid" 2>/dev/null; then
@@ -56,6 +68,12 @@ if [ -s "$AI_PID_FILE" ]; then
   fi
 else
   log "no demo PID file: $AI_PID_FILE"
+fi
+
+# For isolated trials, never touch services outside this supervisor's PID list.
+if [[ ${DEMO_SCOPED_STOP:-0} == 1 ]]; then
+  log "supervised stop complete"
+  return 0
 fi
 
 # --- 2. demo_manager runtime / rf2o / slam_toolbox / Nav2 / EKF ------------

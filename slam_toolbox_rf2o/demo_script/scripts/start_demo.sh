@@ -5,7 +5,7 @@ source "$SCRIPT_DIR/lib/paths.sh"
 usage() {
   echo 'start_demo.sh --mode mapping|localization|amcl [--ai|--no-ai] [--deskew] [--odom-fusion] [--person-mask] [--map FILE] [--keepout|--no-keepout] [--plan]'
   echo 'AMCL only: --odom-fusion and --person-mask imply deskew. The mask requires AI.'
-  echo 'No mode: mapping with AI. Explicit mapping defaults to AI off. All standard modes launch in parallel.'
+  echo 'No mode: mapping with AI. Explicit mapping defaults to AI off. Camera warms up before parallel launch.'
 }
 bad() { echo "Invalid demo options: $*" >&2; usage >&2; exit 64; }
 mode='' fast=1 deskew=0 plan=0 map_arg=0 fusion=0 mask=0

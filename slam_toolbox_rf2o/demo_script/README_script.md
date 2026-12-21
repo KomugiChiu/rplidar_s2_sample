@@ -40,7 +40,7 @@
   等於 `start_demo.sh --mode amcl --deskew`。以 `scan_deskew_node` 提供 `/scan_deskew`，AMCL 與 RF2O 使用 deskew 後掃描，EKF 調整為 50 Hz；Nav2 costmap / keepout 仍保留原始 `/scan`。
 
 - **`stop_demo.sh`**
-  先取得控制鎖，將狀態更新為 `STOPPING`，停止 PID 檔（`$RUN_DIR/pids/stack.pids`）內記錄的程序群組（先 `TERM`，逾時再 `KILL`），再依序呼叫子系統停止腳本：
+  先取得控制鎖，將狀態更新為 `STOPPING`，停止 PID 檔（`$RUN_DIR/pids/stack.pids`）內記錄的程序群組（先停底盤和跟隨，再請 Nav2 和禁行區生命週期管理器關閉，最後送 `SIGINT`，等待 6 秒後才強制停止殘留程序），再依序呼叫子系統停止腳本：
   `demo_manager/install/stop_demo_only.sh`、`rf2o/stop.sh`、`slam_toolbox/stop_slam.sh`、`nav2/stop_nav2.sh`、`ekf/stop_ekf.sh`。
   全部完成後狀態設為 `STOPPED`。支援 `DRY_RUN=1` 僅列出會停止的項目。
 
@@ -81,7 +81,7 @@ start_demo.sh --mode mapping|localization|amcl [--ai|--no-ai] [--deskew]
 - 明確指定 `--mode mapping` 時 AI 預設關閉；完全不給參數（預設 mapping）時 AI 預設開啟。各 `start_*.sh` wrapper 已固定對應的 AI 預設值。
 - 啟動前會檢查參數、檔案、序列埠、是否已有 demo 程序，並以 `control.lock` 避免同時啟動/停止。
 - 清理舊 PID 檔後寫入 `state.json=STARTING`，把每個子程序以 `setsid` 背景啟動並記錄到 `pids/stack.pids`，log 寫到 `$RUN_DIR/logs/<name>.log`，整體啟動輸出在 `startup.log`。
-- 所有元件平行啟動後執行 `check_demo_ready.py`；成功設為 `READY`，失敗離開碼為 `2`、狀態 `FAILED`，程序保留供診斷，需執行 `stop_demo.sh` 後再重試。
+- 確認相機啟動與連續 0.5 秒的陀螺儀資料後，再平行啟動其餘元件並執行 `check_demo_ready.py`；成功設為 `READY`，失敗離開碼為 `2`、狀態 `FAILED`，程序保留供診斷，需執行 `stop_demo.sh` 後再重試。
 - `DRY_RUN=1` 只印出啟動命令，不實際啟動；常用於離線測試。
 
 ## 3. 啟動元件（`lib/launch_stack.sh`）
@@ -134,7 +134,7 @@ python3 scripts/restart_realsense.py --reset    # 重啟時要求相機 hardware
 | `common.sh` | 共用環境預設（`ROS_DOMAIN_ID=99`、各子系統預設路徑）、workspace source、`demo_log`、`demo_die`、posegraph 驗證、topic 等待等共用函式；只能被 source |
 | `paths.sh` | `RUN_DIR=/tmp/demo_script`、`LOG_DIR`、`AI_PID_FILE`、`demo_state` 寫入 `state.json`、`demo_lock` 取得 `control.lock` |
 | `process.sh` | `demo_start_bg`：以 `setsid` 啟動背景程序、輸出 log、記錄 PID 到 stack.pids |
-| `launch_stack.sh` | mapping/localization/amcl 的主要啟動實作：前檢、參數驗證、平行啟動所有節點、呼叫就緒檢查 |
+| `launch_stack.sh` | mapping/localization/amcl 的主要啟動實作：前檢、參數驗證、相機預熱、平行啟動其餘節點、呼叫就緒檢查 |
 | `ai.sh` | AI 環境 source 與 AI 元件啟動（`ai_node`、`ai_tf`、person recovery、demo manager） |
 | `mapping_deskew.sh` | mapping + deskew 執行期設定：產生 `$RUN_DIR/deskew_slam.yaml`、`deskew_rf2o.yaml`、`deskew_ekf.yaml` |
 | `amcl_deskew.sh` | amcl + deskew 執行期設定：產生 `/tmp/static-deskew.XXXXXXXX/{nav2,rf2o,ekf}.yaml` |

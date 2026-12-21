@@ -199,7 +199,7 @@ local costmap 用 3.0 秒，是為了避免 `isGoalReached()` 因為 TF 太舊�
 Keepout 由 `keepout_filter_launch.py` 提供：
 
 ```text
-keepout_container
+keepout_filter_launch.py（三個獨立程序）
   ├─ keepout_filter_mask_server   (nav2_map_server)
   ├─ costmap_filter_info_server   (nav2_map_server)
   └─ lifecycle_manager_keepout

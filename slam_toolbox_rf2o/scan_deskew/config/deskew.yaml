@@ -4,6 +4,6 @@ scan_deskew:
     gate_deg_s: 120.0
     deadband_deg_s: 2.0
     gyro_offset_s: 0.0  # added to IMU stamps
-    max_gyro_wait_ms: 30
+    max_gyro_wait_ms: 60
     auto_bias: true
     nominal_scan_s: 0.1  # S2 at 10 Hz

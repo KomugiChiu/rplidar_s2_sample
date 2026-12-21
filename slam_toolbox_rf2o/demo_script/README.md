@@ -42,7 +42,7 @@ Use `./start_demo.sh --mode localization` or `./start_demo_localization.sh`. The
 Run from `/nvt_ros2_example/demo_script` on the board. The original shortcuts
 forward to this entry point. Run without arguments to launch online mapping with AI, or select Mapping with AI in the WebUI. Explicit
 mapping defaults to AI off. Other modes default to AI on. Override with
-`--ai`, `--no-ai`, `--keepout` or `--no-keepout`. Mapping, Localization and AMCL always launch in parallel. Legacy --fast arguments and shortcut names remain accepted.
+`--ai`, `--no-ai`, `--keepout` or `--no-keepout`. Start the camera first in all modes. The remaining nodes launch in parallel after a continuous 0.5 s gyro window. A camera that exits during warmup gets one retry. Legacy --fast arguments and shortcut names remain accepted.
 Localization loads a posegraph and rejects deskew. Use `--plan` for a
 side-effect-free option summary. Stop before changing modes. The status
 script reports the last launcher state. WebUI adds live checks.
