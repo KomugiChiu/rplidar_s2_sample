@@ -21,6 +21,7 @@ bash demo_script/test/offline.sh
 - `lib/camera_ready.py`、`lib/nav_shutdown.py`、`measure_static.py` 及 `start_demo_amcl_deskew_for_testing.sh` 均已安裝。相機預熱檢查 0.5 秒連續量測，預熱時程序群組退出只重試一次。
 - `scan_deskew/share/scan_deskew/config/deskew.yaml` 內 `max_gyro_wait_ms: 60`、`reverse_order: true`、`gyro_offset_s: 0.0`。等待遲到資料最多 60 ms，積分內部仍拒絕超過 25 ms 的缺口。
 - `nav2/keepout_filter_launch.py` 應用三個獨立程序。舊版 keepout_container 已知會在關閉時崩潰。WebUI 應辨識獨立遮罩服務。
+- 從 `9cd6a88` 起，`lib/nav_shutdown.py` 同時建立三個 lifecycle client，共用 6 秒探索時間，依序請求關閉。即使顯示 STOPPED，也要逐一確認服務回覆與退出碼。
 - 七個 `demo_script/start*.sh` 主入口共用 launch_stack。舊的 start_all、獨立子系統及 RTAB-Map 不在此驗證範圍。不要用 WebUI 啟動本輪，也不要呼叫導航、跟隨、遙控或重播 bag。
 
 ## 2. 車上執行一輪
@@ -108,6 +109,8 @@ while read -r pid name; do ps -o pid,stat,comm --no-headers --sid "$pid" || true
 | IMU 最大時間戳間隔 | 13.53 ms | 14.72 ms |
 | EKF 最大偏航變化 | 0.0822° | 0.0966° |
 
-修正前同功能組的前 200 圈日誌為 73 次退回、整機平均 29.61%。各輪人體遮罩工作量不同，不能直接歸因 CPU 差異。原始參考見 [穩定性紀錄](../work_log/2026-12-21_static_stability.json) 和 [早期對照](../work_log/2026-12-21_static_amcl.json)。
+修正前同功能組的前 200 圈日誌為 73 次退回、整機平均 29.61%。各輪人體遮罩工作量和背景程序不同，不能直接歸因 CPU 差異。正式版測試的本機紀錄見 `/home/user/Downloads/komugi/work_log/WORKLOG_2026-12-21_deskew_deploy.json`。
+
+正式部署時，202d8e8 曾在關閉時找不到 navigation 服務，collision_monitor 以 -11 退出。9cd6a88 複測整機平均 38.45%，觀測到 287 圈中 1 圈退回，IMU 最大間隔 44.49 ms。此輪導航完成關閉但回覆逾時。9b5c6df 將導航回覆上限調至 12 秒，保留其他服務時間，外層仍限 26 秒。最後一輪只驗啟停，35 秒 READY，三個服務均正常關閉。請優先重測穩態缺口，並確認高負載下關閉仍正常。
 
 把每輪結果、版本、地圖、是否冷啟動、功能開關、相機重試、遮罩次數、異常和退出狀態存入 `/home/user/Downloads/komugi/work_log`，更新 `../PROGRESS.md`。優先補長時間靜態與冷啟動驗證。WebUI 實際重載禁行區另列，未取得變更地圖授權時只讀檢查。不要自動進行動態測試。

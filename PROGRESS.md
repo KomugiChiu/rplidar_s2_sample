@@ -1,20 +1,23 @@
 # Project Progress
 
-- **Last updated**: 2026-12-20 17:21
-- **Current phase**: Integrated C++ AMCL odometry verified offline, awaiting vehicle tests
+- **Last updated**: 2026-12-21 10:01
+- **Current phase**: NT98635 stability patch deployed. Stationary start/stop passed, intermittent gyro gaps remain.
 - **Overall status**: In progress
 
 ## 1. Current Focus and Next Actions
-- [ ] **Primary task**: Verify live TF, gyro, RF2O and AI frames, then compare AMCL deskew with --odom-fusion and --person-mask on the vehicle.
-- [ ] **Secondary task**: Investigate gyro gaps, intermittent map_server/change_state timeout and RealSense startup warnings.
+- [ ] **Primary task**: Follow slam_toolbox_rf2o/need_check.md for longer stationary A/B and user-arranged cold boot checks. No vehicle motion.
+- [ ] **Secondary task**: Verify WebUI keepout reload separately when authorized. Monitor map_server lifecycle timeouts.
 
 ## 2. Done and Verified
+- [x] Deployed 202d8e8 + 9cd6a88 + 9b5c6df. Verified 36 files under manifest /root/lidar-releases/20261221-9b5c6df/deployed.sha256. Original backup /root/lidar-releases/20261221-202d8e8/backup. Offline tests, 7 plans and final B start/stop passed. READY 35 s, three shutdown=True, clean exits.
+- [x] 2026-12-21 final vehicle C3/C4, driver off, domain 167. Both READY, 601/601 steady scans corrected, CPU 33.25% and 36.67%. Managed stop and separate keepout nodes exited cleanly. See work_log/2026-12-21_static_stability.json. Offline, warmup, rotation, gating, console Go tests and ARM64 build passed.
+- [x] 2026-12-21 NT98635 static test, local domain 167, START_DRIVER=false, temporary ARM64 package only. 30 s CPU idle 0.73%, Deskew + AI 29.26%, fusion + mask 29.61%. Both READY. No remaining test nodes. See work_log/2026-12-21_static_cpu.csv and 2026-12-21_static_amcl.json.
 - [x] record_amcl_bag.sh installed and tested with offline.sh and localhost Jazzy amcl_bag_ros.py. MCAP baseline, missing inputs and full feature runs passed readback, retained map/TF, SIGINT and timed stop checks. Vehicle A/B bags pending.
 - [x] start_demo_amcl_deskew_for_testing.sh enables AMCL, Deskew, AI, odometry fusion and person masking. CMake install, installed --plan and demo_script/test/offline.sh passed. Standard launcher defaults unchanged.
 - [x] Reviewed scan_deskew.zh-TW.png and odom_input.zh-TW.png in slam_toolbox_rf2o against C++ defaults and checked both PNGs at 2880 × 2320. Illustrations are schematic.
 - [x] C++ scan_deskew includes RF2O covariance floors and person masking via static TF. CTest, demo_script/test/offline.sh, odometry_ros.py and gating.sh passed on localhost Jazzy. Reviewed ros2_amcl_cpp_flow.zh-TW.png (3280 × 2920) with one shaded scan_deskew group and external RF2O.
 - [x] i5-1335U replay in slam_toolbox_rf2o/artifacts/odom_cpu_20261220.csv. Two paired comparisons, each 3 × 9 s, recorded scan/gyro, reconstructed RF2O and one simulated person at 15 Hz. Python to C++ 18.15% to 13.85% of one core, 433/433 common ranges matched. Separate C++ features off vs on 13.71% to 15.52%.
-- [x] artifacts/amcl-odometry-cpp-arm64-20261220.tar.gz passed QEMU dynamic link check, plan, dry run, SHA256 and extracted manifest. Vehicle AI C++ introspection and static TF still need runtime verification.
+- [x] artifacts/amcl-odometry-cpp-arm64-20261220.tar.gz passed QEMU dynamic link check, plan, dry run, SHA256 and extracted manifest. Vehicle AI and static TF passed startup checks.
 - [x] Isolated Jazzy 3.8.4 EKF replay, same 12 short turns repeated three times, reconstructed RF2O delivery with +35 ms delay. Mean absolute difference vs pre/post LiDAR 0.139° baseline to 0.034° fusion, 24/36 smaller. No AI in replay. CSV in /home/user/Downloads/komugi/work_log/ekf_replay_20261219.csv.
 - [x] Offline RF2O replay of 12 short turns (Dec 17 dsk4_a/b). Mean absolute differences vs pre/post raw LiDAR registration (3 scans per side) were 0.321° raw, 0.022° deskewed, 0.180° gyro and 0.035° gyro after startup bias removal. Sensor agreement only, no EKF or ground-truth accuracy claim.
 - [x] Checked Jazzy angular update masks with Python, both Oct 13 D456 bag TFs and the demo camera mount. Optical -Y maps to chassis yaw. The current optical Z selection maps to roll.
@@ -49,13 +52,13 @@
 - [x] Documented the demo data flow, field validation results and six CSVs in [the Scan Deskew work log](work_log/2026-12-17_scan_deskew.md).
 
 ## 3. In Progress or Awaiting Verification
-- [~] No deployment or vehicle commands. SSH to 192.168.50.200 returned No route to host. Check CPU, stationary person crossings, 5 m, 90° and return drift with independent references. WebUI/default launch unchanged.
-- [~] Matching WebUI deployed. Mapping + AI and Mapping + Deskew live bringup remain untested. AMCL + Deskew + AI was READY during the EKF UI deployment.
+- [~] 9cd6a88 B, CPU 38.45%, 286/287 corrected, one gyro gap 44.49 ms. Repeat long steady measurement after shutdown-only change. See /home/user/Downloads/komugi/work_log/WORKLOG_2026-12-21_deskew_deploy.json.
+- [~] Matching console installed, live keepout reload and Mapping + AI / Deskew bringup untested.
 - [~] Hardware reset untested. MIPI/depth startup warnings cleared during observation. Recheck on cold start. Ultrasonic reports 0.17–0.19 m in front.
 - [~] Physical validation at 80–90°/s is pending. Verify sensor continuity and stopping margin before extending the pulse further.
 - [~] AMCL pose accuracy during turns requires an independent pose reference. Scan registration results alone cannot establish it.
 
 ## 4. Blockers and Key Decisions
-- **Integration**: WebUI uses demo_script exclusively. C++ gateway is running on domain 99. ROS demo is READY in AMCL + Deskew + AI at last check. Old directories retained with .before-1313 suffix. Use /nvt_ros2_example/maps and nav2/maps for keep-out. Preserve individual subsystem PID directories and the supervised pids/stack.pids.
+- **Integration**: Normal domain 99. Trial domain 167 localhost, START_DRIVER=false, WebUI off. STOPPED, no test processes left. Preserve maps and PID directories.
 - **Decision record**: Keep reverse_order true and gyro_offset_s at zero. The vehicle runs the updated node in `slam_toolbox_rf2o/scan_deskew/`.
-- **Current blocker**: Intermittent sensor gaps blocked some trials. AMCL accuracy validation requires independent ground truth.
+- **Current blocker**: None for stationary checks. Native camera crash cause not proven. Motion accuracy requires independent ground truth.
