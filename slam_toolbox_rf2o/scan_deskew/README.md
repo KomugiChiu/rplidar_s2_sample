@@ -26,7 +26,7 @@ cd /nvt_ros2_example/demo_script
 - RF2O 使用 /scan_deskew，SLAM 使用 /scan_mapping，Nav2 原始 /scan 不變。原版 ./start_mapping.sh 仍可單獨使用。
 - 只針對本車水平朝前的 D456，camera_gyro_optical_frame 的 -Y 對應 laser 的 +Z。S2 DenseBoost、inverted=false 預設陣列末端先採樣。換安裝方向或驅動要重新核對。
 - 依時間戳積分 yaw，將點投影到掃描中間時刻，保留原角度間距，空格為 inf，重疊取近點。無平移或俯仰補償。原始 scan 的起始時間、逆序與 IMU 延遲仍需以動態錄製驗證。
-- 超過 120 度/秒時仍傳補償資料給 RF2O。缺 Gyro 時 RF2O 退回原始掃描。兩者都停止送入 SLAM，下一圈符合條件即恢復。持續缺資料請查 /tmp/demo_script/scan_deskew.log 和 /camera/camera/gyro/sample。
+- 超過 120 度/秒時仍傳補償資料給 RF2O。Gyro 涵蓋不足或掃描內有超過 25 ms 的取樣缺口時，RF2O 收到原始點位和非零 `time_increment`，時間戳仍取掃描中點。兩者都停止送入 SLAM，下一圈符合條件即恢復。持續缺資料請查 /tmp/demo_script/scan_deskew.log 和 /camera/camera/gyro/sample。
 - 快轉後如果看到重影，可對相同 rosbag 比較原始與修正的牆線。調整 config/deskew.yaml 的 reverse_order、gyro_offset_s 前先檢查量測時間。此入口也調整建圖門檻與 EKF 頻率，單測補償效果時請固定其餘參數。
 
 ## 固定地圖與 AMCL

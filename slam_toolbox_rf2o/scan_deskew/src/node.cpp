@@ -172,6 +172,8 @@ public:
                   total,deferred,repaired,fallback,bias.value);
     std::vector<double> yaw(n);
     double peak;
+    // Keep RF2O's scan reference time consistent even when the ranges stay raw.
+    m.header.stamp = start + rclcpp::Duration::from_seconds(0.5*(n-1)*m.time_increment);
     if (!deskew::integrate(rates,start.seconds(),m.time_increment,yaw,peak,bias.value)) {
       ++fallback;
       odom->publish(m);
@@ -182,7 +184,6 @@ public:
     }
     if (peak>deadband)
       deskew::rebin(m.ranges,m.intensities,yaw,m.angle_increment,reverse);
-    m.header.stamp = start + rclcpp::Duration::from_seconds(0.5*(n-1)*m.time_increment);
     m.time_increment = 0;
     odom->publish(m);
     if (peak <= gate) mapping->publish(m);
