@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import sys
+import time
 
 import rclpy
 from nav2_msgs.srv import ManageLifecycleNodes
@@ -39,16 +40,27 @@ def main(path):
     rclpy.init()
     node = rclpy.create_node('demo_nav_shutdown')
     try:
+        # Discover all managers together. Keep shutdown ordered and reserve
+        # 3 x 6 s for responses inside stop.sh's 26 s process timeout.
+        clients = {}
         for suffix in services:
             service = f'/lifecycle_manager_{suffix}/manage_nodes'
-            client = node.create_client(ManageLifecycleNodes, service)
-            if not client.wait_for_service(timeout_sec=2.0):
+            clients[service] = node.create_client(ManageLifecycleNodes, service)
+        deadline = time.monotonic() + 6.0
+        failed = False
+        for service, client in clients.items():
+            if not client.service_is_ready() and not client.wait_for_service(
+                    timeout_sec=max(0.0, deadline - time.monotonic())):
                 print(f'{service} unavailable', flush=True)
+                failed = True
                 continue
             future = client.call_async(ManageLifecycleNodes.Request(command=ManageLifecycleNodes.Request.SHUTDOWN))
             rclpy.spin_until_future_complete(node, future, timeout_sec=6.0)
             ok = future.done() and not future.exception() and future.result().success
             print(f'{service} shutdown={ok}', flush=True)
+            failed |= not ok
+        if failed:
+            raise SystemExit(1)
     finally:
         node.destroy_node()
         rclpy.shutdown()
