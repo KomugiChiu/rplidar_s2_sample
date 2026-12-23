@@ -1,0 +1,867 @@
+<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PX4 × ROS 2｜Offboard 從模擬到實機</title>
+<style>
+:root{--sea:#006c66;--ink:#102d3c;--rule:#d7e1e4;scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f6;color:#1c3742;font:16px/1.85 system-ui,"Noto Sans CJK TC",sans-serif;overflow-wrap:anywhere}
+header{background:#0d2b3a;color:white;border-bottom:5px solid #55c8b6}
+header div,.layout{max-width:1390px;margin:auto;padding:38px 4%}
+header div{position:relative;overflow:hidden}
+header small,header p{color:#a8e6db;font-weight:600;letter-spacing:.1em}
+header p{letter-spacing:.02em;margin:10px 0 0;font-size:15px}
+h1{font-size:clamp(29px,3.6vw,52px);line-height:1.34;margin:10px 0}
+.layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:3.3%;align-items:start}
+nav{position:sticky;top:20px;font-size:14px;max-height:95vh;overflow:auto}
+nav b{color:#537079;font-size:12px;letter-spacing:.2em}
+nav a{display:flex;gap:9px;padding:10px 0;line-height:1.6;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)}
+em{font:600 .92em ui-monospace,monospace;color:var(--sea)}
+a{color:#00666b;text-underline-offset:.2em}
+nav a:hover,nav a.active{font-weight:700;color:var(--sea)}
+section{background:white;padding:clamp(16px,3vw,42px);border:1px solid var(--rule);border-radius:12px;margin-bottom:24px;scroll-margin-top:14px}
+section>:last-child{margin-bottom:0}
+h2,h3,strong{color:var(--ink)}
+h2{font-size:clamp(22px,2vw,29px);line-height:1.4;display:flex;gap:14px;margin:0 0 24px;align-items:baseline}
+h3{color:var(--sea);font-size:20px;margin:32px 0 10px;line-height:1.55}
+li{margin-bottom:9px}ol,ul{padding-left:1.45em}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.7;table-layout:fixed;margin:18px 0}
+td,th{text-align:left;padding:11px 13px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:white;background:#204658}th:first-child{width:27%}tr:nth-child(even){background:#f4f8f9}
+td:first-child{font-weight:600;color:#153b4b}
+code,output{font-family:ui-monospace,"DejaVu Sans Mono",monospace;font-size:.89em}
+:not(pre)>code{color:#005952;background:#e8f5f1;border-radius:4px;padding:2px 4px}
+pre{background:#102e3d;color:#e7f8f7;padding:18px;border-radius:8px;overflow:auto;line-height:1.65;tab-size:4}
+summary,button{cursor:pointer;font:inherit;font-weight:650;color:var(--sea)}
+button{border:1px solid #8abdb3;border-radius:6px;background:white;font-size:14px;padding:4px 12px}
+blockquote{margin:20px 0;border-left:4px solid #d18b29;background:#fff6e7;padding:14px 18px}
+blockquote p{margin:0}
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:9px;line-height:1.75;font-size:14px}
+.flow div,.calc{background:#e9f5f3;padding:16px;border-radius:8px}
+.flow div:last-child{background:#e7f0f8}
+.flow b{display:block;font-size:16px;margin:4px 0}
+.flow small,.flow span{color:var(--sea);font-weight:700}
+.flow span{align-self:center;font-size:22px}
+.inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+label{font-size:14px;font-weight:650}
+input{width:100%;font:inherit;color:var(--ink);border:1px solid #7aada4;padding:7px;border-radius:6px}
+output{display:block;margin:14px 0;font-weight:700}
+@media(max-width:1080px){.layout{display:block}nav{position:static;display:grid;grid-template-columns:1fr 1fr;column-gap:20px;margin-bottom:20px;max-height:none}nav b{display:none}}
+@media(max-width:710px){.layout,header div{padding:22px 3%}nav{display:block}section{border-radius:6px}body{font-size:15px}.flow{grid-template-columns:1fr}.flow span{justify-self:center;transform:rotate(90deg);line-height:1}.inputs{grid-template-columns:1fr 1fr}table,thead,tbody,tr,td{display:block}thead{display:none}td{border:0;padding:5px 9px}td:first-child{background:#deeeef}td[data-label]:not(:first-child):before{content:attr(data-label) "　";font-weight:650;color:var(--sea)}tr{margin-bottom:15px;border:1px solid var(--rule)}pre{font-size:13px}}
+@media print{nav,button{display:none}body,.layout,section,header div{display:block;padding:0;background:white;color:black;border:0}header h1,header p,th,pre{color:black;background:white}section{margin-top:24px}h2,h3{break-after:avoid}tr,.flow{break-inside:avoid}pre{white-space:pre-wrap}}
+figure{margin:20px 0 24px;break-inside:avoid}
+figure img{display:block;height:auto;width:100%;border:1px solid var(--rule);border-radius:6px;cursor:zoom-in}
+figcaption{font-size:14px;color:#45616c;margin-top:6px}
+figcaption a{white-space:nowrap}
+</style>
+<header id="top"><div><small>飛行控制實作指南　 /　多旋翼</small>
+<h1>PX4 × ROS 2<br>Offboard 從模擬到實機</h1>
+<p>PX4 1.16　·　ROS 2 Jazzy　·　Gazebo Harmonic　·　uXRCE-DDS</p></div></header>
+<div class="layout"><nav aria-label="章節"><b>章節導覽</b><a href="#s1"><em>01</em>從一個懸停指令看全系統</a>
+<a href="#s2"><em>02</em>PX4 如何把位置變成推力</a>
+<a href="#s3"><em>03</em>ROS 2 如何接到飛控</a>
+<a href="#s4"><em>04</em>Offboard 如何取得與交還控制權</a>
+<a href="#s5"><em>05</em>座標、時間與外部定位</a>
+<a href="#s6"><em>06</em>實作 A　Gazebo SITL 定點接手</a>
+<a href="#s7"><em>07</em>實作 B　轉到實機</a>
+<a href="#s8"><em>08</em>關鍵參數與安全設計</a>
+<a href="#s9"><em>09</em>除錯、紀錄與驗收</a><a href="#top">↑ 回到開頭</a></nav>
+<main><section id="s1"><h2><em>01</em>從一個懸停指令看全系統</h2>
+<figure id="fig1"><a href="outputs/px4-offboard/01-architecture.zh-TW.png" target="_blank" rel="noopener"><img src="outputs/px4-offboard/01-architecture.zh-TW.png" alt="伴飛電腦與飛控的分工及訊息流向" width="3200" height="1800"></a>
+<figcaption>圖 01　伴飛電腦與飛控的分工及訊息流向　<a href="outputs/px4-offboard/01-architecture.zh-TW.png" download>下載 PNG</a></figcaption></figure>
+<p>把一台四旋翼停在空中，先問三件事。<strong>誰決定要停在哪裡？誰知道它現在在哪裡？誰讓它在一陣風之後回到原位？</strong> 在這套架構裡，ROS 2 節點決定目標，PX4 的 EKF2 估測當下狀態，PX4 控制器持續消除兩者的差距。Offboard 是 PX4 允許外部程式提供目標的一種飛行模式。</p>
+<div class="flow">
+<div><small>01　任務與感知</small><b>伴飛電腦 · ROS 2</b>相機與 IMU → VIO<br>深度 → 障礙物與路徑<br>軌跡取樣 → 健康檢查</div>
+<span>⇄</span>
+<div><small>02　交換訊息</small><b>Agent ⇄ Client</b>飛控送出　估計、模式、ACK<br>飛控接收　心跳、目標、命令<br>UDP 或序列埠</div>
+<span>⇄</span>
+<div><small>03　估測與控制</small><b>飛控 · PX4</b>EKF2 → 位置與姿態<br>Commander → 模式與保護<br>控制器 → ESC → 馬達</div>
+</div>
+
+<p>假設飛機目前在本地 NED 的 <code>[8, 3, -2] m</code>，機頭朝東。任務要求向北移動 1 m 並維持高度與朝向。ROS 2 可以沿時間生成一條從 <code>[8, 3, -2]</code> 到 <code>[9, 3, -2]</code> 的平滑軌跡，yaw 維持 <code>π/2</code>。<strong>向北對這台飛機而言是向左</strong>。若程式把「世界北向」誤當成「機頭前方」，即使控制器完全正常，飛行路徑也會錯。</p>
+<h3>軟硬體分工</h3>
+<table>
+<thead>
+<tr>
+<th>層級</th>
+<th>在 Gazebo SITL 上</th>
+<th>換到實機後</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>物理世界</td>
+<td>Gazebo Harmonic 模擬 X500 的質量、慣量、推力、風及感測器</td>
+<td>機架、螺旋槳、馬達、ESC、電池、配重、振動與氣流</td>
+</tr>
+<tr>
+<td>飛控</td>
+<td>Linux 程序執行 PX4，透過模擬介面取得量測並送出致動器輸出</td>
+<td>Pixhawk 6C／6X 等飛控執行 NuttX 與 PX4，驅動 IMU、氣壓計、GNSS、PWM 或 DShot</td>
+</tr>
+<tr>
+<td>伴飛電腦</td>
+<td>同台工作站跑 ROS 2、規劃、Agent、紀錄</td>
+<td>Linux 板或小型電腦。專案候選 Novatek 800 需先確認 ARM64 BSP、相機同步、ROS 2 相依套件、持續負載及散熱</td>
+</tr>
+<tr>
+<td>飛控資料鏈</td>
+<td>PX4 Client 經 UDP 連到本機 Agent</td>
+<td>UART 或 Ethernet。影像、點雲留在伴機，只把必要的估測與控制量送進飛控</td>
+</tr>
+<tr>
+<td>操作與接管</td>
+<td>QGroundControl（QGC）經 MAVLink 監看和操作，可用 PX4 shell</td>
+<td>QGC 經獨立可用鏈路，RC 接收機直接送飛控，預先設定接管模式與失聯行為</td>
+</tr>
+<tr>
+<td>紀錄</td>
+<td>Gazebo 真值、PX4 ULog、rosbag2</td>
+<td>ULog、rosbag2、外部定位或測距真值，加上電壓、溫度、時間偏移和掉幀紀錄</td>
+</tr>
+</tbody>
+</table>
+<p><strong>沿用專案基準</strong>　PX4 v1.16.x、Ubuntu 24.04、ROS 2 Jazzy、Gazebo Harmonic、多旋翼和直接 DDS 介面。Jazzy 與 Harmonic 是 <a href="https://gazebosim.org/docs/harmonic/ros_installation/">Gazebo 配套版本</a>。<a href="https://docs.px4.io/v1.16/en/ros2/user_guide">PX4 1.16 ROS 2 指南</a> 主要以 Ubuntu 22.04 和 Humble 示範。每次測試都要留存實際韌體、訊息套件、Agent、模擬器與參數快照。下文的控制層與安全行為不可直接套到固定翼。</p></section>
+<section id="s2"><h2><em>02</em>PX4 如何把位置變成推力</h2>
+<figure id="fig2"><a href="outputs/px4-offboard/02-control.zh-TW.png" target="_blank" rel="noopener"><img src="outputs/px4-offboard/02-control.zh-TW.png" alt="從位置目標到推力的串級控制與回授" width="3200" height="1800"></a>
+<figcaption>圖 02　從位置目標到推力的串級控制與回授　<a href="outputs/px4-offboard/02-control.zh-TW.png" download>下載 PNG</a></figcaption></figure>
+<h3>感測器 → 狀態估測 → 飛行模式</h3>
+<p>PX4 的模組透過 <strong>uORB</strong> 發布與訂閱資料。驅動程式取樣後，EKF2 以 IMU 角增量和速度增量預測姿態、速度、位置與偏差，再用 GNSS、氣壓、磁力、視覺或測距更新。量測和預測之差稱為 innovation（創新量），其大小相對於估計不確定度，會影響量測能否通過檢查。高速連續的姿態輸出仍可能伴隨無效的位置。</p>
+<p><strong>Commander</strong> 管理解鎖條件、模式與失效保護。自動任務由 Navigator 等模組生成導航目標，Offboard 則由外部提供指定層級的目標。即使訊息送達，估測失效、電池保護或駕駛接管都可能改變最後執行的模式。以 <code>VehicleStatus.nav_state</code> 確認實際控制權。</p>
+<h3>多旋翼的串級控制</h3>
+<table>
+<thead>
+<tr>
+<th>環節</th>
+<th>主要運算</th>
+<th>對應現象</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>位置外迴路</td>
+<td>位置誤差乘比例增益，加上速度前饋，再限制速度</td>
+<td>距離目標越近，誤差所要求的速度越小</td>
+</tr>
+<tr>
+<td>速度迴路</td>
+<td>速度誤差經 PID，加上加速度前饋</td>
+<td>持續側風由積分項補償。飽和時須避免積分持續累積</td>
+</tr>
+<tr>
+<td>加速度轉推力、姿態</td>
+<td>考慮重力、目標 yaw、懸停推力與傾角限制</td>
+<td>水平加速需要傾斜，垂直與水平推力共用馬達能力</td>
+</tr>
+<tr>
+<td>姿態迴路</td>
+<td>比較目標與估測四元數，產生機體角速度目標</td>
+<td>位置向北移動不必把機頭轉向北</td>
+</tr>
+<tr>
+<td>角速度迴路</td>
+<td>以陀螺儀回授做快速 PID 等控制，產生力矩目標</td>
+<td>振動、陀螺雜訊、濾波延遲會影響內迴路</td>
+</tr>
+<tr>
+<td>Control Allocation</td>
+<td>依馬達位置、方向和效能將力矩與推力分配給致動器</td>
+<td>輸出飽和、馬達順序或轉向錯都會破壞控制效果</td>
+</tr>
+</tbody>
+</table>
+<p>舉例，北向誤差 1 m，若示意位置增益為 0.8 s⁻¹、速度前饋為 0.2 m/s，未限幅前的北向速度要求為 1.0 m/s。這只是外迴路的輸出。真實速度要看內迴路、推力餘量及負載。調機先驗證機構、振動、馬達與內迴路，最後才調位置和規劃器。參閱 <a href="https://docs.px4.io/v1.16/en/flight_stack/controller_diagrams">PX4 控制方塊圖</a> 和 <a href="https://docs.px4.io/v1.16/en/concept/control_allocation">控制分配</a>。</p></section>
+<section id="s3"><h2><em>03</em>ROS 2 如何接到飛控</h2>
+<p>ROS 2 的 node 是運算單元，topic 用於連續資料，service 適合一次請求和回覆，action 可描述可取消、有進度的任務。DDS 經 ROS 2 的 RMW 層處理發現、傳輸與 QoS。Executor 負責執行回呼。若同一執行緒要等影像推論、磁碟寫入或同步服務，計時器就可能錯過發送時間。</p>
+<pre><code class="language-text">ROS 2 node ⇄ rclpy / rclcpp ⇄ RMW / DDS ⇄ Micro XRCE-DDS Agent
+                                               ⇅ UDP / UART
+PX4 controllers ⇄ uORB ⇄ uxrce_dds_client ──────┘
+
+QGroundControl ⇄ MAVLink ⇄ PX4 mavlink module ⇄ uORB
+RC receiver ────────────→ PX4 manual control / Commander
+</code></pre>
+<p><strong>Client</strong> 在飛控端，將選定的 uORB 主題映射到 DDS。<strong>Agent</strong> 在 Linux 端，代替資源有限的 client 參與 DDS。<strong>px4_msgs</strong> 提供 ROS 2 訊息型別。<strong>px4_ros_com</strong> 提供範例與工具，直接 DDS 使用者不必另外跑它作為橋接。MAVROS 或 MAVSDK 可經 MAVLink 控制飛機，座標與保活語意各有差異。請指定單一控制來源，避免兩套程式同時寫目標。</p>
+<h3>追蹤一筆位置目標與一筆位置回授</h3>
+<p>兩張圖都把 ROS 2 放在左側、PX4 放在右側。先從編號 1 沿箭頭追蹤到 6。圖 A 指定高於本地原點 2 m，圖 B 示意同一座標系下，飛控估計當下高度為 1.8 m，距離目標還差 0.2 m。這兩筆訊息各自發布，沒有一對一的請求與回覆關係。</p>
+<figure id="flow-a"><a href="outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png" target="_blank" rel="noopener"><img src="outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png" alt="ROS 2 → PX4，從 TrajectorySetpoint 到飛控位置控制器" width="3200" height="1800"></a>
+<figcaption>通訊圖 A　ROS 2 → PX4，從 TrajectorySetpoint 到飛控位置控制器　<a href="outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png" download>下載 PNG</a></figcaption></figure>
+<figure id="flow-b"><a href="outputs/px4-offboard/03b-px4-to-ros2.zh-TW.png" target="_blank" rel="noopener"><img src="outputs/px4-offboard/03b-px4-to-ros2.zh-TW.png" alt="PX4 → ROS 2，從 EKF2 到 VehicleLocalPosition 訂閱節點" width="3200" height="1800"></a>
+<figcaption>通訊圖 B　PX4 → ROS 2，從 EKF2 到 VehicleLocalPosition 訂閱節點　<a href="outputs/px4-offboard/03b-px4-to-ros2.zh-TW.png" download>下載 PNG</a></figcaption></figure>
+<h3>先分方向，再看型別</h3>
+<p>以下名稱相對於 <code>/fmu/</code>。<code>in</code> 和 <code>out</code> 以飛控為主體。教學模擬加上 <code>/lab_x500</code> 前綴。對照實際韌體 <a href="https://github.com/PX4/PX4-Autopilot/blob/release/1.16/src/modules/uxrce_dds_client/dds_topics.yaml">dds_topics.yaml</a> 與 <a href="https://github.com/PX4/px4_msgs/tree/release/1.16/msg">px4_msgs 1.16</a>。</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>訊息</th>
+<th>要檢查的內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>in/offboard_control_mode</code></td>
+<td>OffboardControlMode</td>
+<td>保活與控制層級，沒有位置數字</td>
+</tr>
+<tr>
+<td><code>in/trajectory_setpoint</code></td>
+<td>TrajectorySetpoint</td>
+<td>本地位置、速度、加速度、yaw、yawspeed</td>
+</tr>
+<tr>
+<td><code>in/vehicle_command</code></td>
+<td>VehicleCommand</td>
+<td>模式、解鎖、降落等離散請求，留意 system / component ID 和 from_external</td>
+</tr>
+<tr>
+<td><code>out/vehicle_command_ack</code></td>
+<td>VehicleCommandAck</td>
+<td>比對 command、目標 ID、result 和送出時間，管理拒絕、逾時與進行中</td>
+</tr>
+<tr>
+<td><code>out/vehicle_status_v1</code></td>
+<td>VehicleStatus</td>
+<td>nav_state、arming_state、failsafe。此處對應已核對的 MESSAGE_VERSION=1</td>
+</tr>
+<tr>
+<td><code>out/vehicle_local_position</code></td>
+<td>VehicleLocalPosition</td>
+<td>x/y/z、vx/vy/vz、heading、各 valid 與 reset counter</td>
+</tr>
+<tr>
+<td><code>out/vehicle_land_detected</code></td>
+<td>VehicleLandDetected</td>
+<td>landed、ground_contact，搭配解鎖狀態核對降落</td>
+</tr>
+<tr>
+<td><code>in/vehicle_visual_odometry</code></td>
+<td>VehicleOdometry</td>
+<td>外部視覺量測，供估測器融合</td>
+</tr>
+<tr>
+<td><code>out/vehicle_odometry</code></td>
+<td>VehicleOdometry</td>
+<td>PX4 輸出的估計值，避免回灌為獨立觀測</td>
+</tr>
+<tr>
+<td><code>out/timesync_status</code></td>
+<td>TimesyncStatus</td>
+<td>時鐘偏差與往返延遲，核對資料來源</td>
+</tr>
+</tbody>
+</table>
+<p><strong>版本和 QoS</strong>　1.16 開始的版本化訊息會在非零版本加 <code>_vN</code>。YAML 的基名與線上主題可能不同。先用 <code>ros2 topic list -t</code> 確認，版本不同時先對齊定義，必要時才引入 <a href="https://docs.px4.io/v1.16/en/ros2/px4_ros2_msg_translation_node">翻譯節點</a>。PX4 發布通常是 best effort，ROS 2 的 reliable 訂閱可能完全收不到。狀態接收可用 <code>qos_profile_sensor_data</code>，發送目標採小佇列並檢查雙端 QoS。reliable 也不保證應用層命令已執行。詳見 <a href="https://docs.px4.io/v1.16/en/middleware/uxrce_dds">uXRCE-DDS 設定</a>。</p></section>
+<section id="s4"><h2><em>04</em>Offboard 如何取得與交還控制權</h2>
+<figure id="fig3"><a href="outputs/px4-offboard/03-handover.zh-TW.png" target="_blank" rel="noopener"><img src="outputs/px4-offboard/03-handover.zh-TW.png" alt="定點接手時的模式、心跳與位置目標" width="3200" height="1800"></a>
+<figcaption>圖 03　定點接手時的模式、心跳與位置目標　<a href="outputs/px4-offboard/03-handover.zh-TW.png" download>下載 PNG</a></figcaption></figure>
+<p>依 <a href="https://docs.px4.io/v1.16/en/flight_modes/offboard">PX4 1.16 Offboard 規範</a>，切入前或在該模式解鎖前，飛控須先連續收到超過 1 秒、頻率高於 2 Hz 的存活訊號。此處選擇 <strong>20 Hz、預送 2 秒</strong>，即每 50 ms 一次，留出排程餘裕。這是範例設定。觀察最大到達間隔比平均頻率更能找出偶發停頓。</p>
+<table>
+<thead>
+<tr>
+<th>來源</th>
+<th>存活訊號</th>
+<th>如何定點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>直接 ROS 2 / DDS</td>
+<td>持續送 OffboardControlMode</td>
+<td>靜態位置目標可只送一次，示範在取得控制權後持續重送同一座標</td>
+</tr>
+<tr>
+<td>MAVLink Offboard</td>
+<td>受支援的 setpoint 訊息本身</td>
+<td>持續送出定點所需 setpoint。一般 MAVLink HEARTBEAT 無法代替</td>
+</tr>
+</tbody>
+</table>
+<h3>哪一層由 ROS 2 負責？</h3>
+<p>OffboardControlMode 的布林欄位有優先順序。下表由上到下第一個 true 決定估測需求及注入控制的層級。簡單任務一次只設一個。較低層意味著伴機必須自行承擔更多閉迴路控制責任。</p>
+<table>
+<thead>
+<tr>
+<th>第一個 true</th>
+<th>所需估計（就該模式的條件）</th>
+<th>傳送內容與保留的控制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>position</td>
+<td>位置</td>
+<td>TrajectorySetpoint.position；PX4 保留位置與更內層的控制</td>
+</tr>
+<tr>
+<td>velocity</td>
+<td>速度</td>
+<td>TrajectorySetpoint.velocity；伴機負責位置修正，PX4 管速度與姿態</td>
+</tr>
+<tr>
+<td>acceleration</td>
+<td>速度</td>
+<td>TrajectorySetpoint.acceleration；PX4 轉為推力和姿態</td>
+</tr>
+<tr>
+<td>attitude</td>
+<td>沒有額外位置／速度門檻</td>
+<td>VehicleAttitudeSetpoint，含姿態和推力，保留姿態與角速度迴路</td>
+</tr>
+<tr>
+<td>body_rate</td>
+<td>同上</td>
+<td>VehicleRatesSetpoint，含角速度和推力，保留角速度迴路</td>
+</tr>
+<tr>
+<td>thrust_and_torque</td>
+<td>同上</td>
+<td>VehicleThrustSetpoint 和 VehicleTorqueSetpoint，交給控制分配</td>
+</tr>
+<tr>
+<td>direct_actuator</td>
+<td>同上</td>
+<td>ActuatorMotors / ActuatorServos，繞過高階控制及控制分配，需自行處理穩定性與輸出限制</td>
+</tr>
+</tbody>
+</table>
+<p>沒有額外位置或速度門檻仍須滿足一般飛行與解鎖條件。低階介面還須確認韌體是否匯出所需 DDS 主題。第一階段用位置控制就能測試定位、通訊和接管。</p>
+<h3>NaN、零和前饋</h3>
+<pre><code class="language-text">                       position      velocity       acceleration
+定點                    [8,3,-2]      NaN × 3        NaN × 3
+沿軌跡向北，帶速度前饋    [8,3,-2]      [0.3,0,0]      NaN × 3
+純北向速度               NaN × 3      [0.3,0,0]      NaN × 3
+純加速度                 NaN × 3      NaN × 3        [0.1,0,0]
+</code></pre>
+<p>有限數字表示有指定該值，<code>NaN</code> 表示不使用該欄位。純速度若漏填 position，初始化的 <code>[0,0,0]</code> 可能引入回原點的位置控制。反過來，<code>velocity=[0,0,0]</code> 要求速度歸零，遇風偏移後沒有固定空間錨點。要守住某點，進入時記一次位置，後續重送該點。yaw=0 是朝北，維持機頭方向可鎖定有效的當前 heading。不要依賴未設定欄位的語言預設值。<code>jerk</code> 在此訊息中供記錄使用。<a href="https://github.com/PX4/px4_msgs/blob/release/1.16/msg/TrajectorySetpoint.msg">TrajectorySetpoint 定義</a></p>
+<h3>自主程式的狀態機</h3>
+<ol>
+<li><strong>等待回授</strong>　確認正確的飛機、時間同步、感測器健康、定位和接管途徑。啟動程式不能直接解鎖。</li>
+<li><strong>準備</strong>　更新安全接手目標，持續發心跳。飛行中避免在其他模式寫入與 PX4 共用的控制主題。本例在 Hold 等待，再由操作者切換。官方地面起飛範例則預送配對目標。</li>
+<li><strong>請求與確認</strong>　自動化版本可用 <code>VEHICLE_CMD_DO_SET_MODE</code>，PX4 1.16 Offboard 範例採 <code>param1=1, param2=6</code>。監看 ACK 和 <code>nav_state==NAVIGATION_STATE_OFFBOARD</code>。若需另行解鎖，使用獨立授權、命令及 <code>arming_state</code> 確認。拒絕時查原因，限制重試次數。</li>
+<li><strong>飛行</strong>　每週期取有有效期限的軌跡樣本，檢查感測、估計、輸出與實際模式。主動退出或人工接管時，停止外部輸出並鎖定退出狀態，避免程式奪回控制。</li>
+<li><strong>結束</strong>　請求經驗證的模式，例如 Land，等待實際模式切換後停止外部控制。以 <code>landed</code> 和 DISARMED 核對落地與上鎖。若命令被拒，依預先演練的接管程序處理。空中斷電或直接 disarm 可能導致墜落。</li>
+</ol>
+<blockquote>
+<p><strong>最危險的部分故障</strong>　規劃器最後給了 1 m/s 的北向速度，接著卡住，獨立心跳執行緒仍很健康。飛控可能繼續追蹤舊速度。需由監督節點檢查軌跡生成時間和有效期限。定位仍可靠時，交給已驗證的減速／定點或切換模式流程。定位也失效時，依剩餘可用感測和場地切換備援。單純停止送 setpoint 不保證煞停。</p>
+</blockquote></section>
+<section id="s5"><h2><em>05</em>座標、時間與外部定位</h2>
+<figure id="fig4"><a href="outputs/px4-offboard/04-frames.zh-TW.png" target="_blank" rel="noopener"><img src="outputs/px4-offboard/04-frames.zh-TW.png" alt="機頭朝東時的 ENU、NED 與機體座標" width="3200" height="1800"></a>
+<figcaption>圖 04　機頭朝東時的 ENU、NED 與機體座標　<a href="outputs/px4-offboard/04-frames.zh-TW.png" download>下載 PNG</a></figcaption></figure>
+<h3>互動換算　世界座標 ENU → NED</h3>
+<p>假設兩邊原點相同且已對準地理東北。ROS 慣用 ENU（東、北、上），yaw 從東逆時針為正；PX4 NED（北、東、下），yaw 從北順時針為正。修改任一數值查看 PX4 應收到的命令。此工具只在瀏覽器計算。</p>
+<div class="calc">
+<div class="inputs"><label>東 E · m<input type="number" id="e" value="3" step="0.5"></label><label>北 N · m<input type="number" id="n" value="8" step="0.5"></label><label>上 U · m<input type="number" id="u" value="2" step="0.5"></label><label>ENU yaw · °<input type="number" id="y" value="0" step="15"></label></div>
+<output id="answer" aria-live="polite"></output>
+<button id="restore" type="button">還原範例</button></div>
+
+<pre><code class="language-text">p_NED = [y_ENU, x_ENU, −z_ENU]        v、a 也做同一旋轉
+yaw_NED = wrapToPi(π/2 − yaw_ENU)      yaw_rate_NED = −yaw_rate_ENU
+v_FRD = [x_FLU, −y_FLU, −z_FLU]       機體前左上 → 前右下
+z_target = z_start − 上升量            僅在本地座標未重設時成立
+</code></pre>
+<ul>
+<li>本地 z 是相對 EKF 原點的座標。例：起飛時 z=0.4 m，上升 2 m 的目標為 −1.6 m。地面起伏時，對地高度還要看向下測距和地形。</li>
+<li>機頭向東時，向前 1 m/s 在 NED 為 <code>[0,1,0]</code>。一般機體速度要先轉 FRD，再用當下姿態轉到世界系。只有平飛且忽略俯仰、滾轉時可簡化為 yaw 旋轉。</li>
+<li>ROS geometry_msgs 四元數欄位順序 x,y,z,w；PX4 VehicleOdometry.q 為 w,x,y,z。要同時轉換世界基底與機體基底。若 R 表示 FLU 到 ENU，則 <code>R_NED←FRD = R_NED←ENU · R · R_FLU←FRD</code>。協方差用 <code>R Σ Rᵀ</code> 轉換。</li>
+<li>VIO 的起始朝向未必對北。任意朝向世界可依定義用 <code>POSE_FRAME_FRD</code>，與 <code>VELOCITY_FRAME_BODY_FRD</code> 的機體速度分清楚。將 map 目標轉入 PX4 local 還需估出旋轉與平移。EKF 的 xy、z、heading reset 或 SLAM 回環發生時，更新轉換與目標，或暫停並重新確認。</li>
+</ul>
+<h3>時間戳與定位融合</h3>
+<p><a href="https://docs.px4.io/v1.16/en/ros2/user_guide#ros-gazebo-and-px4-time-synchronization">PX4 時間同步</a> 預設由 uXRCE-DDS 橋接兩邊時基。ROS 節點通常用 <code>now().nanoseconds // 1000</code> 填微秒。<code>timestamp_sample</code> 應對應感測器真正取樣時刻，不能用推論完成時間覆蓋。用 monotonic clock 看本機收件間隔，再檢查同步後的樣本年齡，可分辨「沒收到」與「持續收到舊資料」。</p>
+<table>
+<thead>
+<tr>
+<th>時基</th>
+<th>設定方式</th>
+<th>適用情況</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OS 時鐘</td>
+<td>ROS 預設時鐘，XRCE 同步開啟</td>
+<td>實機、倍率約 1 的 SITL，本頁 Python 範例採用</td>
+</tr>
+<tr>
+<td>Gazebo 時鐘</td>
+<td>以 ros_gz_bridge 導入 /clock，相關 ROS 節點 use_sim_time=true，PX4 依官方流程設 UXRCE_DDS_SYNCT=false</td>
+<td>加速、慢速、暫停模擬。須另處理暫停期間的看門狗與重新啟動，不可直接沿用本頁門檻</td>
+</tr>
+</tbody>
+</table>
+<h3>室內無 GPS 的做法</h3>
+<p>相機與同步 IMU 餵給 VIO（例如 OpenVINS），把結果轉成 <code>VehicleOdometry</code> 送入 <code>vehicle_visual_odometry</code>。PX4 再用自身 IMU 與有效觀測融合。下視測距可補相對高度，AprilTag 可做已知地標修正或相對降落導引。<strong>單一測距感測器無法獨立提供水平位置與航向。</strong></p>
+<ol>
+<li>校正相機內參、相機對 IMU／機體外參和時間偏移。確認 VIO 輸出代表相機、IMU 還是機體，避免重複補償桿臂。</li>
+<li>正確填 pose_frame、velocity_frame、q、時間、方差與 reset_counter。依 <a href="https://docs.px4.io/v1.16/en/ros/external_position_estimation">外部定位整合說明</a> 可先以 30–50 Hz 作檢驗起點，仍須量測實際融合率、延遲和抖動。</li>
+<li>在拆槳、固定可控條件下依序向前、向右、向上移動及轉向。同步比較原始 VIO、PX4 本地估計與獨立參考。查看 ULog 融合旗標、創新量和拒絕狀態。不能只靠 ROS 主題有資料就判定 EKF 採用。</li>
+<li>模擬低紋理、強光、暗處、遮擋、測距超界和 VIO 重置。追蹤品質下降時，先禁止新任務並觸發對應備援。全域地圖回環修正宜經 map → odom 轉換隔離，避免直接跳動控制目標。</li>
+</ol></section>
+<section id="s6"><h2><em>06</em>實作 A　Gazebo SITL 定點接手</h2>
+<p><strong>本實驗只用模擬器。</strong> 先拔除所有實體飛控與遙測連線，隔離其他飛機及 DDS 網路。Domain 和 namespace 可減少誤連，無法認證設備。使用 <a href="https://docs.px4.io/v1.16/en/sim_gazebo_gz/">Gazebo X500</a> 與 QGC，先由 PX4 自動起飛到 Hold，再把當下懸停點交給 Python 節點，最後由操作者交回 PX4 降落。這樣能把起飛、接手、交還分開驗證。</p>
+<h3>1　準備版本</h3>
+<p>以下為 bash 範例。假設已有 Git、CMake、colcon、ROS 2 Jazzy、Gazebo Harmonic、<a href="https://docs.px4.io/v1.16/en/dev_setup/dev_env_linux_ubuntu">PX4 開發相依套件</a> 和 QGC，並在家目錄建立全新的實驗環境。分支會更新，成功後以 git rev-parse HEAD 留存實際版本。若已有對版的 Agent 可跳過它的建置。</p>
+<pre><code class="language-bash">cd ~
+git clone --recursive --branch release/1.16 https://github.com/PX4/PX4-Autopilot.git
+git clone --branch v2.4.3 https://github.com/eProsima/Micro-XRCE-DDS-Agent.git
+cmake -S Micro-XRCE-DDS-Agent -B agent-build -DCMAKE_INSTALL_PREFIX=&quot;$HOME/xrce&quot;
+cmake --build agent-build -j4
+cmake --install agent-build
+
+source /opt/ros/jazzy/setup.bash
+mkdir -p ~/px4_ws/src
+cd ~/px4_ws
+git clone --branch release/1.16 https://github.com/PX4/px4_msgs.git src/px4_msgs
+colcon build --packages-select px4_msgs
+source install/setup.bash
+ros2 interface show px4_msgs/msg/VehicleStatus
+</code></pre>
+<h3>2　分三個終端機啟動</h3>
+<p>A　<a href="https://docs.px4.io/v1.16/en/middleware/uxrce_dds">Micro XRCE-DDS Agent</a> 處理 UDP。若系統已安裝 Agent，直接用 PATH 中的 MicroXRCEAgent。不要啟動兩份監聽同一埠。</p>
+<pre><code class="language-bash">export LD_LIBRARY_PATH=&quot;$HOME/xrce/lib:$LD_LIBRARY_PATH&quot;
+~/xrce/bin/MicroXRCEAgent udp4 -p 8888
+</code></pre>
+<p>B　啟動單機 SITL。SITL 通常自動啟動 client。開 QGC 確認只連到模擬機，等待定位及預飛檢查通過。</p>
+<pre><code class="language-bash">cd ~/PX4-Autopilot
+ROS_DOMAIN_ID=42 PX4_UXRCE_DDS_NS=lab_x500 make px4_sitl gz_x500
+</code></pre>
+<p>C　在本頁所附 <a href="sitl_hold.py">sitl_hold.py</a> 所在目錄執行。先只觀察，地面未解鎖時 valid=False 符合這個範例的條件。</p>
+<pre><code class="language-bash">source /opt/ros/jazzy/setup.bash
+source ~/px4_ws/install/setup.bash
+export ROS_DOMAIN_ID=42
+ros2 topic list -t | grep lab_x500
+ros2 topic info -v /lab_x500/fmu/out/vehicle_status_v1
+ros2 topic echo /lab_x500/fmu/out/vehicle_local_position --qos-reliability best_effort --once
+python3 sitl_hold.py
+</code></pre>
+<h3>3　先穩定，再交接</h3>
+<ol>
+<li>在模擬 QGC 執行 Takeoff，等到空中穩定 Hold，核對程式 <code>nav=4</code>、<code>valid=True</code>，位置符號合理。若定位或檢查不通過，先查 QGC 訊息。</li>
+<li>結束唯讀程序，在 C 執行 <code>python3 sitl_hold.py --publish-sitl</code>。穩定後進入 PRIME。此時只發位置層心跳，尚未發位置。</li>
+<li>看到 READY 後，在 B 的 <strong>PX4 模擬主控台</strong> 輸入 <code>commander mode offboard</code>。預期 <code>nav=14</code>、ACTIVE，開始發送固定的 NED 和 yaw。若切換延遲異常、失高或模式不符，立即用模擬主控台交回 <code>commander mode auto:loiter</code> 並檢查日誌。</li>
+<li>正常結束時先用 <code>commander mode auto:loiter</code>，確認 Hold、程式退出，最後由 QGC Land 並核對落地與上鎖。不要把 Ctrl+C 當成正常降落。若要測斷線，另開一次 SITL 試驗並先記錄預期保護動作。<a href="https://docs.px4.io/v1.16/en/modules/modules_system#commander">Commander 指令</a></li>
+</ol>
+<p><strong>程式邊界</strong>　模式回報經過傳輸才到達，切入至第一筆目標之間有空窗，需在 SITL 量測。範例假設同步已收斂、倍率約 1，並以本機回授年齡 0.30 s（位置）和 1.5 s（狀態）為教學門檻。重設、資料失效或排程停頓時停止發布，若仍在 Offboard 將依賴 PX4 失聯保護。程式不發 VehicleCommand，沒有實機所需的主動降級或獨立接管機制。</p>
+<details><summary>展開完整 Python 程式與註解</summary><pre><code>&quot;&quot;&quot;PX4 1.16 / ROS 2 Jazzy 教學。僅供隔離的 Gazebo X500 SITL 使用。
+預設只讀。--publish-sitl 只發心跳及定點目標，切換模式和起降由操作者負責。
+&quot;&quot;&quot;
+import argparse
+import math
+import os
+import time
+
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from px4_msgs.msg import (OffboardControlMode, TrajectorySetpoint,
+                         VehicleLocalPosition, VehicleStatus)
+
+ROOT = &#x27;/lab_x500/fmu/&#x27;
+HOLD = VehicleStatus.NAVIGATION_STATE_AUTO_LOITER
+OFFBOARD = VehicleStatus.NAVIGATION_STATE_OFFBOARD
+
+
+def output_topic(name, msg):
+    version = getattr(msg, &#x27;MESSAGE_VERSION&#x27;, 0)
+    return ROOT + &#x27;out/&#x27; + name + (f&#x27;_v{version}&#x27; if version else &#x27;&#x27;)
+
+
+def hold_target(p, stamp):
+    goal = TrajectorySetpoint(timestamp=stamp)
+    goal.position = [p.x, p.y, p.z]
+    goal.yaw = p.heading
+    goal.velocity = [math.nan] * 3
+    goal.acceleration = [math.nan] * 3
+    goal.jerk = [math.nan] * 3
+    goal.yawspeed = math.nan
+    return goal
+
+
+class Hover(Node):
+    def __init__(self, publish=False):
+        super().__init__(&#x27;sitl_hold&#x27;)
+        self.publish = publish
+        self.latest = {}
+        self.phase = &#x27;WAIT&#x27;
+        self.last_info = -math.inf
+        self.last_tick = None
+        for name, msg in [(&#x27;vehicle_status&#x27;, VehicleStatus),
+                          (&#x27;vehicle_local_position&#x27;, VehicleLocalPosition)]:
+            self.create_subscription(msg, output_topic(name, msg),
+                                     lambda m, n=name: self.receive(n, m),
+                                     qos_profile_sensor_data)
+        if publish:
+            self.heartbeat = self.create_publisher(
+                OffboardControlMode, ROOT + &#x27;in/offboard_control_mode&#x27;, 1)
+            self.target = self.create_publisher(
+                TrajectorySetpoint, ROOT + &#x27;in/trajectory_setpoint&#x27;, 1)
+        self.create_timer(0.05, self.step)
+
+    def receive(self, name, msg):
+        old = self.latest.get(name)
+        if old and msg.timestamp &lt;= old[0].timestamp:
+            if msg.timestamp &lt; old[0].timestamp and self.phase != &#x27;WAIT&#x27;:
+                self.stop(&#x27;時間倒退&#x27;)
+            return
+        self.latest[name] = (msg, time.monotonic())
+
+    def stop(self, reason):
+        if self.phase != &#x27;STOP&#x27;:
+            self.phase = &#x27;STOP&#x27;
+            self.get_logger().warning(f&#x27;{reason}。停止發送，請查看 SITL 模式與失聯保護。&#x27;)
+
+    def step(self):
+        if self.phase == &#x27;STOP&#x27;:
+            return
+        now = time.monotonic()
+        stamp = self.get_clock().now().nanoseconds // 1000
+        if self.phase != &#x27;WAIT&#x27; and now - self.last_tick &gt; 0.25:
+            return self.stop(&#x27;控制迴圈延遲&#x27;)
+        self.last_tick = now
+        s, ts = self.latest.get(&#x27;vehicle_status&#x27;, (None, 0))
+        p, tp = self.latest.get(&#x27;vehicle_local_position&#x27;, (None, 0))
+        # 僅適用於實時倍率約 1、XRCE 時間同步已收斂的教學環境。
+        valid = (s and p and now - ts &lt; 1.5 and now - tp &lt; 0.30
+                 and -50000 &lt;= stamp - s.timestamp &lt; 1500000
+                 and -50000 &lt;= stamp - p.timestamp_sample &lt; 300000
+                 and not s.failsafe and s.arming_state == VehicleStatus.ARMING_STATE_ARMED
+                 and p.xy_valid and p.z_valid and p.v_xy_valid and p.v_z_valid
+                 and p.heading_good_for_control
+                 and all(map(math.isfinite, (p.x, p.y, p.z, p.heading, p.vx, p.vy, p.vz))))
+        if now - self.last_info &gt;= 1:
+            self.last_info = now
+            self.get_logger().info(
+                f&#x27;{self.phase} publish={self.publish} nav={getattr(s, &quot;nav_state&quot;, None)} &#x27;
+                f&#x27;valid={bool(valid)} z={getattr(p, &quot;z&quot;, None)}&#x27;)
+        if not self.publish:
+            return
+        if not valid:
+            if self.phase != &#x27;WAIT&#x27;:
+                self.stop(&#x27;估計、解鎖狀態、時間或回授異常&#x27;)
+            return
+        reset = (p.xy_reset_counter, p.z_reset_counter, p.heading_reset_counter)
+        if self.phase == &#x27;WAIT&#x27;:
+            if s.nav_state != HOLD or math.hypot(p.vx, p.vy, p.vz) &gt; 0.2:
+                return
+            self.start = now
+            self.reset = reset
+            self.phase = &#x27;PRIME&#x27;
+        if self.reset != reset:
+            return self.stop(&#x27;EKF 座標重設&#x27;)
+        if self.phase in (&#x27;PRIME&#x27;, &#x27;READY&#x27;):
+            if s.nav_state == HOLD:
+                if now - self.start &gt; 60:
+                    return self.stop(&#x27;等待切換逾時&#x27;)
+                if math.hypot(p.vx, p.vy, p.vz) &gt; 0.3:
+                    return self.stop(&#x27;尚未穩定懸停&#x27;)
+                if self.phase == &#x27;PRIME&#x27; and now - self.start &gt;= 2:
+                    self.phase = &#x27;READY&#x27;
+                    self.get_logger().info(&#x27;READY，僅在 SITL 主控台執行 commander mode offboard&#x27;)
+            elif s.nav_state == OFFBOARD and self.phase == &#x27;READY&#x27;:
+                self.goal = hold_target(p, stamp)
+                self.phase = &#x27;ACTIVE&#x27;
+            else:
+                return self.stop(&#x27;非預期模式或過早切換&#x27;)
+        if self.phase == &#x27;ACTIVE&#x27;:
+            if s.nav_state != OFFBOARD:
+                return self.stop(&#x27;已離開 Offboard&#x27;)
+            self.goal.timestamp = stamp
+            self.target.publish(self.goal)
+        self.heartbeat.publish(OffboardControlMode(timestamp=stamp, position=True))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(&#x27;--publish-sitl&#x27;, action=&#x27;store_true&#x27;)
+    args = parser.parse_args()
+    if args.publish_sitl and os.environ.get(&#x27;ROS_DOMAIN_ID&#x27;) != &#x27;42&#x27;:
+        parser.error(&#x27;本教學限定隔離的 ROS_DOMAIN_ID=42&#x27;)
+    rclpy.init(args=[])
+    node = Hover(args.publish_sitl)
+    try:
+        while rclpy.ok() and node.phase != &#x27;STOP&#x27;:
+            rclpy.spin_once(node, timeout_sec=0.2)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+
+<h3>4　從定點延伸到軌跡</h3>
+<p>規劃器先解幾何路徑，再決定沿路徑前進的時間。以直線位移 Δp、移動時間 T 示範，令 s = clamp(t/T, 0, 1)，使用兩端速度與加速度皆為零的五次曲線。</p>
+<pre><code class="language-text">p(t) = p₀ + Δp · (10s³ − 15s⁴ + 6s⁵)
+v(t) = Δp/T · (30s² − 60s³ + 30s⁴)
+a(t) = Δp/T² · (60s − 180s² + 120s³)
+</code></pre>
+<p>若走 2 m、用 5 s，中點速度為 0.75 m/s。將同一時間的 p、v、a 送進 TrajectorySetpoint，以 position 為主，後兩項作前饋。先驗算每段速度、加速度、jerk 和剩餘煞停距離。每個週期取當下時刻的點，排程遲到時不要把過期樣本一口氣補發。定點、單軸、方形、圓形依序測試，再接入避障。</p></section>
+<section id="s7"><h2><em>07</em>實作 B　轉到實機</h2>
+<figure id="fig5"><a href="outputs/px4-offboard/05-sitl-hardware.zh-TW.png" target="_blank" rel="noopener"><img src="outputs/px4-offboard/05-sitl-hardware.zh-TW.png" alt="Gazebo 模擬與實機 UART 接線對照" width="3200" height="1800"></a>
+<figcaption>圖 05　Gazebo 模擬與實機 UART 接線對照　<a href="outputs/px4-offboard/05-sitl-hardware.zh-TW.png" download>下載 PNG</a></figcaption></figure>
+<h3>拆開驗證的三個層次</h3>
+<table>
+<thead>
+<tr>
+<th>階段</th>
+<th>能回答的問題</th>
+<th>仍不能證明的部分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SITL，軟體在迴路</td>
+<td>座標、狀態機、模式交接、斷線與重置是否合理</td>
+<td>板端排程、真實供電、振動與抗風</td>
+</tr>
+<tr>
+<td>HITL 或 SIH</td>
+<td>飛控板跑韌體時的通訊、負載和時序；HITL 由外部模擬，SIH 在板上模擬動力學</td>
+<td>實際槳效、震動、電磁干擾及相機曝光</td>
+</tr>
+<tr>
+<td>拆槳台架與受控試飛</td>
+<td>實際接線、訊號品質、供電、接管，最後才是帶載飛行</td>
+<td>單一次成功不能涵蓋所有故障和環境</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://docs.px4.io/v1.16/en/simulation/hitl">1.16 HITL</a> 屬社群維護，頁面列出 jMAVSim／Gazebo Classic 等組合。需確認目標板與模擬器支援。無法把 Gazebo Harmonic 的 SITL 指令直接當 HITL 使用。也可先把伴機獨立搬到真板，透過受控網路連桌機 SITL，提前測 CPU、記憶體和熱降頻。</p>
+<h3>UART 接法與頻寬</h3>
+<ol>
+<li><strong>斷電並拆槳。</strong> 查飛控和伴機的接頭方向與腳位。TX 接對方 RX、RX 接對方 TX、共地。確認 3.3 V／1.8 V 邏輯相容，必要時用電平轉換。伴機由符合峰值電流的穩壓電源供應，避免從未核算的 TELEM 電源腳取電或回灌。<a href="https://docs.px4.io/v1.16/en/companion_computer/pixhawk_companion">Pixhawk 伴機接線</a></li>
+<li>備份參數。確認板上有 uxrce_dds_client。若 TELEM2 正被 MAVLink 使用，先確認 QGC 另有可用通道，再釋放實際占用的 instance，常見為 <code>MAV_1_CONFIG=0</code>。配置 <code>UXRCE_DDS_CFG=TELEM 2</code>、<code>SER_TEL2_BAUD</code>、DDS domain，按韌體要求重啟。</li>
+<li>Linux 查 <code>/dev/serial/by-id/</code>、權限、是否被 console 或其他程序占用。若兩端實測支援 921600 baud，例 <code>MicroXRCEAgent serial --dev /dev/ttyUSB0 -b 921600</code>。設備路徑按實際修改。Ethernet 則核對 Agent IP、port、路由與網路隔離。</li>
+<li>8N1 下 921600 baud 理論每方向約 92,160 bytes/s，還要扣框架、協定及重送成本。以實測最差間隔、雙向流量、CPU 負載決定是否減少橋接主題或改用乙太網路。飛控 shell 查 <code>uxrce_dds_client status</code>，再看 <code>uorb top</code>。</li>
+</ol>
+<h3>實機放行順序</h3>
+<ul>
+<li><strong>機電</strong>　核對重心、最大起飛重量、馬達與槳的推力表、電池壓降、ESC 電流、散熱與伴機滿載耗電。飛控方向、減振、感測器校正、機型配置和馬達順序逐一驗證。<a href="https://docs.px4.io/v1.16/en/config/actuators">輸出測試務必拆槳</a>。</li>
+<li><strong>獨立接管</strong>　確認 RC 直接進飛控，切換模式與保護條件已實測。伴機掛掉仍須能接管。確認低電壓、遙控失聯、地面站失聯、定位失效各自的對策及組合。室內有天花板或缺乏可靠 Home 時不能假設 RTL 適合。</li>
+<li><strong>先讓 PX4 單獨飛穩</strong>　在符合法規、隔離且有合格操作者和觀察員的場地，確認原生模式起降與定位保持可重複。伴機先只記錄預計目標，對照飛控狀態，不取得控制權。</li>
+<li><strong>實機接手前</strong>　另行完成可驗證的飛行狀態機、權限檢查、接手空窗處理、主動降級與故障測試。先測原地短時接手與交還，再做小位移、軌跡和避障。若模式不符、重置、失高或非預期位移，按演練程序接管，中止該次測試。</li>
+</ul></section>
+<section id="s8"><h2><em>08</em>關鍵參數與安全設計</h2>
+<figure id="fig6"><a href="outputs/px4-offboard/06-failsafe.zh-TW.png" target="_blank" rel="noopener"><img src="outputs/px4-offboard/06-failsafe.zh-TW.png" alt="規劃器停更、控制鏈失聯與煞停距離" width="3200" height="1800"></a>
+<figcaption>圖 06　規劃器停更、控制鏈失聯與煞停距離　<a href="outputs/px4-offboard/06-failsafe.zh-TW.png" download>下載 PNG</a></figcaption></figure>
+<p>以下對照 <a href="https://docs.px4.io/v1.16/en/advanced_config/parameter_reference">PX4 1.16 參數表</a> 和 <a href="https://docs.px4.io/v1.16/en/config/safety">Safety 設定</a>。列出的預設值是文件基準，實際機型、板卡或先前設定可能改寫。先匯出 QGC 參數，一次只改一組並保留回復版本。</p>
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>要決定的事</th>
+<th>驗證重點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UXRCE_DDS_CFG、SER_TEL2_BAUD</td>
+<td>傳輸介面及串口速率</td>
+<td>兩端一致、無占用、重啟後連線</td>
+</tr>
+<tr>
+<td>UXRCE_DDS_DOM_ID、UXRCE_DDS_KEY</td>
+<td>DDS domain 與 XRCE client 識別</td>
+<td>核對 ROS_DOMAIN_ID。多機各自使用唯一 key、namespace 和系統 ID</td>
+</tr>
+<tr>
+<td>UXRCE_DDS_AG_IP、UXRCE_DDS_PRT、UXRCE_DDS_SYNCT</td>
+<td>UDP 目的地與時間同步</td>
+<td>實機核對時差、對端和網路，SITL 預設常用 UDP 8888</td>
+</tr>
+<tr>
+<td>COM_OF_LOSS_T</td>
+<td>Offboard 失聯逾時，文件預設 1.0 s</td>
+<td>用 ULog 量測最後有效心跳、模式切換、實際開始減速的時間</td>
+</tr>
+<tr>
+<td>COM_OBL_RC_ACT</td>
+<td>失聯動作。1.16 表列 0 Position、1 Altitude、2 Stabilized、3 Return、4 Land、5 Hold，預設 0</td>
+<td>RC、位置、Home 和可降落區是否還可用？另有 6 Terminate、7 Disarm 等危險選項，空中會有墜落風險</td>
+</tr>
+<tr>
+<td>COM_RC_OVERRIDE、COM_RC_STICK_OV</td>
+<td>推桿接管與門檻</td>
+<td>前者是 bitmask。bit 1（數值 2）才包含 Offboard，預設 1 只含 bit 0。另設並實測獨立模式開關</td>
+</tr>
+<tr>
+<td>COM_RC_LOSS_T、NAV_RCL_ACT、COM_RCL_EXCEPT</td>
+<td>手動控制鏈失聯</td>
+<td>查 Offboard 是否被列為例外，以及 RC 與伴機同時失聯的結果</td>
+</tr>
+<tr>
+<td>COM_DL_LOSS_T、NAV_DLL_ACT、COM_FAIL_ACT_T</td>
+<td>地面站資料鏈失聯、部分保護動作前延遲</td>
+<td>QGC 斷線、Agent 斷線分開測。勿假定所有延遲直接相加</td>
+</tr>
+<tr>
+<td>BAT_LOW_THR、BAT_CRIT_THR、BAT_EMERGEN_THR、COM_LOW_BAT_ACT</td>
+<td>電量級別與保護</td>
+<td>先核對電壓電流校正、剩餘電量估算和帶載壓降</td>
+</tr>
+<tr>
+<td>GF_ACTION、GF_MAX_HOR_DIST、GF_MAX_VER_DIST</td>
+<td>地理圍籬</td>
+<td>檢查所需參考點及定位可靠度，另做任務空間邊界檢查</td>
+</tr>
+<tr>
+<td>MPC_XY_VEL_MAX、MPC_Z_VEL_MAX_UP／DN</td>
+<td>水平與升降速度上限</td>
+<td>先由規劃器限制，核對各層控制實際套用的上限</td>
+</tr>
+<tr>
+<td>MPC_ACC_HOR_MAX、MPC_JERK_AUTO、MPC_TILTMAX_AIR</td>
+<td>加速度、任務軌跡平滑與傾角</td>
+<td>不同模式套用路徑不同。外部提供的軌跡要自行限加速度及 jerk，不能假定 PX4 將任意跳點平滑化</td>
+</tr>
+<tr>
+<td>MPC_THR_HOVER、MPC_USE_HTE</td>
+<td>懸停推力及估計器</td>
+<td>確認載重、電池和穩態推力，觀察飽和與高度誤差</td>
+</tr>
+<tr>
+<td>EKF2_EV_CTRL、EKF2_HGT_REF</td>
+<td>融合哪些視覺資訊、選哪個高度參考</td>
+<td>EV_CTRL 的 bit 0–3 依序為水平位置、垂直位置、速度、yaw。只開已經校驗的觀測</td>
+</tr>
+<tr>
+<td>EKF2_EV_DELAY、EKF2_EV_POS_X／Y／Z</td>
+<td>取樣相對 IMU 的時間偏差與安裝偏移</td>
+<td>不要把已由硬體時間戳補償的延遲再扣一次。看轉向時的創新量</td>
+</tr>
+<tr>
+<td>EKF2_GPS_CTRL、EKF2_BARO_CTRL、EKF2_RNG_CTRL</td>
+<td>GNSS、氣壓與測距融合</td>
+<td>切換室內外前，確認高度參考及替代觀測，逐項測試失效</td>
+</tr>
+</tbody>
+</table>
+<h3>以煞停距離思考失聯風險</h3>
+<p>平飛一維簡化估計 <code>d ≈ v × τ + v²/(2a)</code>。τ 是從資料失效到機體真正開始減速的總時間，a 是實測可持續減速度的大小。若 v=2 m/s、τ=1.2 s、a=1 m/s²，延遲期間先移動 2.4 m，減速另需 2 m，合計 <strong>4.4 m</strong>。還要留出陣風、定位誤差、傾角建立、障礙物移動及機體尺寸的裕量。若失聯動作不會減速、估計跳變或舊心跳仍在，公式不能當安全界線。</p></section>
+<section id="s9"><h2><em>09</em>除錯、紀錄與驗收</h2>
+<h3>先找出資料斷在哪一層</h3>
+<table>
+<thead>
+<tr>
+<th>症狀</th>
+<th>第一個檢查</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>完全沒有 /fmu</td>
+<td>Agent 是否收到 client，飛控 shell 查 uxrce_dds_client status</td>
+<td>比對 UDP 埠、線路、domain、namespace、DDS 發現範圍</td>
+</tr>
+<tr>
+<td>有 topic 沒資料</td>
+<td>ros2 topic info -v 看 publisher、型別、QoS</td>
+<td>查 _vN、best effort、訊息分支及 dds_topics.yaml</td>
+</tr>
+<tr>
+<td>有心跳卻切不進去</td>
+<td>PX4 shell 用 listener offboard_control_mode，確認飛控端實收</td>
+<td>查 position / velocity 估計是否有效、預送時間、時間戳、QGC 拒絕原因</td>
+</tr>
+<tr>
+<td>有 ACK 但沒有動</td>
+<td>查 result、nav_state、arming_state、failsafe</td>
+<td>確認同一架機、有效 setpoint、控制旗標、NaN、速度限制與地面狀態</td>
+</tr>
+<tr>
+<td>往反方向、回原點、突然轉頭</td>
+<td>對照位置符號、初始 yaw、預設零值、單位</td>
+<td>查 map 到 local 的變換、機體／世界混用與 reset counter</td>
+</tr>
+<tr>
+<td>高負載時退出</td>
+<td>比較心跳最大間隔與回授年齡</td>
+<td>隔離影像推論、控制與記錄，檢查 UART 頻寬、熱降頻與同步</td>
+</tr>
+<tr>
+<td>VIO 有輸出仍漂移</td>
+<td>對比外部里程計、EKF 融合旗標與創新量</td>
+<td>查方差、光照、外參、時間、yaw 來源與重置</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash"># ROS 2，錄下本實驗的主要交接訊息
+ros2 bag record -o hold_trial_01 \
+  /lab_x500/fmu/in/offboard_control_mode \
+  /lab_x500/fmu/in/trajectory_setpoint \
+  /lab_x500/fmu/out/vehicle_status_v1 \
+  /lab_x500/fmu/out/vehicle_local_position \
+  /lab_x500/fmu/out/vehicle_land_detected \
+  /lab_x500/fmu/out/timesync_status
+</code></pre>
+<p>PX4 shell 可分次執行 <code>listener vehicle_status</code>、<code>listener vehicle_local_position</code>、<code>listener trajectory_setpoint</code>。ULog 用來確認飛控實收和狀態轉移；rosbag2 看伴機看到及發送的訊息。先確認所需主題真的有記錄，對齊時間後再比較。<strong>回放含 /fmu/in 的 bag 前先隔離飛控或重新映射控制主題</strong>，以免舊命令送到在線設備。</p>
+<h3>最小驗收矩陣</h3>
+<table>
+<thead>
+<tr>
+<th>測試</th>
+<th>刻意改變的條件</th>
+<th>應保留的證據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>正常接手與交還</td>
+<td>不同初始位置、朝向、風與電量</td>
+<td>首筆目標與實際值差、切換延遲、最大失高、穩態誤差、接管後不重入</td>
+</tr>
+<tr>
+<td>規劃器停更</td>
+<td>保持心跳，凍結軌跡</td>
+<td>軌跡年齡、監督器觸發時刻、殘餘速度和停下距離</td>
+</tr>
+<tr>
+<td>整條控制鏈失聯</td>
+<td>在 SITL 停節點，另一次停 Agent</td>
+<td>飛控最後收件、失聯旗標、實際模式及反應時間</td>
+</tr>
+<tr>
+<td>定位異常</td>
+<td>延遲、斷流、原點／航向重設</td>
+<td>EKF 有效旗標與重設計數、目標是否跳變、備援是否可用</td>
+</tr>
+<tr>
+<td>接管競爭</td>
+<td>操作者切回其他模式，模擬節點重啟</td>
+<td>程式停止輸出、無重複切回、未自行解鎖</td>
+</tr>
+<tr>
+<td>系統壓力</td>
+<td>同步開啟 VIO、避障與錄製</td>
+<td>間隔 P95/P99/最大值、掉幀、CPU、溫度、時差、序列埠負載</td>
+</tr>
+</tbody>
+</table>
+<p>先依場地淨空與機體能力訂出可接受誤差，再跑多次試驗。追蹤誤差 <code>‖p_sp − p_EKF‖</code> 只能反映控制器追蹤估計的程度。定位誤差須另比 <code>‖p_EKF − p_truth‖</code>，真值來自獨立量測或對齊後的 Gazebo 真值。</p>
+<blockquote>
+<p><strong>本次驗證範圍</strong>　已在本機 ROS 2 Jazzy 建置 px4_msgs release/1.16（392e831），以合成 ROS 訊息測試唯讀、心跳預送、切入後鎖定目標和退出、過期、重設、失效等停止條件。尚未連接 XRCE Agent、PX4 SITL、HITL 或實機。所有飛行試驗與延遲門檻仍須依實際環境驗證。</p>
+</blockquote>
+<h3>延伸閱讀</h3>
+<ul>
+<li><a href="https://docs.px4.io/v1.16/en/ros2/offboard_control">官方 ROS 2 Offboard C++ 起飛範例</a> 與 <a href="https://docs.px4.io/v1.16/en/flight_modes/offboard">Offboard 控制規範</a></li>
+<li><a href="https://docs.px4.io/v1.16/en/ros2/user_guide">PX4 ROS 2 指南</a>、<a href="https://docs.px4.io/v1.16/en/middleware/uxrce_dds">uXRCE-DDS</a> 與 <a href="https://docs.px4.io/v1.16/en/ros2/px4_ros2_msg_translation_node">訊息版本管理</a></li>
+<li><a href="https://docs.px4.io/v1.16/en/advanced_config/tuning_the_ecl_ekf">EKF2 整合與調校</a>、<a href="https://docs.px4.io/v1.16/en/config/safety">飛行安全保護</a> 和 <a href="https://docs.px4.io/v1.16/en/advanced_config/parameter_reference">完整參數表</a></li>
+</ul></section></main></div>
+<script>
+const el=id=>document.getElementById(id)
+function convert(){
+ const vals=['e','n','u','y'].map(k=>el(k).valueAsNumber)
+ if(!vals.every(Number.isFinite)){el('answer').textContent='請輸入四個有效數字';return}
+ const [e,n,u,y]=vals,deg=((90-y+180)%360+360)%360-180
+ el('answer').textContent='NED = ['+[n,e,-u].join(', ')+'] m　·　yaw = '+deg.toFixed(1)+'° / '+(deg*Math.PI/180).toFixed(3)+' rad'
+}
+document.querySelectorAll('input').forEach(i=>i.oninput=convert)
+el('restore').onclick=()=>{document.querySelectorAll('input').forEach(i=>i.value=i.defaultValue);convert()}
+convert()
+document.querySelectorAll('table').forEach(t=>{const h=[...t.querySelectorAll('th')].map(x=>x.textContent);t.querySelectorAll('tbody tr').forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.label=h[i]))})
+const sections=[...document.querySelectorAll('section')], links=[...document.querySelectorAll('nav a')]
+function track(){let current=sections.filter(s=>s.getBoundingClientRect().top<160).length-1;links.forEach((a,i)=>a.classList.toggle('active',i===Math.max(0,current)))}
+window.addEventListener('scroll',track,{passive:true});track()
+</script></html>
