@@ -49,6 +49,10 @@ output{display:block;margin:14px 0;font-weight:700}
 @media(max-width:710px){.layout,header div{padding:22px 3%}nav{display:block}section{border-radius:6px}body{font-size:15px}.flow{grid-template-columns:1fr}.flow span{justify-self:center;transform:rotate(90deg);line-height:1}.inputs{grid-template-columns:1fr 1fr}table,thead,tbody,tr,td{display:block}thead{display:none}td{border:0;padding:5px 9px}td:first-child{background:#deeeef}td[data-label]:not(:first-child):before{content:attr(data-label) "　";font-weight:650;color:var(--sea)}tr{margin-bottom:15px;border:1px solid var(--rule)}pre{font-size:13px}}
 @media print{nav,button{display:none}body,.layout,section,header div{display:block;padding:0;background:white;color:black;border:0}header h1,header p,th,pre{color:black;background:white}section{margin-top:24px}h2,h3{break-after:avoid}tr,.flow{break-inside:avoid}pre{white-space:pre-wrap}}
 figure{margin:20px 0 24px;break-inside:avoid}
+.motion{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center;margin:0 0 20px;padding:13px 16px;border-radius:9px;background:#e9f5f3;font-size:15px}
+.motion a:first-child{font-weight:700}
+#motion-video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:9px;background:#102d42}
+@media print{.motion,#motion-figure{display:none}}
 figure img{display:block;height:auto;width:100%;border:1px solid var(--rule);border-radius:6px;cursor:zoom-in}
 figcaption{font-size:14px;color:#45616c;margin-top:6px}
 figcaption a{white-space:nowrap}
@@ -66,6 +70,7 @@ figcaption a{white-space:nowrap}
 <a href="#s8"><em>08</em>關鍵參數與安全設計</a>
 <a href="#s9"><em>09</em>除錯、紀錄與驗收</a><a href="#top">↑ 回到開頭</a></nav>
 <main><section id="s1"><h2><em>01</em>從一個懸停指令看全系統</h2>
+<div class="motion"><a href="px4_ros2_offboard_motion.zh-TW.html">播放互動動畫　1 分 16 秒</a><a href="#motion-figure">在第 3 章觀看影片</a><a href="outputs/px4-offboard/px4-ros2-motion.zh-TW.mp4" download>下載 MP4</a></div>
 <figure id="fig1"><a href="outputs/px4-offboard/01-architecture.zh-TW.png" target="_blank" rel="noopener"><img src="outputs/px4-offboard/01-architecture.zh-TW.png" alt="伴飛電腦與飛控的分工及訊息流向" width="3200" height="1800"></a>
 <figcaption>圖 01　伴飛電腦與飛控的分工及訊息流向　<a href="outputs/px4-offboard/01-architecture.zh-TW.png" download>下載 PNG</a></figcaption></figure>
 <p>把一台四旋翼停在空中，先問三件事。<strong>誰決定要停在哪裡？誰知道它現在在哪裡？誰讓它在一陣風之後回到原位？</strong> 在這套架構裡，ROS 2 節點決定目標，PX4 的 EKF2 估測當下狀態，PX4 控制器持續消除兩者的差距。Offboard 是 PX4 允許外部程式提供目標的一種飛行模式。</p>
@@ -181,6 +186,11 @@ RC receiver ────────────→ PX4 manual control / Command
 </code></pre>
 <p><strong>Client</strong> 在飛控端，將選定的 uORB 主題映射到 DDS。<strong>Agent</strong> 在 Linux 端，代替資源有限的 client 參與 DDS。<strong>px4_msgs</strong> 提供 ROS 2 訊息型別。<strong>px4_ros_com</strong> 提供範例與工具，直接 DDS 使用者不必另外跑它作為橋接。MAVROS 或 MAVSDK 可經 MAVLink 控制飛機，座標與保活語意各有差異。請指定單一控制來源，避免兩套程式同時寫目標。</p>
 <h3>追蹤一筆位置目標與一筆位置回授</h3>
+<figure id="motion-figure">
+<video id="motion-video" controls playsinline preload="metadata" width="1920" height="1080" aria-label="PX4 與 ROS 2 雙向通訊示意動畫，內含繁中字幕" ><source src="outputs/px4-offboard/px4-ros2-motion.zh-TW.mp4" type='video/mp4; codecs="avc1.640028"'><source src="outputs/px4-offboard/px4-ros2-motion.zh-TW.webm" type='video/webm; codecs="vp9"'>請開啟下方的互動動畫。</video>
+<figcaption><a href="px4_ros2_offboard_motion.zh-TW.html">逐步觀看互動動畫</a>　00:12 位置目標　00:30 飛控回路　00:42 位置回授　01:00 失聯保護</figcaption>
+</figure>
+<p>影片以模擬情境說明傳輸方向，時間與高度曲線均為示意。範例程式 <code>sitl_hold.py</code> 在接手時鎖定位置。動畫另外示範上升到 2 m 與通訊中斷，這些動作並未加入程式。</p>
 <p>兩張圖都把 ROS 2 放在左側、PX4 放在右側。先從編號 1 沿箭頭追蹤到 6。圖 A 指定高於本地原點 2 m，圖 B 示意同一座標系下，飛控估計當下高度為 1.8 m，距離目標還差 0.2 m。這兩筆訊息各自發布，沒有一對一的請求與回覆關係。</p>
 <figure id="flow-a"><a href="outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png" target="_blank" rel="noopener"><img src="outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png" alt="ROS 2 → PX4，從 TrajectorySetpoint 到飛控位置控制器" width="3200" height="1800"></a>
 <figcaption>通訊圖 A　ROS 2 → PX4，從 TrajectorySetpoint 到飛控位置控制器　<a href="outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png" download>下載 PNG</a></figcaption></figure>
