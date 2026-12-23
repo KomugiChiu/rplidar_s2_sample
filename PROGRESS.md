@@ -1,6 +1,6 @@
 # Project Progress
 
-- **Last updated**: 2026-12-21 10:01
+- **Last updated**: 2026-12-23 17:28
 - **Current phase**: NT98635 stability patch deployed. Stationary start/stop passed, intermittent gyro gaps remain.
 - **Overall status**: In progress
 
@@ -9,6 +9,7 @@
 - [ ] **Secondary task**: Verify WebUI keepout reload separately when authorized. Monitor map_server lifecycle timeouts.
 
 ## 2. Done and Verified
+- [x] Reviewed 3 Traditional Chinese turn diagrams in slam_toolbox_rf2o/scan_deskew/figures (PNG 2880 × 2960 and 3-page PDF). Geometry simulation and existing 103938 EKF CSV peaks verified separately. No new vehicle test.
 - [x] Deployed 202d8e8 + 9cd6a88 + 9b5c6df. Verified 36 files under manifest /root/lidar-releases/20261221-9b5c6df/deployed.sha256. Original backup /root/lidar-releases/20261221-202d8e8/backup. Offline tests, 7 plans and final B start/stop passed. READY 35 s, three shutdown=True, clean exits.
 - [x] 2026-12-21 final vehicle C3/C4, driver off, domain 167. Both READY, 601/601 steady scans corrected, CPU 33.25% and 36.67%. Managed stop and separate keepout nodes exited cleanly. See work_log/2026-12-21_static_stability.json. Offline, warmup, rotation, gating, console Go tests and ARM64 build passed.
 - [x] 2026-12-21 NT98635 static test, local domain 167, START_DRIVER=false, temporary ARM64 package only. 30 s CPU idle 0.73%, Deskew + AI 29.26%, fusion + mask 29.61%. Both READY. No remaining test nodes. See work_log/2026-12-21_static_cpu.csv and 2026-12-21_static_amcl.json.
