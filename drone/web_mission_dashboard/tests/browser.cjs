@@ -1,0 +1,33 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox']})
+ try{
+ const context=await browser.newContext({viewport:{width:1440,height:940},deviceScaleFactor:2})
+ const page=await context.newPage()
+ const url='http://127.0.0.1:18080'
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.goto(url)
+ const click=op=>page.click('[data-op='+op+']',{timeout:4000})
+ await click('start')
+ await page.waitForTimeout(500)
+ await click('pause')
+ const mobile=await context.newPage()
+ await mobile.setViewportSize({width:390,height:844})
+ await mobile.goto(url)
+ await mobile.waitForSelector('[data-op=resume]',{timeout:4000})
+ assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=390))
+ await mobile.click('[data-op=resume]')
+ await click('land')
+ await click('reset')
+ await click('start')
+ await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('00:28'),null,{timeout:33000})
+ await page.screenshot({path:'dashboard.zh-TW.png',fullPage:true})
+ await page.waitForSelector('[data-op=reset]',{timeout:36000})
+ assert((await page.innerText('#metrics')).includes('已完成'))
+ await click('reset')
+ assert.deepEqual(errors,[])
+ console.log('browser OK')
+ }finally{await browser.close()}
+})()

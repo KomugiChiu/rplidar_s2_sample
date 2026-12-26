@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-Hant"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Flightdeck · Web Mission Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<header><div class="line"><svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 9L31 31M9 31L31 9"/><circle cx="9" cy="9" r="6"/><circle cx="31" cy="9" r="6"/><circle cx="9" cy="31" r="6"/><circle cx="31" cy="31" r="6"/></svg><b>FLIGHTDECK</b><span>Web Mission Dashboard</span></div><div class="line"><strong id="source">等待資料</strong><span id="connection" role="status">連線中</span></div></header>
+<main>
+<div class="title"><div><small id="subtitle"></small><h1 id="mission">任務監控</h1></div><div id="controls"></div></div>
+<section class="metrics" id="metrics"></section>
+<div class="layout">
+<section class="map"><h2>航跡俯視圖 <small>ENU &nbsp; / &nbsp; m</small></h2>
+<svg id="view" viewBox="0 0 900 458" role="img" aria-label="東向右、北向上的局部航跡圖"></svg>
+<div class="legend"><i></i>已飛航跡<span class="demo"><em></em>預定航線</span><span class="demo"><u></u>動態障礙示意</span><span id="coords"></span></div></section>
+<aside><section><h2 id="heading"></h2><div id="steps"></div></section>
+<section><h2 id="logTitle"></h2><div id="events"></div></section></aside>
+</div>
+<footer id="note"></footer></main>
+<script src="/static/app.js"></script></html>
