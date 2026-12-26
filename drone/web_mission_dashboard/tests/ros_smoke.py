@@ -37,6 +37,7 @@ with connect("ws://127.0.0.1:18081/ws", origin=origin) as ws:
         d = json.loads(ws.recv(timeout=2))
         if d["pos"] and d["nav"] == 14:
             break
+    assert "dashboard_bridge_node" in n.get_node_names()
     assert d["pos"] == [2,3,5] and d["speed"] == 5 and d["nav"] == 14, d
     for _ in range(20):
         d = json.loads(ws.recv(timeout=2))

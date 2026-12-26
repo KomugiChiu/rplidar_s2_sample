@@ -24,25 +24,54 @@
 <div class="title"><div><small id="subtitle"></small><h1 id="mission">任務監控</h1></div><div class="tools"><button id="topics">Topic Manager</button><div id="controls"></div></div></div>
 <section class="metrics" id="metrics"></section>
 <section id="editor" hidden>
+<nav id="tabs" class="tools">
+ <button data-tab="monitor">任務監控</button><button data-tab="scene" class="selected">場景編輯</button>
+ <button data-tab="mission">航點任務</button><button data-tab="library">地圖與任務庫</button>
+ <span id="saved"></span><button id="undo" title="Ctrl+Z">↶ 復原</button><button id="redo" title="Ctrl+Y">↷ 重做</button>
+</nav>
+<div id="scenePanel">
 <div class="tools">
- <b>場景編輯</b>
  <button data-kind="rack">＋ 貨架</button><button data-kind="box">＋ 紙箱</button><button data-kind="wall">＋ 牆壁</button>
- <button id="rotate" disabled>旋轉 90°</button><button id="remove" disabled>刪除</button>
+ <button data-kind="zone">＋ 禁飛區</button><button id="polygon">畫多邊形</button><button id="finish" hidden>完成繪製</button>
+ <button id="rotate" disabled>旋轉 90°</button><button id="copy" disabled>複製</button><button id="remove" disabled>刪除</button>
  <button id="save">匯出 JSON</button><button id="load">載入場景</button>
  <input type="file" id="file" accept=".json" hidden>
 </div>
 <div class="tools">
  <label><input id="moving" type="checkbox"> 堆高機往返</label>
  <input id="velocity" type="range" aria-label="堆高機速度" min="1" max="15"><output id="rate"></output>
- <span id="hint" role="status"></span>
+ <button id="popZone">移除最後多邊形</button>
+</div></div>
+<div id="missionPanel" hidden>
+ <div class="tools"><button id="addPoint">＋ 地圖加點</button><select id="pointList" aria-label="巡檢航點"></select>
+ <button id="up">上移</button><button id="down">下移</button><button id="drop">刪除航點</button>
+ <button id="validate">驗證航線</button><output id="estimate"></output></div>
 </div>
+<div id="libraryPanel" hidden class="tools">
+ <select id="type" aria-label="儲存範圍"><option>完整場景</option><option>僅地圖</option><option>僅航點</option></select>
+ <input id="name" maxlength="40" placeholder="輸入名稱"><button id="store">另存至瀏覽器</button>
+ <select id="entries" aria-label="已存項目"></select><button id="restoreEntry">載入</button><button id="erase">刪除存檔</button>
+ <button id="factory">還原預設場景</button>
+</div>
+<form id="props" class="tools" hidden></form>
+<div id="hint" role="status"></div>
 </section>
 <div class="layout">
-<section class="map"><h2>航跡俯視圖 <small>ENU &nbsp; / &nbsp; m</small></h2>
+<section class="map"><h2>航跡視圖 <small>ENU &nbsp; / &nbsp; m</small></h2>
+<div class="tools" id="mapTools" hidden>
+<button id="flat" class="selected">2D</button><button id="space">3D</button>
+<button id="layers">圖層</button><button id="minus" aria-label="縮小">−</button><button id="plus" aria-label="放大">＋</button><button id="home">置中</button>
+<small id="gesture">滾輪縮放 · 拖曳平移</small></div>
+<div id="layerPanel" class="tools" hidden></div>
+<div id="world" hidden></div>
 <svg id="view" viewBox="0 0 900 458" role="img" aria-label="東向右、北向上的局部航跡圖"></svg>
 <div class="legend"><i></i>已飛航跡<span class="demo"><em></em>預定航線</span><span class="demo"><u></u>堆高機車道</span><span id="coords"></span></div></section>
 <aside><section><h2 id="heading"></h2><div id="steps"></div></section>
-<section><h2 id="logTitle"></h2><div id="events"></div></section></aside>
+<section><h2><span id="logTitle"></span><small id="eventCount"></small></h2>
+<div id="historyTools" hidden>
+ <input id="eventSearch" type="search" placeholder="搜尋本次任務事件" aria-label="搜尋本次任務事件">
+ <button id="exportEvents" title="匯出符合搜尋條件的事件">匯出 CSV</button>
+</div><div id="events"></div></section></aside>
 </div>
 <footer id="note"></footer></main>
-<script src="/static/editor.js"></script><script src="/static/topics.js"></script><script src="/static/app.js"></script></html>
+<script src="/static/map.js"></script><script src="/static/editor.js"></script><script src="/static/topics.js"></script><script src="/static/events.js"></script><script src="/static/app.js"></script></html>

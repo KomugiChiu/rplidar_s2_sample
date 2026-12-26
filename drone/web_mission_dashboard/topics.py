@@ -158,7 +158,7 @@ class ReadOnly:
         self.ros = rclpy
         self.qos = qos_profile_sensor_data
         rclpy.init(args=[])
-        self.node = rclpy.create_node("mission_display")
+        self.node = rclpy.create_node("dashboard_bridge_node")
         self.subs = []
         self.revision = 0
         self.apply(Change(revision=0, profile=profile or defaults(self.classes)))

@@ -1,59 +1,44 @@
-# 無人機專案的自研 ROS 2 節點與開源分工
+# 無人機 ROS 2 節點與資料流
 
-截至 2026-12-26，`drone/` 工作目錄包含 **2 個功能節點、2 個測試節點、6 項 Web 功能**。盤點包含本機尚未提交的程式。節點數按程式建立的 ROS 2 節點名稱計算，實際啟動數量取決於執行模式。
+**7 個自研節點已有初版，另有 1 個暫定轉接節點及 3 個測試工具。** 節點依模式啟動，數量不等於程序數。實線表示已測流程，虛線箭頭表示待接線或待選型，虛線框表示可能省略的節點。
 
-| 執行方式 | 本專案建立的 ROS 2 節點 | 能做什麼 |
+![倉儲、任務與降落、診斷、遙測及方案選型](node-flow-v2.zh-TW.png)
+
+## 1. 節點與啟動方式
+
+| 圖號與程式 | 啟動方式 | 已實作的資料流 |
 |---|---|---|
-| `./start.sh` | 0 個 | 編輯場景、執行合成巡檢、離線編輯 Topic 設定 |
-| `./start.sh --ros` | `mission_display` | 切換唯讀訂閱、監看遙測與路徑。停用場景及任務操作 |
-| 單獨執行 `sitl_hold.py` | `sitl_hold` | 預設只讀。隔離的 SITL 教學可另行啟用定點目標發布 |
-| 執行 ROS 2 測試腳本 | 各腳本建立 1 個測試節點 | 發布合成資料，供 Dashboard 驗證 |
+| 01 [`scene_manager_node`](warehouse_nodes.py) | `--warehouse` 或 `--gazebo` | 同一節點管理靜態物件與堆高機，保留三個場景 Topic。可單向同步 Gazebo |
+| 02 [`mission_manager_node`](mission_nodes.py) | 同上 | 接收 Web 操作，推進合成巡檢，發布任務狀態、里程計與降落誤差 |
+| 03 [`precision_landing_node`](mission_nodes.py) | 同上 | 獨立檢查對位，回覆單次下降許可。尚無影像辨識或水平修正 |
+| 04 [`fault_injection_node`](fault_injection.py) | 隔離測試程序 | 只在 /warehouse/test/odom 產生中斷及錯誤座標系，不改任務資料 |
+| 05 [`safety_monitor_node`](safety_monitor.py) | 獨立程序 | 訂閱 /warehouse/odom，發布 /warehouse/safety。內含 Benchmark，統計樣本、無效值、中斷次數和最大接收間隔 |
+| 06 [`dashboard_bridge_node`](topics.py) | `--ros` | 原 mission_display，唯讀遙測與訂閱管理。[伺服器](server.py) 可依同一份 Profile 管理獨立 rosbag2 程序 |
+| 07 [`offboard_controller_node`](../sitl_hold.py) | 單獨執行 sitl_hold.py | 保留教學 CLI，預設唯讀。定點發布限明確啟用的 SITL 模式，未接 Web 任務 |
+| 暫定 `interface_adapter_node` | 未建立 | 先檢查原生介面及 remap。只有選定方案仍需要共用資料轉換時才新增 |
 
-啟動步驟見 [README](README.md)。技術選型見 [S09 調研](SURVEY.md)，整合順序見 [開發計畫](PLAN.md)。
+不帶參數的 `./start.sh` 使用純 Web 模擬，沒有 ROS 節點。倉儲模式的 01 至 03 在同一程序中執行。02 決定何時要求下降，03 可獨立替換或停用以驗證失去回覆時的行為。詳細契約見[倉儲啟動與測試](WAREHOUSE.zh-TW.md)。
 
-## 1. 已實作的 ROS 2 節點
+### 測試工具
 
-| 節點與原始碼 | 輸入、輸出與職責 | 已驗證範圍 |
+| 測試節點 | 輸入與輸出 | 檢查項目 |
 |---|---|---|
-| [`mission_display`](topics.py) | 掃描 ROS graph，依設定訂閱訊息、轉換資料並計算頻率。FastAPI 經 WebSocket 把快照送到瀏覽器，節點不發布飛控指令 | 合成 PX4、Odometry、PoseStamped、型別衝突、座標檢查、逾時與設定切換 |
-| [`sitl_hold`](../sitl_hold.py) | 訂閱 PX4 位置與狀態。僅在教學發布模式發送 Offboard 心跳與定點目標。模式切換及起降由操作者負責 | 合成訊息下的定點與停止條件。X500 SITL 交接、時序與失聯測試待完成 |
 | [`synthetic_telemetry`](tests/ros_smoke.py) | 發布 PX4 VehicleLocalPosition、VehicleStatus，從 WebSocket 讀回結果 | NED 轉 ENU、速度、模式、過期清除及拒絕任務請求 |
 | [`topic_test_fixture`](tests/telemetry_fixture.py) | 發布標準里程計、兩條路徑、降落目標、電池、空影像及空點雲訊息 | 搭配 [瀏覽器測試](tests/topics.cjs) 驗證來源切換與設定存取。空訊息僅測接收頻率 |
+| [`warehouse_smoke`](tests/warehouse_smoke.py) | 讀回 ROS 2 訊息和 Gazebo 世界狀態 | 已通過無畫面整合測試 |
 
-### 資料流與執行邊界
+## 2. 已實作的 Web 功能
 
-實線表示已實作的資料流，虛線表示仍待完整 SITL 驗證的鏈路。兩種 Dashboard 模式擇一啟動。`sitl_hold` 是獨立教學程式，Web 不會啟動它。
-
-```mermaid
-flowchart LR
-    UI["瀏覽器"] <-->|HTTP / WebSocket| API["FastAPI"]
-    subgraph Demo["純 Web 示範"]
-        SIM["場景、堆高機與任務狀態機"] <--> PLAN["2D A*"]
-    end
-    subgraph ROS["ROS 2 唯讀模式"]
-        DISP["mission_display"]
-    end
-    API <-->|合成任務| SIM
-    API -->|訂閱設定| DISP
-    DISP -->|遙測快照| API
-    TEST["synthetic_telemetry / topic_test_fixture"] -->|合成訊息| DISP
-    PX4["Gazebo X500 + PX4 SITL"] <-.-> DDS["Micro XRCE-DDS Agent"]
-    DDS -.->|遙測| DISP
-    DDS -.->|位置與狀態| HOLD["sitl_hold"]
-    HOLD -.->|教學模式的心跳與定點目標| DDS
-```
-
-## 2. 已實作的六項 Web 功能
-
-下列功能共用前端與伺服器程序。Topic Manager 透過既有的 `mission_display` 訂閱資料，不另計節點。
+下列功能共用前端與伺服器程序。Topic Manager 透過`dashboard_bridge_node` 訂閱資料，不另計節點。
 
 | 功能 | 自研內容 | 主要程式 |
 |---|---|---|
 | Web Server | 提供 HTML、REST API、WebSocket 與模式隔離 | [server.py](server.py)、[app.js](static/app.js) |
 | Mission Manager | 模擬起飛、巡檢、暫停、續飛、提前降落與事件紀錄 | [mission.py](mission.py) |
-| Scene Editor | 新增、拖曳、刪除貨架、紙箱與牆壁，旋轉牆壁，匯出與載入場景 JSON | [editor.js](static/editor.js)、[mission.py](mission.py) |
+| Scene Editor | 新增、拖曳、刪除貨架、紙箱與牆壁，自訂尺寸與角度、禁飛區、航點、復原、場景庫與 JSON | [editor.js](static/editor.js)、[mission.py](mission.py) |
 | Dynamic Obstacle Simulator | 堆高機沿固定車道往返、啟停、調速與讓行 | [mission.py](mission.py) |
-| A* Planner | 0.5 m 四鄰格點、固定高度平面繞行、封路懸停與路徑恢復 | [mission.py](mission.py) |
+| A* Planner | 0.5 m 四鄰格點、分段調高、平面繞行、封路懸停與路徑恢復 | [mission.py](mission.py) |
+| 3D 倉庫 | 共用場景、航跡及航點高度，支援 WebGL2 與 SVG | [world.js](static/world.js) |
 | Topic Manager | 依型別篩選、設定檔、訂閱切換、頻率與有效性監控 | [topics.js](static/topics.js)、[topics.py](topics.py) |
 
 **驗證限制**　Web 模擬器直接讀取障礙物幾何。繞行成功只代表合成場景的規劃流程可用，尚未驗證相機感知、三維避障、AprilTag 閉環降落或實飛。
@@ -75,29 +60,17 @@ flowchart LR
 |---|---|---|---|
 | Web 與通訊 | FastAPI、Uvicorn、WebSocket、rclpy | 瀏覽器操作、訂閱管理、資料轉換與狀態顯示 | 已實作 |
 | 飛行控制 | PX4、Micro XRCE-DDS Agent | Offboard 交接、指令時效與任務整合 | 已有教學範例，待 SITL |
-| 模擬場景 | Gazebo | 模型管理、障礙物行為與故障情境 | 已有純 Web 模擬 |
+| 模擬場景 | Gazebo | 模型管理、障礙物行為與故障情境 | 已驗證 Web 至 Gazebo 盒狀障礙物同步 |
 | 定位與建圖 | OpenVINS、OctoMap 等候選 | 時間同步、座標轉換、定位品質與地圖介面 | 待選型與整合 |
 | 導航 | EGO-Planner、MPPI 等候選 | 全域與局部路徑整合、可行性檢查 | 已有自研 2D A* 示範 |
-| 降落 | AprilTag 偵測器 | 目標驗證、下降控制及目標遺失處置 | 已支援目標顯示 |
+| 降落 | AprilTag 偵測器 | 目標驗證、下降控制及目標遺失處置 | 已支援目標顯示及合成下降許可，待接偵測器 |
 | 安全與驗證 | PX4 Failsafe、rosbag2、ULog | 伴飛端監控、事件對時、回放與績效統計 | 已有合成測試 |
 
-## 5. 建議新增的節點
+## 5. 驗證範圍與後續工作
 
-以下 12 項是候選職責，尚未建立為獨立 ROS 2 節點。P0 優先打通 SITL，P1 隨演算法選型整合，P2 補齊回歸測試工具。只有需要多方共用、獨立部署或獨立生命週期的轉接功能，才考慮拆成節點。
+- 倉儲模擬已完成五階段任務，單次約 61 秒。另測試降落回覆缺失、暫停後舊回覆失效、恢復下降及重設。
+- 隔離測試以原生 remap 接入故障資料，確認診斷與統計恢復。監控只發布診斷，尚未觸發任務中止或飛控保護。
+- 唯讀模式已錄製合成 /odom 並用 ros2 bag info 核對 61 筆。回放、跨來源對時與回歸報告待開發。
+- Offboard 已用合成訊息測試模式退出、逾時、座標重設與無效定位。X500、XRCE、實際交接與 SAF-001 至 SAF-006 待 SITL 驗證。詳見[分期計畫](PLAN.md)。
 
-| 優先度 | 建議節點名稱 | 主要職責與既有程式關係 |
-|---|---|---|
-| P0 | `mission_manager_node` | 將 Web 示範狀態機延伸為可檢查任務條件、回報結果的任務管理器 |
-| P0 | `offboard_controller_node` | 以 sitl_hold 為起點，處理控制權交接與軌跡時效 |
-| P0 | `safety_monitor_node` | 監控定位、通訊及過期資料，記錄降級行為與 PX4 實際狀態 |
-| P0 | `scene_manager_node` | 將編輯器操作同步至 Gazebo，管理場景模型 |
-| P0 | `obstacle_simulator_node` | 在模擬世界中驅動堆高機等動態障礙物 |
-| P1 | `vio_adapter_node` | 視選型轉換視覺里程計格式、時間與座標，供估測器使用 |
-| P1 | `mapping_adapter_node` | 視選型統一建圖輸出，區分三維地圖與二維投影 |
-| P1 | `planner_adapter_node` | 視選型區分顯示用路徑與帶時間的控制軌跡 |
-| P1 | `precision_landing_node` | 整合降落目標、相對位置與閉環下降狀態 |
-| P1 | `benchmark_node` | 計算定位誤差、碰撞、任務成功率與資源使用量 |
-| P2 | `fault_injection_node` | 限隔離模擬環境，重現定位與通訊異常 |
-| P2 | `data_recorder_node` | 協調 rosbag2、ULog 與任務事件的記錄和索引 |
-
-**下一個驗證點**　以 Gazebo X500、PX4 SITL 和 XRCE 建立唯讀鏈路，對照同時段的 Dashboard、QGroundControl 與 ULog，核對訊息版本、座標、頻率及逾時行為。
+在本目錄安裝好 Node.js、@napi-rs/canvas、Noto Sans CJK TC 與 DejaVu Sans Mono 後，執行 `node docs/render-flow.cjs` 可重新產生流程圖。

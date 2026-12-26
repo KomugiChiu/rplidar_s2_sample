@@ -95,7 +95,7 @@ const topicUI=(()=>{
         if(input.value||binding)s='未套用'
       }else if(d?.revision!==config.revision)s='請重新掃描'
       else if(h)s=({waiting:'等待資料',stale:'逾時',invalid:'座標或值無效'})[h.state]??(h.hz==null?'已收到':h.hz.toFixed(1)+' Hz')
-      output.textContent=s
+      setText(output,s)
       output.classList.toggle('warn',!s.includes('Hz')&&s!=='—')
     }
   }

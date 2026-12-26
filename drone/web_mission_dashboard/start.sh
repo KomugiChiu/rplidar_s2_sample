@@ -8,4 +8,4 @@ if ! cmp -s requirements.txt .venv/installed.txt; then
     .venv/bin/python -m pip install -r requirements.txt
     cp requirements.txt .venv/installed.txt
 fi
-exec .venv/bin/python server.py "$@"
+exec .venv/bin/python server.py --state-file "${XDG_STATE_HOME:-$HOME/.local/state}/flightdeck/warehouse.json" "$@"

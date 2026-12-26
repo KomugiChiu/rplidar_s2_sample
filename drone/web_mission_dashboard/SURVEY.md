@@ -17,3 +17,7 @@
 3. 型別不同時，先看 topics.py 的 TYPES 和 convert。未支援的自訂訊息須新增轉接邏輯或上游轉換節點，並用已知樣本測試。
 4. QoS、來源時間、估測有效性及重設計數器須分開驗證。接收頻率僅反映 Dashboard 收到的訊息。
 5. 實際 SITL 驗收以相同時段的 QGC、ULog、ROS bag 對照，另測切換期間資料清除。後續再加入 TF2、來源時間和回放控制。
+
+## 節點選型決策
+
+VIO、建圖和規劃先核對資料契約，名稱不同優先使用方案原生 remap 或 Dashboard Profile。已用監控訂閱切換至隔離測試里程計驗證 remap。各候選方案仍須個別確認型別、座標、單位、時間及 QoS。若方案和使用端均無法處理共用轉換，再評估 [流程圖虛線框](node-flow-v2.zh-TW.png) 的 `interface_adapter_node`，目前未建立。

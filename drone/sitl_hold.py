@@ -35,7 +35,7 @@ def hold_target(p, stamp):
 
 class Hover(Node):
     def __init__(self, publish=False):
-        super().__init__('sitl_hold')
+        super().__init__('offboard_controller_node')
         self.publish = publish
         self.latest = {}
         self.phase = 'WAIT'
