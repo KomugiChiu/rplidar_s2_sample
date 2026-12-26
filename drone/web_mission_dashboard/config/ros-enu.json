@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "frame": "odom",
+  "bindings": {
+    "position": {"topic": "/odom", "type": "nav_msgs/msg/Odometry"},
+    "global_path": {"topic": "/plan", "type": "nav_msgs/msg/Path"},
+    "local_path": {"topic": "/local_plan", "type": "nav_msgs/msg/Path"},
+    "target": {"topic": "/landing/target", "type": "geometry_msgs/msg/PoseStamped"},
+    "battery": {"topic": "/battery", "type": "sensor_msgs/msg/BatteryState"},
+    "camera": {"topic": "/camera/image_raw", "type": "sensor_msgs/msg/Image"},
+    "cloud": {"topic": "/points", "type": "sensor_msgs/msg/PointCloud2"}
+  }
+}

@@ -3,14 +3,46 @@
 <link rel="stylesheet" href="/static/style.css">
 <header><div class="line"><svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 9L31 31M9 31L31 9"/><circle cx="9" cy="9" r="6"/><circle cx="31" cy="9" r="6"/><circle cx="9" cy="31" r="6"/><circle cx="31" cy="31" r="6"/></svg><b>FLIGHTDECK</b><span>Web Mission Dashboard</span></div><div class="line"><strong id="source">等待資料</strong><span id="connection" role="status">連線中</span></div></header>
 <main>
-<div class="title"><div><small id="subtitle"></small><h1 id="mission">任務監控</h1></div><div id="controls"></div></div>
+<dialog id="manager" aria-labelledby="topicTitle">
+ <div class="line"><h2 id="topicTitle">Topic Manager</h2><button id="closeTopics">關閉</button></div>
+ <p id="modeInfo"></p>
+ <div class="tools">
+  <label>顯示座標系 ENU <input id="frame" maxlength="100" required></label>
+  <button id="scan">重新掃描</button>
+  <button id="restore">還原目前設定</button>
+ </div>
+ <div id="bindings"></div>
+ <p>定位、路徑與降落目標必須共用原點與座標系。PX4 的 NED 位置會轉成 ENU。相機和點雲僅計算接收頻率。</p>
+ <div class="tools">
+  <button id="apply">套用訂閱</button>
+  <button id="exportProfile">匯出設定</button>
+  <button id="importProfile">載入設定</button>
+  <input type="file" id="profileFile" accept=".json" hidden>
+ </div>
+ <p id="notice" role="status"></p>
+</dialog>
+<div class="title"><div><small id="subtitle"></small><h1 id="mission">任務監控</h1></div><div class="tools"><button id="topics">Topic Manager</button><div id="controls"></div></div></div>
 <section class="metrics" id="metrics"></section>
+<section id="editor" hidden>
+<div class="tools">
+ <b>場景編輯</b>
+ <button data-kind="rack">＋ 貨架</button><button data-kind="box">＋ 紙箱</button><button data-kind="wall">＋ 牆壁</button>
+ <button id="rotate" disabled>旋轉 90°</button><button id="remove" disabled>刪除</button>
+ <button id="save">匯出 JSON</button><button id="load">載入場景</button>
+ <input type="file" id="file" accept=".json" hidden>
+</div>
+<div class="tools">
+ <label><input id="moving" type="checkbox"> 堆高機往返</label>
+ <input id="velocity" type="range" aria-label="堆高機速度" min="1" max="15"><output id="rate"></output>
+ <span id="hint" role="status"></span>
+</div>
+</section>
 <div class="layout">
 <section class="map"><h2>航跡俯視圖 <small>ENU &nbsp; / &nbsp; m</small></h2>
 <svg id="view" viewBox="0 0 900 458" role="img" aria-label="東向右、北向上的局部航跡圖"></svg>
-<div class="legend"><i></i>已飛航跡<span class="demo"><em></em>預定航線</span><span class="demo"><u></u>動態障礙示意</span><span id="coords"></span></div></section>
+<div class="legend"><i></i>已飛航跡<span class="demo"><em></em>預定航線</span><span class="demo"><u></u>堆高機車道</span><span id="coords"></span></div></section>
 <aside><section><h2 id="heading"></h2><div id="steps"></div></section>
 <section><h2 id="logTitle"></h2><div id="events"></div></section></aside>
 </div>
 <footer id="note"></footer></main>
-<script src="/static/app.js"></script></html>
+<script src="/static/editor.js"></script><script src="/static/topics.js"></script><script src="/static/app.js"></script></html>
