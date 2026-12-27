@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id)
-const states={ready:'等待開始', running:'巡檢中', paused:'已暫停', landing:'提前降落中', aborted:'已中止', done:'已完成'}
-const ops={start:'▶　開始任務',pause:'Ⅱ　暫停',resume:'▶　繼續',land:'提前降落',reset:'重新設定'}
-const buttons={ready:['start'],running:['pause','land'],paused:['resume','land','reset'],done:['reset'],aborted:['reset']}
+const states={fault:'異常停止',ready:'等待開始', running:'巡檢中', paused:'已暫停', landing:'提前降落中', aborted:'已中止', done:'已完成'}
+const ops={return:'返航',start:'▶　開始任務',pause:'Ⅱ　暫停',resume:'▶　繼續',land:'提前降落',reset:'重新設定'}
+const buttons={fault:['reset'],ready:['start'],running:['pause','return','land'],paused:['resume','return','land','reset'],done:['reset'],aborted:['reset']}
 const clock=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')
 const fmt=n=>n==null?'—':n.toFixed(2)
 let sending=false,lastState,watchdog
@@ -40,13 +40,16 @@ function render(d){
     lastState=d.state
   }
   const stage=d.stage
+  const back=document.querySelector('[data-op=return]')
+  if(back)back.hidden=stage===0||stage>=d.stages.length-2
   const start=document.querySelector('[data-op=start]')
   if(start){start.disabled=!!d.failure||sending;start.title=d.failure?'無法抵達 '+d.failure:''}
-  const metrics=[['任務狀態',demo?(d.blocked&&d.state==='running'&&stage>0?'封路懸停':states[d.state]):d.pos?'定位有效':'等待定位',''],['相對高度',fmt(d.pos?.[2]),'m'],['移動速度',fmt(d.speed),'m/s'],
+  const metrics=[['任務狀態',demo?(({blocked:'封路懸停',approval:'等待核准',return:'返航中',descent:'降落中',dwell:'航點停留'})[d.phase]||states[d.state]):d.pos?'定位有效':'等待定位',''],['相對高度',fmt(d.pos?.[2]),'m'],['移動速度',fmt(d.speed),'m/s'],
     ...(demo?[['任務時間',clock(d.t),''],['A* 路徑',d.failure?'受阻':d.stage===d.stages.length-1?'抵達':'可通行','']]:[['東向',fmt(d.pos?.[0]),'m'],['北向',fmt(d.pos?.[1]),'m']])]
   metricsUI(metrics)
   setText($('heading'),demo?'任務階段':'資料來源')
   setHTML($('steps'),demo?d.stages.map((label,i)=>{
+    if(d.skipped?.includes(i))return '<article><label>–</label>'+label+'<small>略過</small></article>'
     const cls=d.state==='done'||i<stage?'past':i===stage&&['running','paused'].includes(d.state)?'active':''
     return '<article class="'+cls+'"><label>'+(cls==='past'?'✓':i+1)+'</label>'+label+'<small>'+(cls==='active'?(d.state==='paused'?'暫停':d.blocked&&stage?'等待':'進行中'):'')+'</small></article>'
   }).join(''):'<article>nav_state　'+(d.nav??'—')+'</article><article>電池　'+(d.battery==null?'—':d.battery+' %')+'</article><article>全域路徑 · 藍色虛線</article><article>局部路徑 · 橘色實線</article><article>降落目標 · 紫色圓圈</article>')
@@ -62,7 +65,7 @@ $('controls').onclick=async e=>{
   try{
     const res=await fetch('/api/'+op,{method:'POST'})
     if(!res.ok)throw Error((await res.json()).detail)
-  }catch(e){lastState=null;editorUI.say(e.message,true)}finally{sending=false}
+  }catch(e){lastState=null;editorUI.say(e.message,true)}finally{sending=false;lastState=null}
 }
 function connect(){
   const ws=new WebSocket('ws://'+location.host+'/ws?delta=1')

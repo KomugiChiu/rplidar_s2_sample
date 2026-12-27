@@ -39,6 +39,7 @@
 | Dynamic Obstacle Simulator | 堆高機沿固定車道往返、啟停、調速與讓行 | [mission.py](mission.py) |
 | A* Planner | 0.5 m 四鄰格點、分段調高、平面繞行、封路懸停與路徑恢復 | [mission.py](mission.py) |
 | 3D 倉庫 | 共用場景、航跡及航點高度，支援 WebGL2 與 SVG | [world.js](static/world.js) |
+| Node Manager | 共用 dashboard_bridge_node 或 scene_manager_node 探索端點、服務、QoS 及直接連線，不建立額外節點 | [node_manager.py](node_manager.py)、[nodes.js](static/nodes.js) |
 | Topic Manager | 依型別篩選、設定檔、訂閱切換、頻率與有效性監控 | [topics.js](static/topics.js)、[topics.py](topics.py) |
 
 **驗證限制**　Web 模擬器直接讀取障礙物幾何。繞行成功只代表合成場景的規劃流程可用，尚未驗證相機感知、三維避障、AprilTag 閉環降落或實飛。

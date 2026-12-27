@@ -37,10 +37,10 @@ class MissionManager(Node):
         super().__init__("mission_manager_node")
         self.demo = Demo(forklift=forklift, landing_gate=self.consume)
         self.status = self.create_publisher(String, "/warehouse/mission/status", 5)
+        self.phase = self.create_publisher(String, "/warehouse/mission/phase", 5)
         self.odom = self.create_publisher(Odometry, "/warehouse/odom", 5)
         self.errors = self.create_publisher(Vector3Stamped, ERROR, 1)
         self.create_subscription(Vector3Stamped, REPLY, self.on_reply, 1)
-        self.last_sample = None
         self.clear()
 
     def clear(self):
@@ -61,7 +61,6 @@ class MissionManager(Node):
 
     def action(self, op):
         self.demo.action(op)
-        self.last_sample = None
         self.clear()
 
     def update(self):
@@ -87,13 +86,16 @@ class MissionManager(Node):
         msg.child_frame_id = "demo_drone"
         p = msg.pose.pose.position
         p.x, p.y, p.z = float(d.xy[0]), float(d.xy[1]), float(d.z)
-        msg.pose.pose.orientation.w = 1.
-        if self.last_sample is not None:
-            previous, x, y, z = self.last_sample
-            dt = now - previous
-            if dt > 0:
-                v = msg.twist.twist.linear
-                v.x, v.y, v.z = (p.x-x)/dt, (p.y-y)/dt, (p.z-z)/dt
-        self.last_sample = (now, p.x, p.y, p.z)
+        angle = math.radians(d.yaw)
+        q = msg.pose.pose.orientation
+        q.z, q.w = math.sin(angle/2), math.cos(angle/2)
+        # Odometry twist is expressed in the child frame (forward, left, up).
+        vx, vy, vz, rate = d.rates
+        v = msg.twist.twist.linear
+        v.x = math.cos(angle)*vx + math.sin(angle)*vy
+        v.y = -math.sin(angle)*vx + math.cos(angle)*vy
+        v.z = vz
+        msg.twist.twist.angular.z = math.radians(rate)
         self.odom.publish(msg)
+        self.phase.publish(String(data=d.phase))
         self.status.publish(String(data=f"{d.state}/{d.stages[d.stage]}"))

@@ -205,7 +205,7 @@ const editorUI=(()=>{
  get('remove').onclick=()=>edit(s=>s.obstacles.splice(idx,1))
  get('rotate').onclick=()=>edit(s=>{const o=s.obstacles[idx];o.turned=!o.turned;if(!o.turned)o.angle=(o.angle+180)%360})
  document.addEventListener('keydown',e=>{
-   if(!data||get('manager').open||e.target.closest('input,select,textarea'))return
+   if(!data||document.querySelector('dialog[open]')||e.target.closest('input,select,textarea'))return
    if(e.key==='Escape')clear()
    if(e.key==='Delete')get('remove').click()
    if(e.ctrlKey||e.metaKey){

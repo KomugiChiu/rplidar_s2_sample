@@ -6,12 +6,14 @@
 |---|---|---|
 | `scene_manager_node` | 管理已驗證的場景，將每次編輯轉成靜態模型與 RViz 標記 | `/warehouse/static`，visualization_msgs/MarkerArray，Reliable、Transient Local，深度 1 |
 | 同一個 `scene_manager_node` | 共用 [Forklift 運動模型](mission.py)，計算堆高機往返、讓行、暫停與重設 | `/warehouse/forklift/pose`，geometry_msgs/PoseStamped 及 `/warehouse/forklift/marker`，visualization_msgs/Marker，約 20 Hz |
-| `mission_manager_node` | 推進任務與提出降落請求 | /warehouse/mission/status (String)、/warehouse/odom (Odometry)、/warehouse/landing/error (Vector3Stamped) |
+| `mission_manager_node` | 推進任務與提出降落請求 | /warehouse/mission/status (String)、/warehouse/mission/phase (String)、/warehouse/odom (Odometry)、/warehouse/landing/error (Vector3Stamped) |
 | `precision_landing_node` | 檢查誤差並回傳許可 | /warehouse/landing/approved (Vector3Stamped) |
 
 [兩個任務相關節點](mission_nodes.py) 以 ROS 訊息交換資料。正常任務最後階段使用模擬 TAG 與機體的水平差及當前高度。座標系須為 warehouse，水平距離不超過 0.10 m，高度須有限且大於零。回覆須與請求內容及時間戳一致，送出後 0.25 秒內只允許推進一次下降。無有效回覆時維持高度並重送。手動提前降落及純 Web 模式沿用原本的模擬流程，不經此檢查。
 
 [節點程式](warehouse_nodes.py) 由 [伺服器](server.py) 啟動。三個節點透過程序內的場景狀態協調，使用主機單調時鐘推進，無須網路往返來決定下一步。ROS 訊息使用節點時鐘，frame 為 `warehouse`，單位公尺，X 向東、Y 向北、Z 向上。堆高機位置為模型中心。靜態標記每次以 DELETEALL 和完整清單更新，請專用此 Topic。
+
+Odometry 的姿態使用 ENU 偏航四元數。twist 依子座標 demo_drone 表示，線速度為前、左、上 m/s，偏航角速度為 rad/s。status 保留原有狀態與中文階段，phase 與 Web 共用 ready、takeoff、cruise、dwell、blocked、paused、return、approval、descent、landing（提前降落）、done、aborted、fault。
 
 ## 啟動
 

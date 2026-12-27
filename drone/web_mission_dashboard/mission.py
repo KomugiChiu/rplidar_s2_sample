@@ -1,4 +1,8 @@
 """Synthetic 2D warehouse. Grid coordinates use half metres, ENU in snapshots."""
+from clearance import StaticMap, hits_box
+from telemetry import Recorder
+from flight import FlightInterface, MockFlight, Profile, turn
+
 import asyncio
 import heapq
 import math
@@ -73,27 +77,6 @@ def intersects(a,b):
     return True
 
 
-def inside(point, poly):
-    x,y = point
-    odd = False
-    for (a,b),(c,d) in zip(poly,poly[1:]+poly[:1]):
-        if (b>y)!=(d>y) and x < (c-a)*(y-b)/(d-b)+a:
-            odd = not odd
-    return odd
-
-
-def forbidden(point, poly, margin):
-    if inside(point,poly):
-        return True
-    x,y = point
-    for (a,b),(c,d) in zip(poly,poly[1:]+poly[:1]):
-        u,v = c-a,d-b
-        t = max(0,min(1,((x-a)*u+(y-b)*v)/(u*u+v*v or 1)))
-        if math.hypot(x-a-t*u,y-b-t*v)<margin:
-            return True
-    return False
-
-
 class Vertex(Strict):
     x: float = Field(ge=0,le=22)
     y: float = Field(ge=0,le=10)
@@ -111,11 +94,9 @@ class Scene(Strict):
         return [[(p.x,p.y) for p in zone] for zone in self.zones]
 
     def static_cells(self):
-        shapes = [o.corners(MARGIN) for o in self.obstacles]
-        zones = self.polygons()
-        return {(i,j) for i in range(1,44) for j in range(1,20)
-                for p in [(i/2,j/2)]
-                if any(inside(p,r) for r in shapes) or any(forbidden(p,r,MARGIN) for r in zones)}
+        return StaticMap(self,MARGIN).cells()
+
+
 class Edit(Strict):
     revision: int
     scene: Scene
@@ -148,7 +129,21 @@ def occupancy(rects):
     return cells
 
 
-def astar(start, goal, blocked):
+def runs(start, points):
+    """Yield the last index of each straight portion of a grid path."""
+    direction = None
+    for i, point in enumerate(points):
+        if point == start:
+            continue
+        heading = tuple((v>u)-(v<u) for u,v in zip(start,point))
+        if direction and (heading != direction or (heading[0] and start[0] in (9.5,12.5))):
+            yield i-1
+        direction, start = heading, point
+    if direction:
+        yield len(points)-1
+
+
+def astar(start, goal, blocked, clear):
     # Begin at either end of the current grid edge, without snapping the drone.
     end = tuple(round(v*2) for v in goal)
     queue, cost, prev = [], {}, {}
@@ -158,6 +153,9 @@ def astar(start, goal, blocked):
         if not (1 <= i <= 43 and 1 <= j <= 19) or p in blocked:
             return
         if dist >= cost.get(p, math.inf):
+            return
+        origin = start if parent is None else (parent[0]/2,parent[1]/2)
+        if not clear(origin,(i/2,j/2)):
             return
         cost[p], prev[p] = dist, parent
         h = abs(i-end[0]) + abs(j-end[1])
@@ -186,9 +184,10 @@ class Forklift:
     def reset(self):
         self.y, self.direction = 1.5, 1
 
-    def move(self, dt, speed, drone):
+    def move(self, dt, speed, drone, reserved=None):
         y = min(8.5, max(1.5, self.y + speed*self.direction*dt))
-        if near(drone, truck(y)):
+        l,b,r,t = truck(y)
+        if hits_box(drone,reserved or drone,(l-MARGIN,b-MARGIN,r+MARGIN,t+MARGIN)):
             return
         self.y = y
         if y in (1.5, 8.5):
@@ -200,7 +199,12 @@ class Demo:
     def ty(self):
         return self.forklift.y
 
-    def __init__(self, scene=None, revision=0, forklift=None, landing_gate=None):
+    def __init__(self, scene=None, revision=0, forklift=None, landing_gate=None,
+                 flight: FlightInterface | None = None):
+        self.flight = flight if flight is not None else MockFlight()
+        self.hold()
+        self.fault = None
+        self.awaiting = False
         self.landing_gate = landing_gate
         self.scene = scene or default_scene()
         self.revision = revision
@@ -208,6 +212,7 @@ class Demo:
         self.xy = POINTS[0]
         self.trail = [self.xy]
         self.stage = 0
+        self.skipped = []
         self.wait = None
         self.yaw = 0.
         self.track = [(*self.xy,0.)]
@@ -220,6 +225,8 @@ class Demo:
         self.last = time.monotonic()
         self.blocked = False
         self.plan()
+        self.recorder = Recorder()
+        self.recorder.capture(self)
 
     def log(self, msg):
         self.history = [[self.t,msg], *self.history[:499]]
@@ -228,28 +235,47 @@ class Demo:
         else:
             self.events = [[self.t, msg], *self.events[:4]]
 
-    def configure(self):
+    def configure(self, geometry=None):
         self.points = [POINTS[0],*((w.x,w.y) for w in self.scene.waypoints),POINTS[-1]]
         self.stages = [STAGES[0],*(f"{w.action} {chr(65+i)} 區"
                        for i,w in enumerate(self.scene.waypoints)),*STAGES[-2:]]
         self.final = len(self.points)
-        self.static = self.scene.static_cells()
+        geometry = geometry or StaticMap(self.scene,MARGIN)
+        self.static = geometry.cells()
+        self.clear = geometry.clear
         self.legs = [Waypoint(x=2.,y=2.),*self.scene.waypoints,Waypoint(x=20.,y=2.)]
 
+    def safe(self, a, b):
+        l,y,r,t = truck(self.ty)
+        return (not hits_box(a,b,(l-MARGIN,y-MARGIN,r+MARGIN,t+MARGIN))
+                and (self.clear(a,b) if a<=b else self.clear(b,a)))
+
     def plan(self):
+        started = time.perf_counter()
         self.truck_cells = occupancy([truck(self.ty)])
         self.cells = self.truck_cells | self.static
         start = self.xy
+        prefix = []
+        if self.reserved is not None:
+            prefix = self.next_path[:self.next_path.index(self.reserved)+1]
         self.route = []
         self.altitudes = []
         self.next_path = []
         self.failure = None
         distance = 0.
         height = self.z if self.stage else 1.5
-        seconds = (height-self.z)*2
+        seconds = Profile.build(abs(height-self.z),.5).duration
+        yaw = self.yaw
         for idx in range(max(1,self.stage),self.final):
             goal = self.points[idx]
-            segment = astar(start, goal, self.cells)
+            if prefix:
+                tail = astar(prefix[-1],goal,self.cells,self.safe)
+                segment = prefix + tail[1:]
+                prefix = []
+                if not tail:
+                    self.failure = self.stages[idx]
+            else:
+                segment = astar(start, goal, self.cells, self.safe)
             if not segment:
                 self.failure = self.stages[idx]
                 break
@@ -257,31 +283,42 @@ class Demo:
                 self.next_path = segment.copy()
             leg = self.legs[idx]
             length = sum(math.dist(a,b) for a,b in zip([start,*segment],segment))
-            seconds += length/leg.speed + abs(height-leg.z)*2 + leg.wait
+            previous = start
+            for index in runs(start,segment):
+                seconds += Profile.build(math.dist(previous,segment[index]),leg.speed).duration
+                previous = segment[index]
+            seconds += Profile.build(abs(height-leg.z),.5).duration + leg.wait
+            seconds += Profile.build(abs(turn(yaw,leg.yaw)),90.,180.,720.).duration
+            yaw = leg.yaw
             height = leg.z
             distance += length
             self.route.extend(segment)
             self.altitudes.extend([leg.z]*len(segment))
+            if self.failure:
+                break
             start = goal
-        self.estimate = [round(distance,1),round(seconds+height*2,1)]
+        self.estimate = [round(distance,1),round(seconds+Profile.build(height,.5).duration,1)]
         blocked = bool(self.failure and not self.route)
         if self.blocked != blocked:
             self.log("無可行路徑，等待通道開放" if blocked else "路徑恢復")
         self.blocked = blocked
+        self.plan_ms = (time.perf_counter()-started)*1000
 
-    def edit(self, edit):
+    def edit(self, edit, geometry=None):
         self.tick(time.monotonic())
         if edit.revision != self.revision:
             raise HTTPException(409, "其他分頁已更新場景，請重新操作")
         scene = edit.scene
-        self.validate(scene)
+        geometry = self.validate(scene,geometry)
+        self.hold()
         self.scene = scene
-        self.configure()
+        self.configure(geometry)
         self.revision += 1
         self.log("場景更新 · A* 重新規劃")
         self.plan()
+        self.recorder.capture(self)
 
-    def validate(self, scene):
+    def validate(self, scene, geometry=None):
         if self.state!="ready" and scene.waypoints!=self.scene.waypoints:
             raise HTTPException(409,"請先重設任務再變更航點")
         points = [POINTS[0],*((w.x,w.y) for w in scene.waypoints),POINTS[-1],self.xy]
@@ -297,8 +334,6 @@ class Demo:
                 if any(intersects(r,other) for other in rects):
                     raise HTTPException(422,"障礙物重疊")
                 rects.append(r)
-            if any(inside(p,obj.corners(MARGIN)) for p in points):
-                raise HTTPException(422,"距離無人機或任務點太近")
         for zone in scene.polygons():
             if not 3<=len(zone)<=32 or len(set(zone))!=len(zone):
                 raise HTTPException(422,"禁飛區需要 3–32 個不同頂點")
@@ -310,16 +345,30 @@ class Demo:
                     and all(max(min(a[k],b[k]),min(c[k],d[k]))<=min(max(a[k],b[k]),max(c[k],d[k])) for k in (0,1))
                     for a,b in edges for c,d in edges if len({a,b,c,d})==4)):
                 raise HTTPException(422,"禁飛區不可交叉或退化為直線")
-            if any(forbidden(p,zone,MARGIN) for p in points):
-                raise HTTPException(422,"禁飛區太靠近無人機或任務點")
+        geometry = geometry or StaticMap(scene,MARGIN)
+        if any(not geometry.clear(p,p) for p in points):
+            raise HTTPException(422,"障礙物或禁飛區距離無人機或任務點太近")
+        return geometry
 
     def action(self, op):
         self.tick(time.monotonic())
-        if op == "reset" and self.state in ("paused", "done", "aborted"):
-            Demo.__init__(self, self.scene, self.revision+1, self.forklift, self.landing_gate)
+        if op == "reset" and self.state in ("paused", "done", "aborted", "fault"):
+            Demo.__init__(self, self.scene, self.revision+1, self.forklift, self.landing_gate, self.flight)
             return
         if op=="start" and self.failure:
             raise HTTPException(409,"航線受阻："+self.failure)
+        if op == "return" and self.state in ("running","paused") and 0 < self.stage < self.final:
+            if self.stage == self.final-1:
+                return  # Duplicate request, possibly from another tab.
+            self.hold()
+            self.skipped = list(range(self.stage + int(self.wait is not None),self.final-1))
+            self.stage = self.final-1
+            self.wait = None
+            self.state = "running"
+            self.plan()
+            self.log("取消剩餘巡檢，返回降落區")
+            self.recorder.capture(self)
+            return
         actions = {("ready","start"): ("running", STAGES[0]),
                    ("running","pause"): ("paused","任務暫停"),
                    ("paused","resume"): ("running","繼續巡檢"),
@@ -328,7 +377,11 @@ class Demo:
         if (self.state, op) not in actions:
             raise HTTPException(409, "此狀態無法執行操作")
         self.state, msg = actions[self.state, op]
+        if op in ("pause","land"):
+            self.hold()
+            self.awaiting = False
         self.log(msg)
+        self.recorder.capture(self)
 
     def advance(self):
         self.stage += 1
@@ -336,71 +389,150 @@ class Demo:
         self.log(self.stages[self.stage])
         self.plan()
 
+    @property
+    def phase(self):
+        if self.state != "running":
+            return self.state
+        if self.stage == 0:
+            return "takeoff"
+        if self.stage == self.final:
+            return "approval" if self.awaiting else "descent"
+        if self.blocked:
+            return "blocked"
+        if self.wait is not None:
+            return "dwell"
+        return "return" if self.stage == self.final-1 else "cruise"
+
+    def hold(self):
+        self.reserved = None
+        self.flight.hold()
+        self.rates = (0.,0.,0.,0.)
+        self.velocity = 0.
+
+    def fail(self, reason):
+        self.hold()
+        self.fault = reason
+        self.state = "fault"
+        self.log(reason)
+        self.recorder.capture(self)
+
+    def fly(self, target, speed, dt):
+        pose = (*self.xy,self.z,self.yaw)
+        try:
+            sample = self.flight.advance(pose,target,speed,dt)
+            x,y,z,yaw = sample.pose
+            vx,vy,vz,omega = sample.rates
+        except (ValueError, TypeError, TimeoutError, ConnectionError):
+            self.fail("模擬飛控回覆異常")
+            return False
+        distance = math.dist(self.xy,(x,y))
+        if (not all(map(math.isfinite,(*sample.pose,*sample.rates)))
+                or not (.5<=x<=21.5 and .5<=y<=9.5 and 0<=z<=6)
+                or math.hypot(vx,vy,vz)>speed+1e-8 or abs(omega)>90.000001
+                or math.hypot(distance,z-self.z)>speed*dt+1e-8
+                or abs(turn(self.yaw,yaw))>90*dt+1e-8
+                or not self.safe(self.xy,(x,y))):
+            self.fail("模擬飛控資料超限或路徑不安全")
+            return False
+        self.travel += distance
+        self.xy,self.z,self.yaw = (x,y),z,(yaw+180)%360-180 if yaw != target[3] else yaw
+        self.rates = sample.rates
+        self.velocity = math.hypot(vx,vy,vz)
+        return sample.pose == target
+
     def step(self, dt):
+        if self.state not in ("running","landing") or dt <= 0:
+            return
         self.t += dt
         if self.scene.moving and self.state == "running":
-            self.forklift.move(dt, self.scene.speed, self.xy)
+            self.forklift.move(dt, self.scene.speed, self.xy, self.reserved)
             if occupancy([truck(self.ty)]) != self.truck_cells:
                 self.plan()
         if self.state == "landing" or self.stage == self.final:
-            if self.state == "running" and self.landing_gate and not self.landing_gate():
+            self.awaiting = bool(self.state == "running" and self.landing_gate and not self.landing_gate())
+            if self.awaiting:
+                self.rates = (0.,)*4
+                self.velocity = 0.
                 return
-            self.z = max(0., self.z-.5*dt)
-            if self.z == 0:
+            if self.fly((*self.xy,0.,self.yaw),.5,dt):
                 self.state = "aborted" if self.state == "landing" else "done"
                 self.log("已提前降落" if self.state == "aborted" else "巡檢完成")
         elif self.stage == 0:
-            self.z = min(1.5, self.z+.5*dt)
-            if self.z == 1.5:
+            if self.fly((*self.xy,1.5,self.yaw),.5,dt):
                 self.advance()
-        elif not self.blocked:
+        elif self.blocked:
+            self.hold()
+        elif self.wait is not None:
+            self.wait -= dt
+            if self.wait<=0:
+                self.advance()
+        else:
             leg = self.legs[self.stage]
-            self.yaw = leg.yaw
+            if self.yaw != leg.yaw:
+                self.fly((*self.xy,self.z,leg.yaw),.5,dt)
+                return
             if self.z != leg.z:
-                self.z += max(-.5*dt,min(.5*dt,leg.z-self.z))
+                self.fly((*self.xy,leg.z,self.yaw),.5,dt)
                 return
-            if self.wait is not None:
-                self.wait -= dt
-                if self.wait<=0:
-                    self.advance()
-                return
-            budget = leg.speed*dt
-            while self.next_path and budget > 0:
-                dest = self.next_path[0]
-                distance = math.dist(self.xy, dest)
-                self.travel += min(budget, distance)
-                if distance <= budget:
-                    self.xy = self.next_path.pop(0)
+            end = (self.next_path.index(self.reserved) if self.reserved is not None
+                   else next(runs(self.xy,self.next_path),None))
+            if end is not None:
+                goal = self.next_path[end]
+                origin = self.xy
+                if not self.safe(origin,goal):
+                    self.hold()
+                    self.plan()
+                    return
+                self.reserved = goal
+                arrived = self.fly((*goal,self.z,self.yaw),leg.speed,dt)
+                if self.state == "fault":
+                    return
+                # Keep the reserved endpoint until the profile has come to rest,
+                # even if floating-point rounding reaches its coordinates early.
+                while self.next_path and (arrived or self.next_path[0] != goal) and (
+                        math.dist(origin,self.next_path[0]) <= math.dist(origin,self.xy)):
+                    point = self.next_path.pop(0)
                     self.route.pop(0)
                     self.altitudes.pop(0)
-                    if self.xy != self.trail[-1]:
-                        self.trail = [*self.trail[-299:], self.xy]
-                    budget -= distance
-                else:
-                    self.xy = tuple(a+(b-a)*budget/distance for a,b in zip(self.xy,dest))
-                    break
-            if not self.next_path:
-                if self.stage < self.final-1:
-                    self.log(f"抵達 {chr(64+self.stage)} · {leg.action}（模擬）")
-                if leg.wait:
-                    self.wait = leg.wait
-                else:
-                    self.advance()
+                    if point != self.trail[-1]:
+                        self.trail = [*self.trail[-299:],point]
+                if not arrived:
+                    return
+                self.reserved = None
+                if self.xy != self.points[self.stage]:
+                    self.plan()
+                    return
+            else:
+                if self.xy != self.points[self.stage]:
+                    self.plan()
+                    return
+                del self.route[:len(self.next_path)]
+                del self.altitudes[:len(self.next_path)]
+                self.next_path.clear()
+            if self.stage < self.final-1:
+                self.log(f"抵達 {chr(64+self.stage)} · {leg.action}（模擬）")
+            if leg.wait:
+                self.wait = leg.wait
+            else:
+                self.advance()
 
     def tick(self, now):
-        # Limit catch-up after process suspension.
-        dt = min(.5, now-self.last)
+        # Stop instead of integrating a long scheduling gap.
+        dt = now-self.last
         self.last = now
         remaining = dt
-        old = self.travel, self.z
+        if dt > .3 and self.state in ("running","landing"):
+            self.fail("模擬更新逾時，已停止")
+            return
         while remaining > 0 and self.state in ("running", "landing"):
             self.step(min(.05, remaining))
             remaining -= .05
+            if self.stage == self.final and self.landing_gate:
+                remaining = 0.  # One approval per ROS update, at most 50 ms.
             point = (*self.xy,self.z)
             if math.dist(point,self.track[-1])>=.15:
                 self.track = [*self.track[-999:],point]
-        if dt > 0:
-            self.velocity = math.dist(old, (self.travel,self.z))/dt
+            self.recorder.capture(self)
 
     async def spin(self):
         while True:
@@ -408,9 +540,9 @@ class Demo:
             await asyncio.sleep(.05)
 
     def snapshot(self):
-        return dict(source="demo", state=self.state, t=self.t, pos=(*self.xy,self.z),
+        return dict(source="demo", phase=self.phase, fault=self.fault, state=self.state, t=self.t, pos=(*self.xy,self.z),
                     speed=self.velocity if self.state in ("running","landing") else 0,
-                    events=self.events, stage=self.stage, stages=self.stages, points=self.points,
+                    events=self.events, skipped=self.skipped, stage=self.stage, stages=self.stages, points=self.points,
                     track=[*self.track,(*self.xy,self.z)], yaw=self.yaw,
                     altitudes=self.altitudes.copy(),
                     cells=sorted(self.cells), failure=self.failure, estimate=self.estimate,

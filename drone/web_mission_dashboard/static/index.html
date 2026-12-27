@@ -3,6 +3,49 @@
 <link rel="stylesheet" href="/static/style.css">
 <header><div class="line"><svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 9L31 31M9 31L31 9"/><circle cx="9" cy="9" r="6"/><circle cx="31" cy="9" r="6"/><circle cx="9" cy="31" r="6"/><circle cx="31" cy="31" r="6"/></svg><b>FLIGHTDECK</b><span>Web Mission Dashboard</span></div><div class="line"><strong id="source">等待資料</strong><span id="connection" role="status">連線中</span></div></header>
 <main>
+<dialog id="analysisPanel" aria-labelledby="analysisTitle">
+ <div class="line"><h2 id="analysisTitle">飛行分析</h2><span id="analysisStatus" role="status">連線中</span><button id="analysisClose">關閉</button></div>
+ <div id="processStats">
+  <div>伺服器 CPU <output id="cpu"></output></div>
+  <div>常駐記憶體 <output id="rss"></output></div>
+  <div>API 往返 <output id="rtt"></output></div>
+  <div>最近路徑規劃 <output id="planTime"></output></div>
+ </div>
+ <div id="feedStats"></div>
+ <div id="recording" hidden>
+  <div id="analysisGrid">
+   <div>
+    <div class="line replayTitle"><span id="replayMode"></span><span id="replayStage"></span></div>
+    <canvas id="replayMap" aria-label="歷史場景、航跡、無人機與堆高機位置"></canvas>
+    <div class="line replayFoot"><span id="replayXY"></span><span id="replayVersion"></span></div>
+   </div>
+   <div id="trends"></div>
+  </div>
+  <div class="line" id="timeBar">
+   <output id="atTime"></output><input id="seek" type="range" aria-label="回放時間軸" min="0" max="0" value="0"><span id="endTime"></span>
+  </div>
+  <div class="tools" id="transport">
+   <button id="playback">播放</button><button id="prevFrame">上一幀</button><button id="nextFrame">下一幀</button>
+   <select id="playRate" aria-label="回放倍速"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select>
+   <button id="goLive">回到即時</button><span id="frameCount"></span>
+  </div>
+  <p>回放只切換檢視，進行中的任務會繼續。加速度由相鄰速度向量估算，淨距從機體中心量到最近障礙物或禁飛區的水平邊界。</p>
+ </div>
+ <p id="analysisNote">CPU 以單核心為 100%。</p>
+</dialog>
+<dialog id="nodePanel" aria-labelledby="nodeTitle">
+ <div class="line"><h2 id="nodeTitle">Node Manager</h2><button id="nodeClose">關閉</button></div>
+ <div class="tools"><input id="nodeSearch" type="search" placeholder="搜尋節點或命名空間" aria-label="搜尋節點或命名空間">
+ <button id="nodeScan">重新掃描</button><span id="nodeSummary" role="status"></span></div>
+ <p id="nodeMode"></p>
+ <div id="nodeGrid"><div id="nodeList"></div><div id="nodeDetail">
+  <h3 id="nodeName"></h3>
+  <div class="tools"><button id="nodePorts" class="selected">節點詳情</button><button id="nodeGraph">連線拓撲</button>
+  <label><input id="nodeSystem" type="checkbox"> 顯示系統 Topic</label></div>
+  <div id="nodeBody"></div>
+ </div></div>
+ <p>探索到節點只代表 ROS 2 Graph 中可見。頻率與逾時來自儀表板實際訂閱的 Topic，多個發布者共用量測結果。</p>
+</dialog>
 <dialog id="manager" aria-labelledby="topicTitle">
  <div class="line"><h2 id="topicTitle">Topic Manager</h2><button id="closeTopics">關閉</button></div>
  <p id="modeInfo"></p>
@@ -21,7 +64,7 @@
  </div>
  <p id="notice" role="status"></p>
 </dialog>
-<div class="title"><div><small id="subtitle"></small><h1 id="mission">任務監控</h1></div><div class="tools"><button id="topics">Topic Manager</button><div id="controls"></div></div></div>
+<div class="title"><div><small id="subtitle"></small><h1 id="mission">任務監控</h1></div><div class="tools"><button id="topics">Topic Manager</button><button id="nodes">Node Manager</button><button id="analysis">飛行分析</button><div id="controls"></div></div></div>
 <section class="metrics" id="metrics"></section>
 <section id="editor" hidden>
 <nav id="tabs" class="tools">
@@ -74,4 +117,4 @@
 </div><div id="events"></div></section></aside>
 </div>
 <footer id="note"></footer></main>
-<script src="/static/map.js"></script><script src="/static/editor.js"></script><script src="/static/topics.js"></script><script src="/static/events.js"></script><script src="/static/app.js"></script></html>
+<script src="/static/map.js"></script><script src="/static/editor.js"></script><script src="/static/topics.js"></script><script src="/static/events.js"></script><script src="/static/nodes.js"></script><script src="/static/analysis.js"></script><script src="/static/app.js"></script></html>

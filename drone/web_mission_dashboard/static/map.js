@@ -16,7 +16,17 @@ const warehouseMap = (() => {
   function show(node,visible) {
     attr(node,'display',visible?'inline':'none')
   }
+  // Keep receiving the latest synthetic pose, but don't repaint an obscured map.
+  let deferred
+  const panels=[document.getElementById('nodePanel'),document.getElementById('analysisPanel')]
+  const covered=()=>document.hidden||panels.some(panel=>panel.open)
+  function resume(){
+    if(deferred&&!covered())draw(deferred)
+  }
+  for(const panel of panels)panel.addEventListener('close',resume)
+  document.addEventListener('visibilitychange',resume)
   function clear(){
+    deferred=null
     cancelAnimationFrame(frame)
     previous=source=sceneKey=pointKey=cellKey=revision=undefined
     trail=[]
@@ -106,6 +116,13 @@ const warehouseMap = (() => {
     show(group.drone,true)
   }
   function draw(d){
+    if(d.source==='demo'&&covered()){
+      cancelAnimationFrame(frame)
+      previous=null
+      deferred=d
+      return
+    }
+    deferred=null
     if(source!==d.source)mount(d.source)
     setText($('coords'),d.pos?'E '+fmt(d.pos[0])+'   N '+fmt(d.pos[1])+' m':'—')
     if(source!=='demo')return telemetry(d)
@@ -118,8 +135,14 @@ const warehouseMap = (() => {
     const animate=from&&from.world===world&&from.revision===d.revision&&from.state===d.state&&
       d.t>from.t&&d.t-from.t<=.25&&!reduced.matches&&!document.hidden
     previous={...d,world}
+    let next=start+30
     function move(now){
       if(editorUI.world()!==world)return
+      if(animate&&now<next){
+        frame=requestAnimationFrame(move)
+        return
+      }
+      next+=30
       const f=animate?Math.min(1,Math.max(0,(now-start)/90)):1
       const pos=f===1?d.pos:d.pos.map((v,i)=>from.pos[i]+(v-from.pos[i])*f)
       const truck=f===1?d.truck:from.truck+(d.truck-from.truck)*f

@@ -1,9 +1,12 @@
 """Synthetic fault fixture. No forwarding, control publishers or live-node manipulation."""
 import os
 import time
+import signal
+from threading import Event
 import rclpy
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 
 
 class FaultInjection(Node):
@@ -28,10 +31,15 @@ if __name__ == "__main__":
     if (os.getenv("ROS_AUTOMATIC_DISCOVERY_RANGE") != "LOCALHOST" or
             os.getenv("ROS_DOMAIN_ID") != "107"):
         raise SystemExit("Use isolated LOCALHOST test domain 107")
-    rclpy.init(args=[])
+    # Finish the current callback before destroying the ROS context.
+    stop = Event()
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    rclpy.init(args=[], signal_handler_options=SignalHandlerOptions.NO)
     node = FaultInjection()
     try:
-        rclpy.spin(node)
+        while rclpy.ok() and not stop.is_set():
+            rclpy.spin_once(node, timeout_sec=.1)
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
     finally:

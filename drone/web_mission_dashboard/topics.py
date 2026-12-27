@@ -159,12 +159,26 @@ class ReadOnly:
         self.qos = qos_profile_sensor_data
         rclpy.init(args=[])
         self.node = rclpy.create_node("dashboard_bridge_node")
+        self.spin_lock = asyncio.Lock()
         self.subs = []
         self.revision = 0
         self.apply(Change(revision=0, profile=profile or defaults(self.classes)))
 
     def graph(self):
         return dict(self.node.get_topic_names_and_types())
+
+    def receiver(self, feed):
+        loop = asyncio.get_running_loop()
+
+        def receive(msg):
+            # Keep all Feed reads and writes on the HTTP event loop.
+            loop.call_soon_threadsafe(feed.receive, msg)
+        return receive
+
+    async def reconfigure(self, edit):
+        # Never destroy subscriptions while the executor is waiting on them.
+        async with self.spin_lock:
+            self.apply(edit)
 
     def apply(self, edit):
         if edit.revision != self.revision:
@@ -182,7 +196,7 @@ class ReadOnly:
             for key, feed in feeds.items():
                 b = feed.binding
                 new.append(self.node.create_subscription(
-                    self.classes[b.type], b.topic, feed.receive, self.qos,
+                    self.classes[b.type], b.topic, self.receiver(feed), self.qos,
                     raw=key in ("camera", "cloud")))
         except Exception as exc:
             for sub in new:
@@ -195,9 +209,21 @@ class ReadOnly:
         self.revision += 1
 
     async def spin(self):
-        while True:
-            self.ros.spin_once(self.node, timeout_sec=0)
-            await asyncio.sleep(.001)
+        from rclpy.executors import SingleThreadedExecutor
+        executor = SingleThreadedExecutor()
+        executor.add_node(self.node)
+        try:
+            while True:
+                async with self.spin_lock:
+                    # DDS wakes on data. Bound the wait for reconfiguration and exit.
+                    wait = asyncio.create_task(asyncio.to_thread(executor.spin_once, timeout_sec=.1))
+                    try:
+                        await asyncio.shield(wait)
+                    except asyncio.CancelledError:
+                        await wait
+                        raise
+        finally:
+            executor.shutdown()
 
     def snapshot(self):
         now = time.monotonic()

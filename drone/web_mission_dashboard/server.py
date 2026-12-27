@@ -2,15 +2,18 @@
 import argparse
 import asyncio
 import signal
+import time
 import logging
 from topics import Change, Profile, ReadOnly, TYPES, defaults
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
+from telemetry import ProcessStats
+from node_manager import NodeManager
 from mission import Demo, Edit, Scene
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -30,6 +33,8 @@ def create_app(ros=False, profile=None, warehouse=False, gazebo=False, record_di
             source = Warehouse(gazebo)
         else:
             source = ReadOnly(profile) if ros else Demo()
+        app.state.stats = ProcessStats()
+        app.state.planning = asyncio.Lock()
         app.state.saved = None
         if state_file and not ros and state_file.exists():
             try:
@@ -39,6 +44,8 @@ def create_app(ros=False, profile=None, warehouse=False, gazebo=False, record_di
                 logging.exception("Unable to restore warehouse")
                 app.state.saved = False
         app.state.source = source
+        mode = "ros" if ros else "gazebo" if gazebo else "warehouse" if warehouse else "demo"
+        app.state.nodes = NodeManager(source, mode)
         task = asyncio.create_task(source.spin())
         recorder = None
         try:
@@ -76,6 +83,19 @@ def create_app(ros=False, profile=None, warehouse=False, gazebo=False, record_di
     def index():
         return FileResponse(STATIC / "index.html")
 
+    @app.get("/api/analysis")
+    async def analysis(session: str = "", after: int = 0):
+        source = app.state.source
+        nodes = app.state.nodes
+        demo = None if ros else source.mission.demo if warehouse or gazebo else source
+        feeds = source.feeds.values() if ros else ([nodes.odom] if warehouse or gazebo else [])
+        now = time.monotonic()
+        topics = [dict(topic=f.binding.topic, **f.read(now)[1]) for f in feeds]
+        recording = demo.recorder.read(session,after) if demo else None
+        return JSONResponse(dict(process=app.state.stats.read(),topics=topics,
+                                 plan=round(demo.plan_ms,2) if demo else None,
+                                 recording=recording), headers={"Cache-Control":"no-store"})
+
     @app.get("/api/topics")
     async def topics():
         src = app.state.source
@@ -90,7 +110,7 @@ def create_app(ros=False, profile=None, warehouse=False, gazebo=False, record_di
             raise HTTPException(403)
         if app.state.recorder and app.state.recorder.returncode is None:
             raise HTTPException(409, "錄製中，請先停止伺服器再切換訂閱")
-        app.state.source.apply(edit)
+        await app.state.source.reconfigure(edit)
         return {"revision": app.state.source.revision}
 
     @app.post("/api/preview")
@@ -108,7 +128,15 @@ def create_app(ros=False, profile=None, warehouse=False, gazebo=False, record_di
     async def scene(edit: Edit, request: Request):
         if ros or request.headers.get("origin") != "http://" + request.headers["host"]:
             raise HTTPException(403)
-        app.state.source.edit(edit)
+        source = app.state.source
+        demo = source.mission.demo if warehouse or gazebo else source
+        async with app.state.planning:
+            if demo.revision != edit.revision:
+                raise HTTPException(409, "場景已更新")
+            geometry = demo.validate(edit.scene)
+            await asyncio.to_thread(geometry.prepare)
+            # The mission can move or reset while this edit is being prepared.
+            demo.edit(edit,geometry)
         if state_file:
             try:
                 state_file.parent.mkdir(exist_ok=True, parents=True)
@@ -127,6 +155,30 @@ def create_app(ros=False, profile=None, warehouse=False, gazebo=False, record_di
             raise HTTPException(403)
         app.state.source.action(op)
         return {"accepted": True}
+
+    @app.websocket("/ws/nodes")
+    async def node_graph(ws: WebSocket):
+        if ws.headers.get("origin") != "http://" + ws.headers["host"]:
+            return await ws.close()
+        await ws.accept()
+        compact = ws.query_params.get("delta") == "1"
+        previous = None
+        try:
+            while True:
+                if await ws.receive_text() != "scan":
+                    return await ws.close(code=1008)
+                try:
+                    graph = await app.state.nodes.snapshot()
+                except Exception:
+                    logging.exception("ROS graph discovery failed")
+                    graph = {"error": "無法讀取 ROS 2 Graph"}
+                revision = graph.get("revision")
+                if compact and revision is not None and previous == revision:
+                    del graph["nodes"]
+                previous = revision
+                await ws.send_json(graph)
+        except WebSocketDisconnect:
+            pass
 
     @app.websocket("/ws")
     async def stream(ws: WebSocket):

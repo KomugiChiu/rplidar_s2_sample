@@ -1,12 +1,15 @@
 """Read-only demo odometry health + bounded in-memory benchmark."""
 import math
 import time
+import signal
+from threading import Event
 from dataclasses import dataclass
 
 import rclpy
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from rclpy.qos import qos_profile_sensor_data
 
 
@@ -70,10 +73,15 @@ class SafetyMonitor(Node):
 
 
 if __name__ == "__main__":
-    rclpy.init()
+    # Finish the current callback before destroying the ROS context.
+    stop = Event()
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = SafetyMonitor()
     try:
-        rclpy.spin(node)
+        while rclpy.ok() and not stop.is_set():
+            rclpy.spin_once(node, timeout_sec=.1)
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
     finally:
