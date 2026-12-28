@@ -17,7 +17,7 @@ const warehouseMap = (() => {
     attr(node,'display',visible?'inline':'none')
   }
   // Keep receiving the latest synthetic pose, but don't repaint an obscured map.
-  let deferred
+  let deferred, pending, delay, lastPaint=-Infinity
   const panels=[document.getElementById('nodePanel'),document.getElementById('analysisPanel')]
   const covered=()=>document.hidden||panels.some(panel=>panel.open)
   function resume(){
@@ -26,7 +26,8 @@ const warehouseMap = (() => {
   for(const panel of panels)panel.addEventListener('close',resume)
   document.addEventListener('visibilitychange',resume)
   function clear(){
-    deferred=null
+    deferred=pending=null
+    clearTimeout(delay)
     cancelAnimationFrame(frame)
     previous=source=sceneKey=pointKey=cellKey=revision=undefined
     trail=[]
@@ -115,8 +116,11 @@ const warehouseMap = (() => {
     if(l.trail)line(group.trail,d.trail,point)
     show(group.drone,true)
   }
-  function draw(d){
-    if(d.source==='demo'&&covered()){
+  function draw(d,force=false){
+    clearTimeout(delay)
+    pending=null
+    if(covered()){
+
       cancelAnimationFrame(frame)
       previous=null
       deferred=d
@@ -125,25 +129,40 @@ const warehouseMap = (() => {
     deferred=null
     if(source!==d.source)mount(d.source)
     setText($('coords'),d.pos?'E '+fmt(d.pos[0])+'   N '+fmt(d.pos[1])+' m':'—')
-    if(source!=='demo')return telemetry(d)
+    const period=1000/perfUI.fps()
+    const due=lastPaint+period-performance.now()
+    if(!force&&due>1&&previous?.revision===d.revision&&previous?.state===d.state&&
+       (d.source==='demo'||!!previous.pos===!!d.pos)){
+      pending=d
+      delay=setTimeout(()=>draw(pending,true),due)
+      return
+    }
+    if(source!=='demo'){
+      previous=d
+      lastPaint=performance.now()
+      perfUI.paint()
+      return telemetry(d)
+    }
     const world=editorUI.world()
     if(world)world.render(d,editorUI.layers)
     else warehouse(d)
     cancelAnimationFrame(frame)
     const from=previous
     const start=performance.now()
-    const animate=from&&from.world===world&&from.revision===d.revision&&from.state===d.state&&
+    const animate=perfUI.smooth()&&period<95&&from&&from.world===world&&from.revision===d.revision&&from.state===d.state&&
       d.t>from.t&&d.t-from.t<=.25&&!reduced.matches&&!document.hidden
     previous={...d,world}
-    let next=start+30
+    let next=start
     function move(now){
-      if(editorUI.world()!==world)return
-      if(animate&&now<next){
+      if(editorUI.world()!==world||covered()||pending)return
+      if(animate&&now<next-1){
         frame=requestAnimationFrame(move)
         return
       }
-      next+=30
-      const f=animate?Math.min(1,Math.max(0,(now-start)/90)):1
+      next+=period
+      lastPaint=now
+      perfUI.paint()
+      const f=animate?Math.min(1,Math.max(0,(now-start+period)/90)):1
       const pos=f===1?d.pos:d.pos.map((v,i)=>from.pos[i]+(v-from.pos[i])*f)
       const truck=f===1?d.truck:from.truck+(d.truck-from.truck)*f
       if(world)world.move(pos,truck,d.yaw)

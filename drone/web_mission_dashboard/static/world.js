@@ -115,11 +115,12 @@ export function create(host){
  block(drone,0,0,.02,.58,.37,.25,0xe1f3fa)
  block(drone,.29,0,.06,.12,.35,.19,0x00caa6)
  const margin=block(scene,11,0,.02,2.8,3.8,.02,0xffa244,0,.25)
- let cellKey,dirty=true
+ let cellKey,dirty=true,previousCells,previousTrack,previousRoute
  function render(d,l){
    const signature=JSON.stringify([d.revision,l])
    if(signature!==key){build(d,l);key=signature;last=null}
-   if(last===d.t)return
+   if(last===d.t&&previousCells===d.cells&&previousTrack===d.track&&previousRoute===d.route)return
+   previousCells=d.cells;previousTrack=d.track;previousRoute=d.route
    last=d.t;dirty=true
    fork.visible=l.truck
    margin.visible=l.margin

@@ -228,9 +228,9 @@ const editorUI=(()=>{
  get('home').onclick=()=>space?three.home():camera([0,0,900,458])
  get('layers').onclick=()=>get('layerPanel').hidden=!get('layerPanel').hidden
  function flat(){
-   space=false;get('world').hidden=true;view.removeAttribute('hidden')
+   space=false;perfUI.world(false);get('world').hidden=true;view.removeAttribute('hidden')
    get('gesture').textContent='滾輪縮放 · 拖曳平移';refresh()
-   if(data)warehouseMap.draw(data)
+   if(data)warehouseMap.draw(data,true)
  }
  get('flat').onclick=flat
  get('space').onclick=async()=>{
@@ -239,8 +239,8 @@ const editorUI=(()=>{
      three??=(await import('./world.js')).create(get('world'))
      if(!data)return
      get('world').hidden=false;view.setAttribute('hidden','')
-     space=true;refresh();get('gesture').textContent='拖曳旋轉 · 切回 2D 編輯'
-     if(data)warehouseMap.draw(data)
+     space=true;perfUI.world(true);refresh();get('gesture').textContent='拖曳旋轉 · 切回 2D 編輯'
+     if(data)warehouseMap.draw(data,true)
    }catch(e){flat();say('無法開啟 3D：'+e.message,true)}
  }
  view.onpointerdown=e=>{
@@ -375,7 +375,7 @@ const editorUI=(()=>{
    if(repaint||!data)return
    repaint=requestAnimationFrame(()=>{
      repaint=0
-     if(data)warehouseMap.draw(data)
+     if(data)warehouseMap.draw(data,true)
    })
  }
  for(const type of ['click','input','change','keydown','pointerdown','pointerup','pointercancel']){

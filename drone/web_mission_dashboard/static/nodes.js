@@ -128,7 +128,7 @@
     el('nodeSearch').disabled=demo
     el('nodeGrid').hidden=demo
     el('nodeMode').textContent=demo?'純 Demo 未啟動 ROS 2。以 --warehouse、--gazebo 或 --ros 啟動即可查看節點。':
-      result.mode+' · 探索來源 '+result.observer+' · 每 2 秒更新'
+      result.mode+' · 探索來源 '+result.observer+(document.getElementById('autoNodes').checked?' · 每 2 秒更新':' · 手動更新')
     if(demo){el('nodeSummary').textContent='未連接 ROS 2';return}
     const current=new Set(result.nodes.map(r=>r.name))
     for(const [name] of known)if(!current.has(name))known.set(name,{name,offline:true})
@@ -153,7 +153,7 @@
       watchdog=null
       const result=JSON.parse(e.data)
       update(result)
-      if(result.mode!=='demo')timer=setTimeout(scan,2000)
+      if(result.mode!=='demo'&&el('autoNodes').checked)timer=setTimeout(scan,2000)
     }
     ws.onclose=()=>{
       if(ws!==socket)return

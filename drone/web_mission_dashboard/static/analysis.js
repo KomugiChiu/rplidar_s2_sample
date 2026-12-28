@@ -30,7 +30,7 @@
     return {canvas,output,unit,color,value}
   })
 
-  let frames=[], scenes={}, session='', index=0, live=true, playing=false
+  let recording=true, frames=[], scenes={}, session='', index=0, live=true, playing=false
   let animation, timer, request, playTime, lastTime
   function context(canvas,w,h){
     const ratio=Math.min(2,devicePixelRatio)
@@ -70,7 +70,11 @@
     ctx.strokeStyle='#54efd0'
     ctx.lineWidth=.105
     ctx.beginPath()
-    for(let i=0;i<=index;i++)ctx.lineTo(frames[i].pos[0],frames[i].pos[1])
+    for(let i=0;i<=index;i++){
+      const point=frames[i]
+      if(point.resumed)ctx.moveTo(point.pos[0],point.pos[1])
+      else ctx.lineTo(point.pos[0],point.pos[1])
+    }
     ctx.stroke()
     ctx.save()
     ctx.scale(1,-1)
@@ -117,7 +121,7 @@
         const v=c.value(f)
         if(v==null){gap=true;continue}
         const x=fraction(f)*w
-        if(gap)ctx.moveTo(x,y(v))
+        if(gap||f.resumed)ctx.moveTo(x,y(v))
         else ctx.lineTo(x,y(v))
         gap=false
       }
@@ -133,7 +137,7 @@
     seek.setAttribute('aria-valuetext',stamp(f.t))
     el('atTime').textContent=stamp(f.t)
     el('endTime').textContent=stamp(frames.at(-1).t)
-    el('replayMode').textContent=live?'● 即時':'◷ 回放'
+    el('replayMode').textContent=live?(recording?'● 即時':'錄製已停'):'◷ 回放'
     el('replayMode').classList.toggle('review',!live)
     el('replayStage').textContent=phases[f.phase]+(f.phase==='ready'?'':' · '+f.stage)
     el('replayXY').textContent='E '+fmt(f.pos[0])+'  N '+fmt(f.pos[1])+' m'
@@ -163,6 +167,7 @@
     lastTime=now
     const previous=index
     while(index+1<frames.length&&frames[index+1].t<=playTime)index++
+    if(frames[index+1]?.resumed)playTime=frames[index+1].t
     if(index===frames.length-1)stop()
     else animation=requestAnimationFrame(play)
     if(index!==previous||!playing)paint()
@@ -194,7 +199,8 @@
       session=data.session
       live=true
     }
-    if(!data.frames.length)return
+    recording=data.enabled
+    if(!data.frames.length){if(frames.length&&live)paint();return}
     const remove=frames.length?data.first-frames[0].id:0
     if(remove>0){
       frames.splice(0,remove)
@@ -226,9 +232,9 @@
         span.textContent=feed.topic+' · '+number(feed.hz,'Hz')+' · '+health[feed.state]
         return span
       }))
-      el('recording').hidden=!data.recording
+      el('recording').hidden=!data.recording||(!data.recording.frames.length&&(data.recording.reset||!frames.length))
       el('analysisNote').textContent='CPU 以單核心為 100%。'+(data.recording?
-        '保留最近 6,000 幀、最多 32 版場景。重設任務後清空。':'ROS 2 唯讀模式僅顯示即時效能和已訂閱的 Topic。')
+        (data.recording.enabled?'':'已停止錄製。')+'保留最近 6,000 幀、最多 32 版場景。重設任務後清空。':'ROS 2 唯讀模式僅顯示即時效能和已訂閱的 Topic。')
       if(data.recording)merge(data.recording)
       el('analysisStatus').textContent='效能即時更新'
       el('analysisStatus').className=''
@@ -250,6 +256,8 @@
     stop()
   }
   el('analysis').onclick=()=>{
+    el('trends').hidden=!el('showCharts').checked
+    el('analysisGrid').classList.toggle('noCharts',el('trends').hidden)
     panel.showModal()
     el('analysisStatus').textContent='連線中'
     poll()

@@ -43,10 +43,23 @@ class Recorder:
         self.capacity, self.max_scenes = capacity, max_scenes
         self.frames = deque()
         self.scenes = {}
+        self.enabled = True
+        self.gap = False
         self.serial = 0
         self.last_key = None
 
+    def switch(self, demo, enabled):
+        if self.enabled == enabled:
+            return
+        self.enabled = enabled
+        self.last_key = None
+        self.gap = enabled
+        if enabled:
+            self.capture(demo)
+
     def capture(self, demo):
+        if not self.enabled:
+            return
         key = demo.revision, demo.phase, demo.stage
         last = self.frames[-1] if self.frames else None
         if last and key == self.last_key and demo.t-last['t'] < .099:
@@ -66,20 +79,21 @@ class Recorder:
             gap2 = min(gap2,distance2(demo.xy,a,b))
         velocity = demo.rates[:3]
         dt = demo.t-last['t'] if last else 0.
-        acceleration = math.dist(velocity,self.velocity)/dt if dt>1e-6 else None
+        acceleration = math.dist(velocity,self.velocity)/dt if dt>1e-6 and not self.gap else None
         self.velocity = velocity
         self.serial += 1
         self.frames.append(dict(id=self.serial,t=demo.t,rev=demo.revision,phase=demo.phase,
                                 stage=demo.stages[demo.stage],pos=(*demo.xy,demo.z),
                                 speed=demo.velocity,acc=acceleration,yaw=demo.yaw,
-                                gap=math.sqrt(gap2),truck=demo.ty))
+                                gap=math.sqrt(gap2),truck=demo.ty, resumed=self.gap))
+        self.gap = False
         while len(self.frames)>self.capacity or len(self.scenes)>self.max_scenes:
             old = self.frames.popleft()
             if old['rev'] != self.frames[0]['rev']:
                 del self.scenes[old['rev']]
 
     def read(self, session, after):
-        first = self.frames[0]['id']
+        first = self.frames[0]['id'] if self.frames else 1
         reset = session != self.session or not first-1 <= after <= self.serial
         if reset:
             after = first-1
@@ -93,5 +107,5 @@ class Recorder:
         revisions = {frame['rev'] for frame in frames}
         if not reset and after >= first:
             revisions.discard(self.frames[after-first]['rev'])
-        return dict(session=self.session,reset=reset,first=first,frames=frames,
+        return dict(enabled=self.enabled,session=self.session,reset=reset,first=first,frames=frames,
                     scenes={rev:self.scenes[rev] for rev in revisions})

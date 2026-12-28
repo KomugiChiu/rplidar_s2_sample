@@ -200,7 +200,7 @@ class Demo:
         return self.forklift.y
 
     def __init__(self, scene=None, revision=0, forklift=None, landing_gate=None,
-                 flight: FlightInterface | None = None):
+                 flight: FlightInterface | None = None, recording=True):
         self.flight = flight if flight is not None else MockFlight()
         self.hold()
         self.fault = None
@@ -226,6 +226,7 @@ class Demo:
         self.blocked = False
         self.plan()
         self.recorder = Recorder()
+        self.recorder.enabled = recording
         self.recorder.capture(self)
 
     def log(self, msg):
@@ -353,7 +354,7 @@ class Demo:
     def action(self, op):
         self.tick(time.monotonic())
         if op == "reset" and self.state in ("paused", "done", "aborted", "fault"):
-            Demo.__init__(self, self.scene, self.revision+1, self.forklift, self.landing_gate, self.flight)
+            Demo.__init__(self, self.scene, self.revision+1, self.forklift, self.landing_gate, self.flight, self.recorder.enabled)
             return
         if op=="start" and self.failure:
             raise HTTPException(409,"航線受阻："+self.failure)
@@ -539,12 +540,14 @@ class Demo:
             self.tick(time.monotonic())
             await asyncio.sleep(.05)
 
-    def snapshot(self):
+    def snapshot(self, layers=None):
+        layers = {"path", "trail", "cells", "track"} if layers is None else layers
         return dict(source="demo", phase=self.phase, fault=self.fault, state=self.state, t=self.t, pos=(*self.xy,self.z),
                     speed=self.velocity if self.state in ("running","landing") else 0,
                     events=self.events, skipped=self.skipped, stage=self.stage, stages=self.stages, points=self.points,
-                    track=[*self.track,(*self.xy,self.z)], yaw=self.yaw,
-                    altitudes=self.altitudes.copy(),
-                    cells=sorted(self.cells), failure=self.failure, estimate=self.estimate,
+                    track=[*self.track,(*self.xy,self.z)] if "track" in layers else [], yaw=self.yaw,
+                    altitudes=self.altitudes.copy() if "path" in layers else [],
+                    cells=sorted(self.cells) if "cells" in layers else [], failure=self.failure, estimate=self.estimate,
                     scene=self.scene.model_dump(), revision=self.revision, truck=self.ty,
-                    blocked=self.blocked, route=[self.xy,*self.route], trail=[*self.trail,self.xy])
+                    blocked=self.blocked, route=[self.xy,*self.route] if "path" in layers else [],
+                    trail=[*self.trail,self.xy] if "trail" in layers else [])

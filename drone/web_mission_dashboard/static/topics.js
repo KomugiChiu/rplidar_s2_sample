@@ -1,7 +1,7 @@
 const topicUI=(()=>{
   const el=id=>document.getElementById(id)
   const dialog=el('manager')
-  const titles={position:'定位 *',status:'飛行模式',global_path:'全域路徑',local_path:'局部路徑',battery:'電池',camera:'前視相機',cloud:'點雲',target:'降落目標'}
+  const titles={position:'定位 *',status:'飛行模式',global_path:'全域路徑',local_path:'局部路徑',battery:'電池',camera:'前視相機',cloud:'點雲',scan:'雷射掃描',depth:'深度影像',imu:'IMU',map:'地圖資訊',diagnostics:'診斷摘要',target:'降落目標'}
   let config,latest,rows={}
   const hint=(msg,warning=false)=>{
     el('notice').textContent=msg
@@ -94,9 +94,9 @@ const topicUI=(()=>{
       else if(binding?.topic!==input.value||binding?.type!==type.value){
         if(input.value||binding)s='未套用'
       }else if(d?.revision!==config.revision)s='請重新掃描'
-      else if(h)s=({waiting:'等待資料',stale:'逾時',invalid:'座標或值無效'})[h.state]??(h.hz==null?'已收到':h.hz.toFixed(1)+' Hz')
+      else if(h)s=({off:'按需關閉',waiting:'等待資料',stale:'逾時',invalid:'座標或值無效'})[h.state]??(h.hz==null?'已收到':h.hz.toFixed(1)+' Hz')
       setText(output,s)
-      output.classList.toggle('warn',!s.includes('Hz')&&s!=='—')
+      output.classList.toggle('warn',!s.includes('Hz')&&s!=='—'&&s!=='按需關閉')
     }
   }
   el('topics').onclick=()=>{dialog.showModal();scan(false)}

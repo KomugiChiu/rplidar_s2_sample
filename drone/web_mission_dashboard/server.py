@@ -1,23 +1,47 @@
 """Local mission display. Optional warehouse publishers, no flight commands."""
 import argparse
+from typing import Literal
+from camera_jpeg import Frame
 import asyncio
 import signal
 import time
 import logging
-from topics import Change, Profile, ReadOnly, TYPES, defaults
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
+from pydantic import BaseModel, ConfigDict, Field
+from topics import Change, Profile, ReadOnly, TYPES, OPTIONAL, SENSORS, defaults
 from telemetry import ProcessStats
 from node_manager import NodeManager
 from mission import Demo, Edit, Scene
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect, WebSocketException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 STATIC = Path(__file__).parent / "static"
+
+
+class View(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    hz: int = Field(ge=1, le=20)
+    sensor_hz: int = Field(ge=1, le=10)
+    keys: list[str] = Field(max_length=16)
+    layers: list[str] = Field(max_length=4)
+    stats: bool
+    mode: Literal["eco", "standard", "show", "custom"] = "standard"
+    quality: int = Field(default=55, ge=10, le=100)
+
+    @property
+    def jpeg_quality(self):
+        return {"eco":40, "standard":55, "show":70, "custom":self.quality}[self.mode]
+
+
+class Recording(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    enabled: bool
+    session: str
 
 
 def create_app(ros=False, profile=None, warehouse=False, gazebo=False, record_dir=None, state_file=None):
@@ -95,6 +119,17 @@ def create_app(ros=False, profile=None, warehouse=False, gazebo=False, record_di
         return JSONResponse(dict(process=app.state.stats.read(),topics=topics,
                                  plan=round(demo.plan_ms,2) if demo else None,
                                  recording=recording), headers={"Cache-Control":"no-store"})
+
+    @app.post("/api/replay")
+    async def toggle_recording(edit: Recording, request: Request):
+        if ros or request.headers.get("origin") != "http://" + request.headers["host"]:
+            raise HTTPException(403)
+        source = app.state.source
+        demo = source.mission.demo if warehouse or gazebo else source
+        if edit.session != demo.recorder.session:
+            raise HTTPException(409, "任務已重設")
+        demo.recorder.switch(demo, edit.enabled)
+        return {"enabled": demo.recorder.enabled}
 
     @app.get("/api/topics")
     async def topics():
@@ -185,30 +220,107 @@ def create_app(ros=False, profile=None, warehouse=False, gazebo=False, record_di
         if ws.headers.get("origin") != "http://" + ws.headers["host"]:
             return await ws.close()
         await ws.accept()
-        # Only opt-in viewers merge deltas. Each connection starts with a full frame.
+        managed = ws.query_params.get("managed") == "1"
         compact = ws.query_params.get("delta") == "1"
+        source = app.state.source
+        demo = None if ros else source.mission.demo if warehouse or gazebo else source
         previous = {}
+        until = next_preview = 0.
+        view = None
+        samples = {}
+        stats = {}
+        sample_revision = None
+        keys, layers, hz = OPTIONAL, None, 10
+
+        async def read_view():
+            message = await ws.receive()
+            if message["type"] == "websocket.disconnect":
+                raise WebSocketDisconnect()
+            return message.get("text")
+
+        async def configure(raw):
+            nonlocal keys, layers, hz, view, until, next_preview
+            if not isinstance(raw, str) or len(raw) > 2048:
+                raise WebSocketException(code=1008)
+            try:
+                updated = View.model_validate_json(raw)
+            except ValueError as exc:
+                raise WebSocketException(code=1008) from exc
+            wanted = set(updated.keys)
+            if not wanted <= OPTIONAL or not set(updated.layers) <= {"cells","trail","track","path"}:
+                raise WebSocketException(code=1008)
+            if ros and (view is None or wanted != keys or (updated.sensor_hz, updated.hz) != (view.sensor_hz, view.hz)):
+                await source.watch(ws, wanted, min(updated.hz, updated.sensor_hz))
+            keys, layers, hz, view = wanted, set(updated.layers), updated.hz, updated
+            until = next_preview = 0.
+
         try:
+            if managed:
+                await configure(await asyncio.wait_for(read_view(), 5))
+            elif ros:
+                await source.watch(ws, keys, 1)
             while True:
-                data = app.state.source.snapshot()
+                if ros:
+                    data = source.snapshot(keys)
+                else:
+                    data = demo.snapshot(layers)
+                    if warehouse or gazebo:
+                        data["warehouse"] = source.status
+                    if compact:
+                        data["events"] = demo.history
+                    if managed:
+                        data["replay"] = dict(enabled=demo.recorder.enabled, session=demo.recorder.session)
                 data["saved"] = app.state.saved
                 recorder = app.state.recorder
                 if recorder:
                     data["recording"] = recorder.returncode is None
+                now = time.monotonic()
+                if managed and ros:
+                    if sample_revision != source.revision:
+                        next_preview = 0.
+                        sample_revision = source.revision
+                    if now >= next_preview:
+                        samples = {}
+                        for k in keys & SENSORS & source.feeds.keys():
+                            sample = source.feeds[k].sample
+                            if isinstance(sample, Frame):
+                                sample = sample.jpeg(view.jpeg_quality)
+                            if sample is not None:
+                                samples[k] = sample
+                        next_preview = now + 1/view.sensor_hz
+                    data["samples"] = {k:v for k,v in samples.items()
+                                       if data["health"][k]["state"] == "ok"}
+                if managed and view.stats:
+                    if now >= until:
+                        stats = app.state.stats.read().copy()
+                        if ros:
+                            stats.update(refs=source.counts(), active=len(source.subs),
+                                         pending=sorted(source.expires))
+                        until = now + 1
+                    data["stats"] = stats
                 if compact:
-                    if not ros:
-                        source = app.state.source
-                        demo = source.mission.demo if warehouse or gazebo else source
-                        data["events"] = demo.history
-                    # Snapshot containers are replaced, not mutated, between frames.
                     changes = {k:v for k,v in data.items() if k not in previous or previous[k]!=v}
                     previous = data
-                    await ws.send_json(changes)
-                else:
-                    await ws.send_json(data)
-                await asyncio.sleep(.1)
+                    data = changes
+                await ws.send_json(data)
+                if not managed:
+                    await asyncio.sleep(1/hz)
+                    continue
+                try:
+                    raw = await asyncio.wait_for(read_view(), 1/hz)
+                except asyncio.TimeoutError:
+                    continue
+                await configure(raw)
         except WebSocketDisconnect:
             pass
+        except asyncio.TimeoutError:
+            await ws.close(code=1008)
+        except HTTPException as exc:
+            await ws.send_json({"viewError": exc.detail})
+            await ws.close(code=1011)
+        finally:
+            if ros:
+                source.forget(ws)
     return app
 
 

@@ -8,6 +8,8 @@ from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from previews import preview
+
 PX = "px4_msgs/msg/VehicleLocalPosition"
 STATUS = "px4_msgs/msg/VehicleStatus"
 ODOM = "nav_msgs/msg/Odometry"
@@ -24,9 +26,19 @@ TYPES = {
     "camera": ["sensor_msgs/msg/Image", "sensor_msgs/msg/CompressedImage"],
     "cloud": ["sensor_msgs/msg/PointCloud2"],
     "target": [POSE],
+    "scan": ["sensor_msgs/msg/LaserScan"],
+    "depth": ["sensor_msgs/msg/Image"],
+    "imu": ["sensor_msgs/msg/Imu"],
+    "map": ["nav_msgs/msg/OccupancyGrid"],
+    "diagnostics": ["diagnostic_msgs/msg/DiagnosticArray"],
 }
 TIMEOUT = dict(position=.3, status=1.5, global_path=10, local_path=2,
-               battery=5, camera=2, cloud=2, target=1)
+               battery=5, camera=2, cloud=2, target=1,
+               scan=1, depth=2, imu=1, map=60, diagnostics=5)
+CORE = {"position", "battery", "status"}
+OPTIONAL = TYPES.keys() - CORE
+SENSORS = OPTIONAL - {"global_path", "local_path", "target"}
+GRACE = 3.
 
 
 class Strict(BaseModel):
@@ -80,7 +92,7 @@ def xyz(p):
 
 
 def convert(key, kind, msg, frame):
-    if key in ("camera", "cloud"):
+    if key in SENSORS:
         return True
     if kind == STATUS:
         return msg.nav_state
@@ -126,10 +138,25 @@ class Feed:
         self.key, self.binding, self.frame = key, binding, frame
         self.times = deque(maxlen=500)
         self.value = None
+        self.sample = None
+        self.sample_time = -math.inf
+        self.rate = 0
 
     def receive(self, msg):
         self.times.append(time.monotonic())
         self.value = convert(self.key, self.binding.type, msg, self.frame)
+        if self.key in SENSORS and self.rate and self.times[-1]-self.sample_time >= 1/self.rate:
+            self.sample = preview(self.key, msg)
+            self.sample_time = self.times[-1]
+            if self.key == "imu":
+                # Preserve identical samples in the trend even when delta encoding.
+                self.sample["time"] = self.sample_time
+
+    def set_rate(self, hz):
+        self.rate = hz
+        if not hz:
+            self.sample = None
+            self.sample_time = -math.inf
 
     def read(self, now):
         if not self.times:
@@ -160,23 +187,31 @@ class ReadOnly:
         rclpy.init(args=[])
         self.node = rclpy.create_node("dashboard_bridge_node")
         self.spin_lock = asyncio.Lock()
-        self.subs = []
+        self.subs = {}
+        self.feeds = {}
+        self.viewers = {}
+        self.expires = {}
         self.revision = 0
         self.apply(Change(revision=0, profile=profile or defaults(self.classes)))
 
     def graph(self):
         return dict(self.node.get_topic_names_and_types())
 
-    def receiver(self, feed):
+    def receiver(self, topic, token):
         loop = asyncio.get_running_loop()
 
+        def dispatch(msg):
+            # Ignore callbacks queued before a profile switch or delayed removal.
+            if self.subs.get(topic, (None,))[0] is token:
+                for feed in self.feeds.values():
+                    if feed.binding.topic == topic:
+                        feed.receive(msg)
+
         def receive(msg):
-            # Keep all Feed reads and writes on the HTTP event loop.
-            loop.call_soon_threadsafe(feed.receive, msg)
+            loop.call_soon_threadsafe(dispatch, msg)
         return receive
 
     async def reconfigure(self, edit):
-        # Never destroy subscriptions while the executor is waiting on them.
         async with self.spin_lock:
             self.apply(edit)
 
@@ -184,29 +219,86 @@ class ReadOnly:
         if edit.revision != self.revision:
             raise HTTPException(409, "其他分頁已變更設定，請重新掃描")
         graph = self.graph()
-        feeds = {}
-        for key, b in edit.profile.bindings.items():
+        for b in edit.profile.bindings.values():
             if b.type not in self.classes:
                 raise HTTPException(422, f"本機缺少 {b.type}")
             if any(k != b.type for k in graph.get(b.topic, [])):
                 raise HTTPException(422, f"{b.topic} 訊息型別衝突")
-            feeds[key] = Feed(key, b, edit.profile.frame)
-        new = []
-        try:
-            for key, feed in feeds.items():
-                b = feed.binding
-                new.append(self.node.create_subscription(
-                    self.classes[b.type], b.topic, self.receiver(feed), self.qos,
-                    raw=key in ("camera", "cloud")))
-        except Exception as exc:
-            for sub in new:
-                self.node.destroy_subscription(sub)
-            raise HTTPException(422, "無法建立訂閱，保留原設定") from exc
-        for sub in self.subs:
-            self.node.destroy_subscription(sub)
-        self.subs, self.feeds = new, feeds
+        self.sync(edit.profile, reset=True)
         self.profile = edit.profile
         self.revision += 1
+
+    def demand(self, key):
+        return max((hz for keys, hz in self.viewers.values() if key in keys), default=0)
+
+    def counts(self):
+        return {key:sum(key in keys for keys, _ in self.viewers.values())
+                for key in self.profile.bindings if key in OPTIONAL}
+
+    async def watch(self, owner, keys, rate):
+        async with self.spin_lock:
+            old = self.viewers.get(owner)
+            self.viewers[owner] = (keys, rate)
+            try:
+                self.sync(self.profile)
+            except Exception:
+                if old is None:
+                    del self.viewers[owner]
+                else:
+                    self.viewers[owner] = old
+                raise
+
+    def forget(self, owner):
+        # Called even on cancellation. Leave DDS removal to the next locked sync.
+        self.viewers.pop(owner, None)
+        for key, feed in self.feeds.items():
+            if key in CORE:
+                continue
+            feed.set_rate(self.demand(key))
+            if not feed.rate:
+                self.expires.setdefault(key, time.monotonic()+GRACE)
+
+    def sync(self, profile, reset=False):
+        now = time.monotonic()
+        feeds, rates, expires = {}, {}, {}
+        for key, b in profile.bindings.items():
+            rate = self.demand(key)
+            if key not in CORE and not rate:
+                if reset or key not in self.feeds:
+                    continue
+                deadline = self.expires.get(key, now+GRACE)
+                if deadline <= now:
+                    continue
+                expires[key] = deadline
+            rates[key] = rate
+            feeds[key] = (self.feeds[key] if not reset and key in self.feeds else
+                          Feed(key, b, profile.frame))
+
+        # One physical subscription per topic, including aliases in the profile.
+        new = {}
+        try:
+            for feed in feeds.values():
+                b = feed.binding
+                if b.topic in new:
+                    continue
+                if not reset and b.topic in self.subs:
+                    new[b.topic] = self.subs[b.topic]
+                    continue
+                token = object()
+                sub = self.node.create_subscription(
+                    self.classes[b.type], b.topic, self.receiver(b.topic, token), self.qos)
+                new[b.topic] = (token, sub)
+        except Exception as exc:
+            for topic, pair in new.items():
+                if self.subs.get(topic) is not pair:
+                    self.node.destroy_subscription(pair[1])
+            raise HTTPException(422, "無法建立訂閱，保留原設定") from exc
+        for topic, pair in self.subs.items():
+            if new.get(topic) is not pair:
+                self.node.destroy_subscription(pair[1])
+        for key, feed in feeds.items():
+            feed.set_rate(rates[key])
+        self.subs, self.feeds, self.expires = new, feeds, expires
 
     async def spin(self):
         from rclpy.executors import SingleThreadedExecutor
@@ -215,6 +307,8 @@ class ReadOnly:
         try:
             while True:
                 async with self.spin_lock:
+                    if self.expires and min(self.expires.values()) <= time.monotonic():
+                        self.sync(self.profile)
                     # DDS wakes on data. Bound the wait for reconfiguration and exit.
                     wait = asyncio.create_task(asyncio.to_thread(executor.spin_once, timeout_sec=.1))
                     try:
@@ -225,11 +319,16 @@ class ReadOnly:
         finally:
             executor.shutdown()
 
-    def snapshot(self):
+    def snapshot(self, keys=None):
+        if keys is None:
+            keys = self.feeds.keys() - self.expires.keys()
         now = time.monotonic()
         values, health = {}, {}
-        for key, feed in self.feeds.items():
-            values[key], health[key] = feed.read(now)
+        for key in self.profile.bindings:
+            if key in CORE or key in keys:
+                values[key], health[key] = self.feeds[key].read(now)
+            else:
+                health[key] = dict(state="off", hz=None)
         pos, speed = values["position"] or (None, None)
         return dict(source="ros", pos=pos, speed=speed, nav=values.get("status"),
                     battery=values.get("battery"), target=values.get("target"),

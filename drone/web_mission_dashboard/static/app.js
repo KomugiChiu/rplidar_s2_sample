@@ -68,23 +68,33 @@ $('controls').onclick=async e=>{
   }catch(e){lastState=null;editorUI.say(e.message,true)}finally{sending=false;lastState=null}
 }
 function connect(){
-  const ws=new WebSocket('ws://'+location.host+'/ws?delta=1')
+  const ws=new WebSocket('ws://'+location.host+'/ws?delta=1&managed=1')
   let snapshot={}
+  ws.onopen=()=>perfUI.start(ws)
   ws.onmessage=e=>{
+    perfUI.count(e.data)
     clearTimeout(watchdog)
     watchdog=setTimeout(()=>ws.close(),2000)
     setText($('connection'),'● 已連線')
     if($('connection').className!=='ok')$('connection').className='ok'
     const changes=JSON.parse(e.data)
+    if(changes.viewError){setText($('perfNotice'),changes.viewError);return}
     if(Object.keys(changes).length||lastState===null){
       snapshot={...snapshot,...changes}
-      render(snapshot)
+      if(!document.hidden&&(lastState===null||Object.keys(changes).some(k=>!['stats','samples','replay'].includes(k))))render(snapshot)
+      perfUI.update(snapshot,changes)
     }
   }
+  function visible(){
+    if(!document.hidden&&snapshot.source){render(snapshot);perfUI.update(snapshot,snapshot)}
+  }
+  document.addEventListener('visibilitychange',visible)
   ws.onclose=()=>{
+    document.removeEventListener('visibilitychange',visible)
     clearTimeout(watchdog)
     $('connection').className=''
     setText($('connection'),'離線 · 重連中')
+    perfUI.update(null)
     editorUI.sync(null)
     topicUI.refresh(null)
     lastState=null

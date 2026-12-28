@@ -3,6 +3,52 @@
 <link rel="stylesheet" href="/static/style.css">
 <header><div class="line"><svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 9L31 31M9 31L31 9"/><circle cx="9" cy="9" r="6"/><circle cx="31" cy="9" r="6"/><circle cx="9" cy="31" r="6"/><circle cx="31" cy="31" r="6"/></svg><b>FLIGHTDECK</b><span>Web Mission Dashboard</span></div><div class="line"><strong id="source">等待資料</strong><span id="connection" role="status">連線中</span></div></header>
 <main>
+<dialog id="perfPanel" aria-labelledby="perfTitle">
+ <div class="line"><h2 id="perfTitle">效能設定</h2><button id="perfClose">完成</button></div>
+ <div id="perfStats">
+  <div>伺服器 CPU<output id="perfCPU">—</output></div>
+  <div>常駐記憶體<output id="perfRAM">—</output></div>
+  <div>主圖更新<output id="perfFPS">—</output></div>
+  <div>主連線接收<output id="perfNet">—</output></div>
+ </div>
+ <div id="presets" class="tools" aria-label="效能模式">
+  <button data-preset="eco">省電</button><button data-preset="standard">標準</button>
+  <button data-preset="show">展示</button><button data-preset="custom">自訂</button>
+ </div>
+ <p>此分頁立即套用。CPU 以單核心為 100%，流量按主 WebSocket 訊息大小計算。靜止時主圖更新可為 0。</p>
+ <div class="perfRates">
+  <label>主圖上限 <output id="fpsLabel"></output><input id="fpsLimit" type="range" min="1" max="60"></label>
+  <label>狀態傳輸 <output id="hzLabel"></output><input id="wsLimit" type="range" min="1" max="20"></label>
+ </div>
+ <div class="switches">
+  <label><input type="checkbox" id="showStats"> 常駐效能列</label>
+  <label><input type="checkbox" id="autoNodes"> 節點定時掃描</label>
+  <label><input type="checkbox" id="showCharts"> 分析趨勢圖</label>
+ </div>
+ <div id="demoPerf" hidden>
+  <h3>倉庫視圖</h3>
+  <div class="switches">
+   <label><input type="checkbox" id="smooth"> 動畫內插</label>
+   <label><input type="checkbox" id="use3d"> 3D 倉庫</label>
+   <label><input type="checkbox" id="perfTrail"> 飛行軌跡</label>
+   <label><input type="checkbox" id="perfPath"> A* 航線</label>
+   <label><input type="checkbox" id="perfCells"> 占用格</label>
+   <label><input type="checkbox" id="perfMargin"> 膨脹範圍</label>
+  </div>
+  <h3>共用任務</h3>
+  <label><input type="checkbox" id="recordReplay"> 錄製任務回放</label>
+  <p>影響所有分頁，切換模式會保留此設定。關閉後保留既有資料，重設任務才會清空。</p>
+ </div>
+ <div id="rosPerf" hidden>
+  <h3>按需訂閱 <small id="refStatus"></small></h3>
+  <label>感測器預覽上限 <output id="sensorLabel"></output><input id="sensorLimit" type="range" min="1" max="10"></label>
+  <label>JPEG 品質 <output id="qualityLabel"></output><input id="jpegQuality" type="range" min="10" max="100" step="1"></label>
+  <p>預覽品質上限為 70。選「自訂」可調到 100。此設定只影響網頁預覽。</p>
+  <div class="switches" id="demands"></div>
+  <p>請先在 Topic Manager 綁定來源。數字代表要求此資料的分頁數。最後一頁關閉後等候 3 秒釋放，定位、模式、電池與獨立 rosbag2 錄製不受影響。</p>
+ </div>
+ <p id="perfNotice" role="status"></p>
+</dialog>
 <dialog id="analysisPanel" aria-labelledby="analysisTitle">
  <div class="line"><h2 id="analysisTitle">飛行分析</h2><span id="analysisStatus" role="status">連線中</span><button id="analysisClose">關閉</button></div>
  <div id="processStats">
@@ -55,7 +101,7 @@
   <button id="restore">還原目前設定</button>
  </div>
  <div id="bindings"></div>
- <p>定位、路徑與降落目標必須共用原點與座標系。PX4 的 NED 位置會轉成 ENU。相機和點雲僅計算接收頻率。</p>
+ <p>定位、路徑與降落目標必須共用原點與座標系。PX4 的 NED 位置會轉成 ENU。選用資料在「效能設定」開關。感測器預覽使用各自的原始座標。</p>
  <div class="tools">
   <button id="apply">套用訂閱</button>
   <button id="exportProfile">匯出設定</button>
@@ -64,7 +110,8 @@
  </div>
  <p id="notice" role="status"></p>
 </dialog>
-<div class="title"><div><small id="subtitle"></small><h1 id="mission">任務監控</h1></div><div class="tools"><button id="topics">Topic Manager</button><button id="nodes">Node Manager</button><button id="analysis">飛行分析</button><div id="controls"></div></div></div>
+<div class="title"><div><small id="subtitle"></small><h1 id="mission">任務監控</h1></div><div class="tools"><button id="topics">Topic Manager</button><button id="nodes">Node Manager</button><button id="analysis">飛行分析</button><button id="perf">效能設定</button><div id="controls"></div></div></div>
+<div id="perfBar" hidden></div>
 <section class="metrics" id="metrics"></section>
 <section id="editor" hidden>
 <nav id="tabs" class="tools">
@@ -116,5 +163,6 @@
  <button id="exportEvents" title="匯出符合搜尋條件的事件">匯出 CSV</button>
 </div><div id="events"></div></section></aside>
 </div>
+<div id="sensors" hidden></div>
 <footer id="note"></footer></main>
-<script src="/static/map.js"></script><script src="/static/editor.js"></script><script src="/static/topics.js"></script><script src="/static/events.js"></script><script src="/static/nodes.js"></script><script src="/static/analysis.js"></script><script src="/static/app.js"></script></html>
+<script src="/static/map.js"></script><script src="/static/editor.js"></script><script src="/static/topics.js"></script><script src="/static/events.js"></script><script src="/static/nodes.js"></script><script src="/static/analysis.js"></script><script src="/static/sensors.js"></script><script src="/static/performance.js"></script><script src="/static/app.js"></script></html>
