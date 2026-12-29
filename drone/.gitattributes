@@ -1,0 +1,3 @@
+outputs/demo-mode/arrivals.csv -text whitespace=cr-at-eol
+docs/11-onboarding/media/demo-mode/arrivals.csv -text whitespace=cr-at-eol
+docs/04-architecture/reference/research-review/*.html -text whitespace=-blank-at-eof

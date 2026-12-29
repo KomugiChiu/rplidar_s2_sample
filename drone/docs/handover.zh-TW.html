@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知識傳承一頁指南｜倉儲無人機</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112f42;--sea:#006c65;--line:#ccdadc;--mist:#edf5f3}
+body{margin:0;background:#f6f8f7;color:var(--ink);font:16px/1.65 system-ui,"Noto Sans TC",sans-serif}
+.wrap{width:min(1160px,92%);margin:auto}
+header{background:#102e42;color:white}
+header .wrap{position:relative;padding:35px 0 39px}
+header svg{position:absolute;right:0;top:50%;transform:translateY(-50%);width:32%;max-height:90%}
+.brand{font-size:14px;letter-spacing:.1em;color:#92e5d4;font-weight:650}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.3;letter-spacing:.03em;margin:10px 0}
+header p{max-width:64%;color:#dfedf3;font-size:17px}
+a{color:var(--sea);text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:#9a4815}
+a:focus-visible{outline:3px solid #d68d30;outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px;padding:15px 0;border-bottom:1px solid var(--line);font-size:15px}
+nav a{font-weight:650;text-decoration:none}
+nav a:last-child{margin-left:auto;background:var(--sea);color:white;padding:6px 15px;border-radius:5px}
+nav a:last-child:hover{background:#114749}
+section{margin:30px 0}
+h2{font-size:24px;line-height:1.4;letter-spacing:.01em}
+h2 span{display:inline-block;color:var(--sea);font:600 16px ui-monospace,monospace;vertical-align:middle;margin-right:12px}
+.intro{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:15px;flex-wrap:wrap}
+.intro p,small{font-size:14px;color:#486471}
+table{border-collapse:collapse;width:100%;background:white;line-height:1.55}
+th,td{text-align:left;border-bottom:1px solid var(--line);padding:13px 16px}
+thead th{font-size:14px;background:#deedea;color:#1f514e}
+tbody th{width:24%;font-size:17px;vertical-align:top}
+tbody th div{font-size:14px;font-weight:400;margin-top:3px}
+tbody th div a{display:inline-block;margin-right:.65em}
+td:nth-child(2){width:22%}
+td:nth-child(3){width:27%}
+tbody tr:hover{background:#f1faf7}
+aside{background:#fbf1e0;border-left:4px solid #ce8334;padding:15px 20px;margin-top:18px}
+aside strong{color:#7f4310;margin-right:10px}
+ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:18px 0}
+li{border-top:2px solid #278478;padding-top:12px}
+li p{margin-top:6px}
+h3{font-size:18px}
+footer{background:#e4efef;padding:22px 0;font-size:15px}
+footer strong{display:block;margin-bottom:4px}
+@media(max-width:880px){
+ header svg{width:25%}header p{max-width:73%}
+ table,tbody,th,td{display:block}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ tbody tr{display:block;border-top:2px solid #b4d0c9;padding:15px 18px}
+ tbody th,td:nth-child(2),td:nth-child(3){width:auto}
+ tbody th,td{padding:0;border:0}
+ tbody th{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 12px}
+ td{margin-top:8px;display:grid;grid-template-columns:4.8em 1fr}
+ td:before{font-weight:600;color:#37656a;font-size:14px;line-height:1.8}
+ td:nth-child(2):before{content:"為什麼"}
+ td:nth-child(3):before{content:"怎麼收集"}
+ td:nth-child(4):before{content:"怎麼驗收"}
+ ol{grid-template-columns:1fr;gap:18px}
+}
+@media(max-width:610px){
+ header .wrap{padding:24px 0}header svg{display:none}header p{max-width:100%;font-size:16px}
+ nav{gap:12px;font-size:14px}nav a:last-child{margin-left:0;padding:5px 8px}
+ h2{font-size:21px}section{margin:22px 0}tbody th{display:block}
+ tbody th div a{padding:4px 0}tbody tr{padding:13px}
+}
+@page{size:A4;margin:11mm}
+@media print{
+ body,header,footer{background:white;color:#102e42;font-size:9pt;line-height:1.45}
+ .wrap,header p{width:100%;max-width:none}
+ header .wrap,footer{padding:0}
+ header svg,nav{display:none}
+ .brand,header p,.intro p,small,tbody th div,thead th{color:#274d57;font-size:8.5pt}
+ h1{font-size:20pt;margin:3pt 0}h2{font-size:13pt}h3,tbody th{font-size:10pt}
+ section{margin:12pt 0}.intro{margin-bottom:6pt}
+ table,thead,tbody,tr,th,td{display:revert}
+ thead{position:static;clip-path:none;width:auto;height:auto}
+ tbody tr{display:table-row;border:0}
+ tbody th,td,thead th{display:table-cell;border-bottom:1px solid var(--line);padding:5pt}
+ tbody th{width:24%}td:nth-child(2){width:22%}td:nth-child(3){width:27%}td:before{display:none}
+ tbody th div a{padding:0}a{text-decoration:none}
+ ol{grid-template-columns:repeat(3,1fr);gap:14pt;margin:7pt 0}li{padding-top:5pt}
+ aside{margin-top:8pt;padding:6pt}tr,li,aside,footer{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+  <div class="brand">倉儲無人機　／　工程交接</div>
+  <h1>知識傳承一頁指南</h1>
+  <p>交接完成時，接手者應能說明設計取捨，獨立重現一次巡檢，並在出錯時找出原因、恢復設定。用下面八類文件安排收集與驗收。</p>
+  <svg aria-hidden="true" viewBox="0 0 350 180" fill="none">
+    <defs>
+      <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#77c6cd" opacity=".28"/></pattern>
+      <g id="rotor" stroke="#97edda"><circle r="27"/><circle r="21" stroke-dasharray="3 4" opacity=".65"/><path d="M-18 5Q-10 -4 0 0Q10 4 18 -5Q13 6 0 0Q-12 -5 -18 5Z" fill="#97edda"/><circle r="3" fill="#102e42"/></g>
+    </defs>
+    <rect width="350" height="180" fill="url(#grid)"/>
+    <path d="M24 137H96V49H160V93H235" stroke="#ffc77f" stroke-width="2" stroke-dasharray="6 5"/>
+    <circle cx="24" cy="137" r="6" fill="#ffc77f"/><circle cx="96" cy="49" r="5" fill="#102e42" stroke="#ffc77f" stroke-width="2"/>
+    <g transform="translate(249 90) rotate(18)">
+      <path d="M-42 -42L42 42M-42 42L42 -42" stroke="#9de6dc" stroke-width="8"/>
+      <path d="M-16 -17L0 -26L16 -17V15L0 24L-16 15Z" fill="#153f55" stroke="#9de6dc" stroke-width="2"/>
+      <path d="M-7 3L0 -11L7 3L0 0Z" fill="#ffc77f"/>
+      <use href="#rotor" x="-42" y="-42"/><use href="#rotor" x="42" y="-42"/>
+      <use href="#rotor" x="-42" y="42"/><use href="#rotor" x="42" y="42"/>
+    </g>
+  </svg>
+</div>
+</header>
+<main class="wrap">
+<nav aria-label="交接資源">
+  <a href="index.html">完整手冊</a>
+  <a href="index.html#page-2">來源清冊</a>
+  <a href="index.html#exercises">九項演練</a>
+  <a href="../outputs/handover-20261229/Drone_Knowledge_Audit.xlsx" download>下載 Excel 查核表 ↓</a>
+</nav>
+<section>
+<div class="intro"><h2><span>01</span>交接要準備哪些文件？</h2><p>點選文件名稱可查看內容。D01–D18 對應查核表編號。</p></div>
+<table aria-label="八類文件的用途、收集方法和驗收任務">
+<thead><tr><th scope="col">文件種類與內容</th><th scope="col">為什麼需要</th><th scope="col">誰來收集、怎麼收集</th><th scope="col">接手者如何證明已掌握</th></tr></thead>
+<tbody>
+<tr><th scope="row">專案背景 <small>D01–03</small><div><a href="index.html#D01">總覽</a><a href="index.html#D02">需求</a><a href="index.html#D03">路線圖</a></div></th>
+<td>釐清交付範圍，避免把規劃中的能力當成現有功能。</td><td>專案負責人對照需求訪談、開發計畫與目前版本，列出各階段的驗收條件。</td><td>用自己的話說明巡檢目標，指出一項已實作及一項尚未驗證的功能。</td></tr>
+<tr><th scope="row">技術決策 <small>D04–06</small><div><a href="index.html#D04">調研</a><a href="index.html#D05">決策紀錄 ADR</a><a href="index.html#D06">實驗</a></div></th>
+<td>保留當初的限制、其他選項與選擇代價，方便日後重新評估。</td><td>架構負責人訪談原決策者，對照 Git 紀錄和實驗數據。查不到的理由標為待確認。</td><td>比較兩個候選方案，指出採用與未選的依據，以及什麼變化會讓團隊改選。</td></tr>
+<tr><th scope="row">系統設計 <small>D07–10</small><div><a href="index.html#D07">架構</a><a href="index.html#D08">模組</a><a href="index.html#D09">介面</a><a href="index.html#D10">調校</a></div></th>
+<td>改動參數或替換節點前，先知道哪些上下游會受影響。</td><td>模組維護人沿程式與設定畫出資料流，核對訊息型別、座標、時間及預設值。</td><td>追一筆定位資料到畫面，說明來源切換後要清除哪些舊資料，並示範還原。</td></tr>
+<tr><th scope="row">開發環境 <small>D11–12</small><div><a href="index.html#D11">建置</a><a href="index.html#D12">開發指南</a></div></th>
+<td>找出原開發機上未寫下的套件、路徑和設定。</td><td>開發者在乾淨環境逐步記錄安裝命令、套件版本、啟動方式及預期輸出。</td><td>獨立建置並啟動純 Web 模式，修改一份暫存設定，附上差異及回歸測試結果。</td></tr>
+<tr><th scope="row">操作維護 <small>D13–14</small><div><a href="index.html#D13">操作手冊</a><a href="index.html#D14">故障排除</a></div></th>
+<td>讓值班人員能辨識正常狀態，出錯後知道如何復原。</td><td>維運人員錄下正常操作，再用異常日誌整理症狀、診斷步驟和復原方法。</td><td>在隔離環境跑完巡檢，處理連接埠衝突並重新連線，確認兩個分頁狀態一致。</td></tr>
+<tr><th scope="row">測試驗收 <small>D15</small><div><a href="index.html#D15">測試與驗收規格</a></div></th>
+<td>讓不同人用同一個門檻判讀結果，分清模擬與實飛證據。</td><td>測試人員將需求編號對到測試情境、輸入、門檻、實測值和原始紀錄。</td><td>重跑一個案例，說明通過或失敗的依據。缺少評分資料時能指出為何無法判定。</td></tr>
+<tr><th scope="row">經驗與風險 <small>D16–17</small><div><a href="index.html#D16">問題與經驗</a><a href="index.html#D17">技術債</a></div></th>
+<td>避免重複試過的失敗方法，讓未解問題有人追蹤。</td><td>問題處理人從修正紀錄和前後數據整理已排除原因、殘留風險、責任人與複查日。</td><td>重現一個舊問題，區分已證實根因與假設，指出下次如何檢查是否再發。</td></tr>
+<tr><th scope="row">新人交接 <small>D18</small><div><a href="index.html#D18">接手指南</a></div></th>
+<td>找出仍要靠口頭提示才能完成的步驟。</td><td>帶教人把日常工作整理成九項演練，事先列明成功條件和需保留的證據。</td><td>只靠文件完成演練，交付可重現的紀錄，並標出仍需協助的地方。</td></tr>
+</tbody>
+</table>
+<aside><strong>選型實例</strong>為什麼走道避障先測水平 LiDAR？單一掃描面便於驗證牆距和遮擋，但可能漏掉低箱。若需求包含低箱，就要加入 RGB-D 對照。這是<a href="index.html#ADR-009">實驗提案 ADR-009</a>，感測器尚未定案。</aside>
+</section>
+<section>
+<h2><span>02</span>如何確認知識已經傳下去？</h2>
+<ol>
+<li><h3>交付人先整理證據</h3><p>選定交付版本，在「文件查核」分派負責人與預計日。把原始檔、測試輸出或訪談紀錄連到對應編號。</p></li>
+<li><h3>接手人獨立演練</h3><p>依 H01–H09 操作。觀察者記下卡住的位置。若需口頭提示，該項選「需補件」，把提示補進文件後重做。</p></li>
+<li><h3>覆核人查證再結案</h3><p>按原條件核對結果，在 Excel 填入佐證位置、覆核人與日期。條件全數符合才選「已通過」，未結案項目另訂複查日。</p></li>
+</ol>
+</section>
+</main>
+<footer><div class="wrap"><strong>交接會議要留下什麼？</strong>一份標明版本的查核表、一組可重現的演練證據，以及列有負責人和期限的補件清單。文件覆核、方案採用與實飛驗收分別記錄。</div></footer>
+</body>
+</html>

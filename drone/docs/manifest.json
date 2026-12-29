@@ -1,0 +1,410 @@
+[
+  {
+    "source": "outputs/drone-survey/Drone_Platform_Vendor_Checklist.xlsx",
+    "copy": "docs/02-research/reference/Drone_Platform_Vendor_Checklist.xlsx",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "6ddd3321af5cc45e4fde929c3b3db0101a505cc06b8620eb8eef754e08fdeb76",
+    "copy_sha256": "6ddd3321af5cc45e4fde929c3b3db0101a505cc06b8620eb8eef754e08fdeb76"
+  },
+  {
+    "source": "outputs/drone-survey/Drone_Technical_Survey.xlsx",
+    "copy": "docs/02-research/reference/Drone_Technical_Survey.xlsx",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "080b0a1645e59873097895608b19c79004e04faed39e4355b31cbfa972e1ca04",
+    "copy_sha256": "080b0a1645e59873097895608b19c79004e04faed39e4355b31cbfa972e1ca04"
+  },
+  {
+    "source": "outputs/web-tour/flightdeck.zh-TW.html",
+    "copy": "docs/11-onboarding/media/web-tour/flightdeck.zh-TW.html",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "16bfdef6aa3ab865f50b670e8a2060002c0dc30c6a3e7692aa2a99433ad1f071",
+    "copy_sha256": "16bfdef6aa3ab865f50b670e8a2060002c0dc30c6a3e7692aa2a99433ad1f071"
+  },
+  {
+    "source": "px4_ros2_offboard.zh-TW.html",
+    "copy": "docs/05-modules/flight-control/reference/px4_ros2_offboard.zh-TW.html",
+    "method": "僅調整連結",
+    "revision": "e93b4fa",
+    "source_sha256": "fbb4eae75c0451997db8cf4415c88ad3f629bdaff5d07e80e4eda761a374b1b2",
+    "copy_sha256": "330a4c8e106fc249c1f4e5053aa6073c8e9ea475e26c3fa20b819fbf8c7cca68"
+  },
+  {
+    "source": "px4_ros2_offboard_motion.zh-TW.html",
+    "copy": "docs/05-modules/flight-control/reference/px4_ros2_offboard_motion.zh-TW.html",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "c296fe7a4b06707651a9529e3f857288c715f3f0ad865613ebd376faf99caca2",
+    "copy_sha256": "c296fe7a4b06707651a9529e3f857288c715f3f0ad865613ebd376faf99caca2"
+  },
+  {
+    "source": "research-review/requirements-review.html",
+    "copy": "docs/04-architecture/reference/research-review/requirements-review.html",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "a03d1f3a3bc8a6a9787ace384e1aa48625bbe522dd3f48c824beb2b9dcb720a4",
+    "copy_sha256": "a03d1f3a3bc8a6a9787ace384e1aa48625bbe522dd3f48c824beb2b9dcb720a4"
+  },
+  {
+    "source": "research-review/technology-and-keywords.html",
+    "copy": "docs/04-architecture/reference/research-review/technology-and-keywords.html",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "dc3d1de9a760d8d1df1f8600f075c516d12c890238eb39419339da75574c81da",
+    "copy_sha256": "dc3d1de9a760d8d1df1f8600f075c516d12c890238eb39419339da75574c81da"
+  },
+  {
+    "source": "ros2_px4_drone_architecture.html",
+    "copy": "docs/04-architecture/reference/ros2_px4_drone_architecture.html",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "e071bb189d5b770c105eb23be84ae4733c78535f48aca7589b6c41b5ab3e40c1",
+    "copy_sha256": "e071bb189d5b770c105eb23be84ae4733c78535f48aca7589b6c41b5ab3e40c1"
+  },
+  {
+    "source": "ros2_px4_drone_team_plan.html",
+    "copy": "docs/04-architecture/reference/ros2_px4_drone_team_plan.html",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "02e77e80c268986b329342cc9722353e8c6fc4f852e34d84c48377b7b5762021",
+    "copy_sha256": "02e77e80c268986b329342cc9722353e8c6fc4f852e34d84c48377b7b5762021"
+  },
+  {
+    "source": "ros2_px4_drone_vendor_spec.html",
+    "copy": "docs/04-architecture/reference/ros2_px4_drone_vendor_spec.html",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "1da00e7aad5f834f8f8ceec6d354698658b32f5821002bb993a041299c1389b9",
+    "copy_sha256": "1da00e7aad5f834f8f8ceec6d354698658b32f5821002bb993a041299c1389b9"
+  },
+  {
+    "source": "ros2_px4_drone_vv_spec.html",
+    "copy": "docs/04-architecture/reference/ros2_px4_drone_vv_spec.html",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "2d83c13181c195b4478126aae8967f0855ff86c197579d69ff8cef4f05593340",
+    "copy_sha256": "2d83c13181c195b4478126aae8967f0855ff86c197579d69ff8cef4f05593340"
+  },
+  {
+    "source": "web_mission_dashboard/EXTERNAL_SIMULATION.zh-TW.md",
+    "copy": "docs/05-modules/obstacle-avoidance/reference/EXTERNAL_SIMULATION.zh-TW.md",
+    "method": "僅調整連結",
+    "revision": "e93b4fa",
+    "source_sha256": "027ae54fddba731ffda7ca3ce2916b7374727bf878126fb2b4e822cbb14f31b1",
+    "copy_sha256": "c137dde9b1c84b18ce0fee3cce4847d9b9762e97dbe59e06c206b406868895f2"
+  },
+  {
+    "source": "web_mission_dashboard/NODES.zh-TW.md",
+    "copy": "docs/04-architecture/reference/NODES.zh-TW.md",
+    "method": "僅調整連結",
+    "revision": "e93b4fa",
+    "source_sha256": "c35b7d1bbf315db606f38cbacac782433a11ba43cd98227a5ed120bbbd1a74b2",
+    "copy_sha256": "a5ae126efe4f2e05ad9df5d3d73f881754167ae308a2a550d01aa7b0c4dde14c"
+  },
+  {
+    "source": "web_mission_dashboard/NODE_PERFORMANCE.zh-TW.md",
+    "copy": "docs/09-validation/benchmarks/reference/NODE_PERFORMANCE.zh-TW.md",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "18f8306c196469c5e14196d052d4a052184d77121741e07ef5dd40b22b47af81",
+    "copy_sha256": "18f8306c196469c5e14196d052d4a052184d77121741e07ef5dd40b22b47af81"
+  },
+  {
+    "source": "web_mission_dashboard/PERFORMANCE.zh-TW.md",
+    "copy": "docs/09-validation/benchmarks/reference/PERFORMANCE.zh-TW.md",
+    "method": "僅調整連結",
+    "revision": "e93b4fa",
+    "source_sha256": "745caa158943adfd30e177069693661a7a4c61027a7249bdaff3cd2591b6cbe2",
+    "copy_sha256": "6da5e59820e76592caf74c2295dc88e464137696bbbef77257a14700a2738dba"
+  },
+  {
+    "source": "web_mission_dashboard/PLAN.md",
+    "copy": "docs/01-overview/reference/PLAN.md",
+    "method": "僅調整連結",
+    "revision": "工作區修改",
+    "source_sha256": "5993de176163f2a3f52f202efe444cd45139b339d8a6e04a5c565135d932b68c",
+    "copy_sha256": "1bcca7d57ebfcabb844b9044634045afba1a2aecd913223aeefd50a65ca2dde6"
+  },
+  {
+    "source": "web_mission_dashboard/README.md",
+    "copy": "docs/08-operations/reference/README.md",
+    "method": "僅調整連結",
+    "revision": "e93b4fa",
+    "source_sha256": "3986255c56380d2a925130e51b53e82a6fe5028c473f9c4a9503db3b46640dd3",
+    "copy_sha256": "8366f0baac50986239a60711f1acb8cc813421ff5b724c3852825055d3b2e130"
+  },
+  {
+    "source": "web_mission_dashboard/SURVEY.md",
+    "copy": "docs/02-research/reference/SURVEY.md",
+    "method": "僅調整連結",
+    "revision": "e93b4fa",
+    "source_sha256": "df20f14bf9611f9ec3a5bdfff4bdf127bb8686ee048cb27be630a9661902aea1",
+    "copy_sha256": "ed8b44f762254ee54f89f0242fb88d59892e9b3f9abcda4795fb2ebbda2eb1f9"
+  },
+  {
+    "source": "web_mission_dashboard/WAREHOUSE.zh-TW.md",
+    "copy": "docs/05-modules/mission-manager/reference/WAREHOUSE.zh-TW.md",
+    "method": "僅調整連結",
+    "revision": "e93b4fa",
+    "source_sha256": "c81bdee139fe57ec5787a75b2892f831e6d8a87939190ca86653852486816377",
+    "copy_sha256": "a5c7e4f35508a2a8c9dc14906c61ec60c59e73f7afd2737cb69b33a909c17be7"
+  },
+  {
+    "source": "outputs/demo-mode/arrivals.csv",
+    "copy": "docs/11-onboarding/media/demo-mode/arrivals.csv",
+    "method": "逐位元相同",
+    "revision": "未追蹤",
+    "source_sha256": "599a50edcc96a2d9709625cfd3c3aa0e7212225fbb179fc15b0ae342755971ee",
+    "copy_sha256": "599a50edcc96a2d9709625cfd3c3aa0e7212225fbb179fc15b0ae342755971ee"
+  },
+  {
+    "source": "outputs/demo-mode/flightdeck-demo-2x.zh-TW.mp4",
+    "copy": "docs/11-onboarding/media/demo-mode/flightdeck-demo-2x.zh-TW.mp4",
+    "method": "逐位元相同",
+    "revision": "未追蹤",
+    "source_sha256": "f1c2c848b2fe43bbb74072145faaee59f22f32d682b8c28983607db71a82a848",
+    "copy_sha256": "f1c2c848b2fe43bbb74072145faaee59f22f32d682b8c28983607db71a82a848"
+  },
+  {
+    "source": "outputs/demo-mode/flightdeck-demo.mp4",
+    "copy": "docs/11-onboarding/media/demo-mode/flightdeck-demo.mp4",
+    "method": "逐位元相同",
+    "revision": "未追蹤",
+    "source_sha256": "7d8836bbfba286cb3e95a0fb8fdafc1ab8352129828329e63939061690cbbdc5",
+    "copy_sha256": "7d8836bbfba286cb3e95a0fb8fdafc1ab8352129828329e63939061690cbbdc5"
+  },
+  {
+    "source": "outputs/demo-mode/scene.json",
+    "copy": "docs/11-onboarding/media/demo-mode/scene.json",
+    "method": "逐位元相同",
+    "revision": "未追蹤",
+    "source_sha256": "ffd707041d8ebdcfb97e737573ad796023f29707e72054191e7f6bd064a45585",
+    "copy_sha256": "ffd707041d8ebdcfb97e737573ad796023f29707e72054191e7f6bd064a45585"
+  },
+  {
+    "source": "outputs/drone-survey/drone-roadmap-explained.zh-TW.png",
+    "copy": "docs/01-overview/figures/drone-roadmap-explained.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "abaae136f0221855c9598f3d52adb350bc42432521ce417adba7fabdd1e0e02a",
+    "copy_sha256": "abaae136f0221855c9598f3d52adb350bc42432521ce417adba7fabdd1e0e02a"
+  },
+  {
+    "source": "outputs/drone-survey/drone-roadmap.zh-TW.png",
+    "copy": "docs/01-overview/figures/drone-roadmap.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "4f87a22250c8bd509491012aa858b1df8e664c4918b02abae64e1cd9b1c49478",
+    "copy_sha256": "4f87a22250c8bd509491012aa858b1df8e664c4918b02abae64e1cd9b1c49478"
+  },
+  {
+    "source": "outputs/drone-survey/warehouse-sitl-demo-racks.zh-TW.png",
+    "copy": "docs/01-overview/figures/warehouse-sitl-demo-racks.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "fa1416eb876ada85235ecd94369f358adb944f0364326e25a09fe5e4ee88540d",
+    "copy_sha256": "fa1416eb876ada85235ecd94369f358adb944f0364326e25a09fe5e4ee88540d"
+  },
+  {
+    "source": "outputs/drone-survey/warehouse-sitl-demo.zh-TW.png",
+    "copy": "docs/01-overview/figures/warehouse-sitl-demo.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "97fc10b1b44adb8ebb28d4b4cce8f1ad27a20e432f9dc626699421791a59c67d",
+    "copy_sha256": "97fc10b1b44adb8ebb28d4b4cce8f1ad27a20e432f9dc626699421791a59c67d"
+  },
+  {
+    "source": "outputs/px4-offboard/01-architecture.zh-TW.png",
+    "copy": "docs/05-modules/flight-control/reference/outputs/px4-offboard/01-architecture.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "3e2d1673f398b19767825cfac226f5188c23a359306a639c286b91d7c0ef5657",
+    "copy_sha256": "3e2d1673f398b19767825cfac226f5188c23a359306a639c286b91d7c0ef5657"
+  },
+  {
+    "source": "outputs/px4-offboard/02-control.zh-TW.png",
+    "copy": "docs/05-modules/flight-control/reference/outputs/px4-offboard/02-control.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "7d7841fd28f1d5ca625b6737e6d26ebd741497d592d2b1b54b211ea2e6354f9a",
+    "copy_sha256": "7d7841fd28f1d5ca625b6737e6d26ebd741497d592d2b1b54b211ea2e6354f9a"
+  },
+  {
+    "source": "outputs/px4-offboard/03-handover.zh-TW.png",
+    "copy": "docs/05-modules/flight-control/reference/outputs/px4-offboard/03-handover.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "7071cad3b8abae6e3e9d3720bb73a0ce591634c6c80634eda65d1856fa70a964",
+    "copy_sha256": "7071cad3b8abae6e3e9d3720bb73a0ce591634c6c80634eda65d1856fa70a964"
+  },
+  {
+    "source": "outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png",
+    "copy": "docs/05-modules/flight-control/reference/outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "774d634ee8a04eb1be69862134b8c21ea97c19d9e76c41730c87e63f2a50e2a4",
+    "copy_sha256": "774d634ee8a04eb1be69862134b8c21ea97c19d9e76c41730c87e63f2a50e2a4"
+  },
+  {
+    "source": "outputs/px4-offboard/03b-px4-to-ros2.zh-TW.png",
+    "copy": "docs/05-modules/flight-control/reference/outputs/px4-offboard/03b-px4-to-ros2.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "120528373c0c487ce31e6031dd242ef11fadedd4b727a02e646152cf3795589c",
+    "copy_sha256": "120528373c0c487ce31e6031dd242ef11fadedd4b727a02e646152cf3795589c"
+  },
+  {
+    "source": "outputs/px4-offboard/04-frames.zh-TW.png",
+    "copy": "docs/05-modules/flight-control/reference/outputs/px4-offboard/04-frames.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "7f26d7f6512b6acdfd29da0b8a4a9fe5c57b83f113c69df06bfb9ad32471bdea",
+    "copy_sha256": "7f26d7f6512b6acdfd29da0b8a4a9fe5c57b83f113c69df06bfb9ad32471bdea"
+  },
+  {
+    "source": "outputs/px4-offboard/05-sitl-hardware.zh-TW.png",
+    "copy": "docs/05-modules/flight-control/reference/outputs/px4-offboard/05-sitl-hardware.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "b1bacde50645c1b41941dda2c6b85b9d3d7b405fb3628bc5ed9aac3430e74720",
+    "copy_sha256": "b1bacde50645c1b41941dda2c6b85b9d3d7b405fb3628bc5ed9aac3430e74720"
+  },
+  {
+    "source": "outputs/px4-offboard/06-failsafe.zh-TW.png",
+    "copy": "docs/05-modules/flight-control/reference/outputs/px4-offboard/06-failsafe.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "9deb01390da61b019705a39edbb60346f1cfcc11a90bfd4bd26b3160c245b436",
+    "copy_sha256": "9deb01390da61b019705a39edbb60346f1cfcc11a90bfd4bd26b3160c245b436"
+  },
+  {
+    "source": "outputs/px4-offboard/px4-ros2-motion.zh-TW.mp4",
+    "copy": "docs/05-modules/flight-control/reference/outputs/px4-offboard/px4-ros2-motion.zh-TW.mp4",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "208630aa2a46fb4b56aa7b847c771c0af047a3a153ea791774251b60954ac42b",
+    "copy_sha256": "208630aa2a46fb4b56aa7b847c771c0af047a3a153ea791774251b60954ac42b"
+  },
+  {
+    "source": "outputs/px4-offboard/px4-ros2-motion.zh-TW.webm",
+    "copy": "docs/05-modules/flight-control/reference/outputs/px4-offboard/px4-ros2-motion.zh-TW.webm",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "8ef6f7d76aba0e7fd25307c7f7d609dc51e7318bac458613590bb32646ed193f",
+    "copy_sha256": "8ef6f7d76aba0e7fd25307c7f7d609dc51e7318bac458613590bb32646ed193f"
+  },
+  {
+    "source": "outputs/warehouse-motion/preview.gif",
+    "copy": "docs/11-onboarding/media/warehouse-motion/preview.gif",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "876b1c7448434b3d08c6ed3f3212d77efc5c48c7c69801e9bbc784ddf7292cb8",
+    "copy_sha256": "876b1c7448434b3d08c6ed3f3212d77efc5c48c7c69801e9bbc784ddf7292cb8"
+  },
+  {
+    "source": "outputs/warehouse-motion/warehouse.zh-TW.mp4",
+    "copy": "docs/11-onboarding/media/warehouse-motion/warehouse.zh-TW.mp4",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "80f4c110560b67c7fa6356cc70e1e8d4c109a076032fd840f374544509da757d",
+    "copy_sha256": "80f4c110560b67c7fa6356cc70e1e8d4c109a076032fd840f374544509da757d"
+  },
+  {
+    "source": "outputs/web-tour/flightdeck.zh-TW.mp4",
+    "copy": "docs/11-onboarding/media/web-tour/flightdeck.zh-TW.mp4",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "41ef5d98307a14157d6a0b4dbf3cb48efddec9b7a4353964c8ae55108fd2df2d",
+    "copy_sha256": "41ef5d98307a14157d6a0b4dbf3cb48efddec9b7a4353964c8ae55108fd2df2d"
+  },
+  {
+    "source": "outputs/web-tour/preview.gif",
+    "copy": "docs/11-onboarding/media/web-tour/preview.gif",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "ca80327f9caff1d427eb4f71164a40f9efda0d78eddff073b9158e9592924d2b",
+    "copy_sha256": "ca80327f9caff1d427eb4f71164a40f9efda0d78eddff073b9158e9592924d2b"
+  },
+  {
+    "source": "web_mission_dashboard/dashboard.zh-TW.png",
+    "copy": "docs/05-modules/dashboard/figures/dashboard.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "ab383145ca650692851f3de700e2eee01a15ba193261bf3e706d0f892a2b1e4a",
+    "copy_sha256": "ab383145ca650692851f3de700e2eee01a15ba193261bf3e706d0f892a2b1e4a"
+  },
+  {
+    "source": "web_mission_dashboard/docs/flight-analysis.png",
+    "copy": "docs/05-modules/dashboard/figures/flight-analysis.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "3c934dc84a8cfc8c17da67ee2842f18e9a2278e0448a004da6224703b582558e",
+    "copy_sha256": "3c934dc84a8cfc8c17da67ee2842f18e9a2278e0448a004da6224703b582558e"
+  },
+  {
+    "source": "web_mission_dashboard/docs/performance-demo.png",
+    "copy": "docs/05-modules/dashboard/figures/performance-demo.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "f7063c1c5ea49d38e5b82f2111bab9fca7491e28a11ae8db21dd3f553703c061",
+    "copy_sha256": "f7063c1c5ea49d38e5b82f2111bab9fca7491e28a11ae8db21dd3f553703c061"
+  },
+  {
+    "source": "web_mission_dashboard/docs/performance-ros.png",
+    "copy": "docs/05-modules/dashboard/figures/performance-ros.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "65659165b050f9d1f0352619652a288e0f1ea33cd0b9513fe0087b94718aa89d",
+    "copy_sha256": "65659165b050f9d1f0352619652a288e0f1ea33cd0b9513fe0087b94718aa89d"
+  },
+  {
+    "source": "web_mission_dashboard/docs/workspace-2d.png",
+    "copy": "docs/05-modules/dashboard/figures/workspace-2d.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "4ba09fbae3243d9a9f13e188dcf796f6f7cc52551bfa77a17c26aaf88da30edb",
+    "copy_sha256": "4ba09fbae3243d9a9f13e188dcf796f6f7cc52551bfa77a17c26aaf88da30edb"
+  },
+  {
+    "source": "web_mission_dashboard/docs/workspace-3d.png",
+    "copy": "docs/05-modules/dashboard/figures/workspace-3d.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "2193afce7728aa1f61acd68c300785e8f60bc430d95c8292bf2f38062d95fd16",
+    "copy_sha256": "2193afce7728aa1f61acd68c300785e8f60bc430d95c8292bf2f38062d95fd16"
+  },
+  {
+    "source": "web_mission_dashboard/node-flow-v2.zh-TW.png",
+    "copy": "docs/05-modules/dashboard/figures/node-flow-v2.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "993225097a7477024e67d6c731ff8637d96133cfcbfda1fa5cca7b46bb62a2f8",
+    "copy_sha256": "993225097a7477024e67d6c731ff8637d96133cfcbfda1fa5cca7b46bb62a2f8"
+  },
+  {
+    "source": "web_mission_dashboard/node-flow.zh-TW.png",
+    "copy": "docs/05-modules/dashboard/figures/node-flow.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "b7e9a4d878a4198dcbc2f92dafa3c73a15e1e67d3b3259c90e256eca14cef7b0",
+    "copy_sha256": "b7e9a4d878a4198dcbc2f92dafa3c73a15e1e67d3b3259c90e256eca14cef7b0"
+  },
+  {
+    "source": "web_mission_dashboard/nodes.zh-TW.png",
+    "copy": "docs/05-modules/dashboard/figures/nodes.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "b3cb377dda118cc70c20b0e5203cb211bfd4bc55884872a5ef7cf9c5afcaccad",
+    "copy_sha256": "b3cb377dda118cc70c20b0e5203cb211bfd4bc55884872a5ef7cf9c5afcaccad"
+  },
+  {
+    "source": "web_mission_dashboard/topic-manager.zh-TW.png",
+    "copy": "docs/05-modules/dashboard/figures/topic-manager.zh-TW.png",
+    "method": "逐位元相同",
+    "revision": "e93b4fa",
+    "source_sha256": "f43a014ee3543432b57e88c8ea4f98ffc6c013ff5e6f193d632ce52ad60e5a83",
+    "copy_sha256": "f43a014ee3543432b57e88c8ea4f98ffc6c013ff5e6f193d632ce52ad60e5a83"
+  }
+]

@@ -1,0 +1,3403 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>倉儲無人機｜工程交接手冊</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#1c3547;font:16px/1.75 system-ui,sans-serif}
+header{position:sticky;top:0;background:#103550;color:white;padding:13px 4vw;display:flex;align-items:center;gap:20px;z-index:2}
+header b{font-size:18px}header a{color:white;font-size:14px}header a:last-child{margin-left:auto;color:#9ee7de}
+a{color:#066962;text-underline-offset:3px}a:hover{color:#cc6137}main{max-width:1550px;margin:auto;display:grid;grid-template-columns:275px minmax(0,1fr);gap:22px;padding:24px 3vw}
+aside{position:sticky;top:86px;align-self:start}input{width:100%;padding:12px;border:1px solid #b4c8cc;font:inherit;border-radius:6px}
+nav{max-height:calc(100vh - 200px);overflow:auto;margin-top:8px}nav a{display:block;color:#385364;text-decoration:none;padding:7px 10px;font-size:14px;border-left:3px solid transparent}nav a[aria-current]{color:#005b57;background:#d6ebeb;border-color:#128d86;font-weight:bold}
+[hidden]{display:none!important}article{background:white;padding:32px 4vw;min-width:0;border:1px solid #dbe8ea;overflow-wrap:anywhere;border-radius:8px}h1,h2,h3{line-height:1.4;color:#143854;scroll-margin-top:88px}h1{font-size:29px;margin:8px 0 22px}h2{margin-top:32px;padding-top:20px;border-top:1px solid #dce8ec;font-size:22px}
+.path,small{color:#537481;font-size:13px}img{max-width:100%}pre{background:#113550;color:#ebf2f4;overflow:auto;padding:15px;border-radius:4px}code{font-size:14px}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;vertical-align:top;padding:10px 13px;min-width:80px}td{border-bottom:1px solid #dce7eb}tr:nth-child(even){background:#f4f8f9}th{background:#175260;color:white}.scroll{overflow:auto}
+@media(max-width:850px){main{display:block;padding:12px}aside{position:static;margin-bottom:14px}nav{max-height:145px}article{padding:20px}header{gap:10px;flex-wrap:wrap;padding:10px 14px}header b{font-size:15px}header a{font-size:13px}h1{font-size:24px}td,th{min-width:110px}}
+</style>
+<header><b>倉儲無人機</b><a href="#page-0">索引</a><a href="#page-1">流程</a><a href="#page-2">清冊</a><a href="../outputs/handover-20261229/Drone_Knowledge_Audit.xlsx">Excel 查核表</a></header>
+<main><aside><input type="search" placeholder="搜尋文件、編號或關鍵字" aria-label="搜尋文件"><small></small><nav><a href="#page-0">無人機專案知識交接</a>
+<a href="#page-1">工程知識交接與文件查核手冊</a>
+<a href="#page-2">既有文件與素材清冊</a>
+<a href="#page-3">D01　專案總覽</a>
+<a href="#page-4">D02　需求規格書</a>
+<a href="#page-5">D03　技術發展路線圖</a>
+<a href="#page-6">D04　技術調研報告</a>
+<a href="#page-7">飛控平台調研任務</a>
+<a href="#page-8">室內定位調研任務</a>
+<a href="#page-9">避障感測器調研任務</a>
+<a href="#page-10">模擬環境調研任務</a>
+<a href="#page-11">技術選型與決策</a>
+<a href="#page-12">ADR-001　ROS 2 介面整合</a>
+<a href="#page-13">ADR-002　飛控平台</a>
+<a href="#page-14">ADR-003　飛控通訊</a>
+<a href="#page-15">ADR-004　模擬環境</a>
+<a href="#page-16">ADR-005　任務儀表板</a>
+<a href="#page-17">ADR-006　Web 後端</a>
+<a href="#page-18">ADR-007　即時傳輸</a>
+<a href="#page-19">ADR-008　路徑規劃</a>
+<a href="#page-20">ADR-009　避障感測器</a>
+<a href="#page-21">ADR-010　室內定位</a>
+<a href="#page-22">ADR-011　三維地圖</a>
+<a href="#page-23">ADR-012　精準降落感知</a>
+<a href="#page-24">ADR-013　影像傳輸</a>
+<a href="#page-25">ADR-014　節點分工</a>
+<a href="#page-26">ADR-015　遙測訂閱</a>
+<a href="#page-27">ADR-016　模擬與控制隔離</a>
+<a href="#page-28">ADR-017　任務與降落分工</a>
+<a href="#page-29">ADR-018　伴飛電腦</a>
+<a href="#page-30">技術決策索引</a>
+<a href="#page-31">座標檢查</a>
+<a href="#page-32">資料流走讀</a>
+<a href="#page-33">硬體及部署邊界</a>
+<a href="#page-34">程序與失效範圍</a>
+<a href="#page-35">D07　系統架構說明書</a>
+<a href="#page-36">D08　模組詳細設計書</a>
+<a href="#page-37">QoS 及資料有效性</a>
+<a href="#page-38">D09　介面規格書</a>
+<a href="#page-39">座標關係與待接線</a>
+<a href="#page-40">D10　參數與調校指南</a>
+<a href="#page-41">Web API 與版本處理</a>
+<a href="#page-42">啟動與測試速查</a>
+<a href="#page-43">D12　開發者指南</a>
+<a href="#page-44">D11　環境建置指南</a>
+<a href="#page-45">D13　系統操作手冊</a>
+<a href="#page-46">資料保存與回復</a>
+<a href="#page-47">D14　故障排除手冊</a>
+<a href="#page-48">需求、設計與證據對照</a>
+<a href="#page-49">D15　測試與驗收規格書</a>
+<a href="#page-50">交接名詞</a>
+<a href="#page-51">未解問題</a>
+<a href="#page-52">D16　問題與經驗紀錄</a>
+<a href="#page-53">D17　風險與技術債清單</a>
+<a href="#page-54">D18　新人接手指南</a>
+<a href="#page-55">獨立接手驗收</a>
+<a href="#page-56">技術選型與決策</a>
+<a href="#page-57">實驗報告</a>
+<a href="#page-58">接手演練</a>
+<a href="#page-59">問題與經驗</a>
+<a href="#page-60">模組設計與替換</a>
+<a href="#page-61">參數調校</a>
+<a href="#page-62">原件副本　Web Mission Dashboard 開發計畫</a>
+<a href="#page-63">原件副本　S09　Web Mission Dashboard 技術調研</a>
+<a href="#page-64">原件副本　無人機 ROS 2 節點與資料流</a>
+<a href="#page-65">儀表板</a>
+<a href="#page-66">飛控介面</a>
+<a href="#page-67">定位來源</a>
+<a href="#page-68">任務管理</a>
+<a href="#page-69">原件副本　倉儲場景與動態障礙物</a>
+<a href="#page-70">障礙物觀測</a>
+<a href="#page-71">原件副本　倉儲無人機需要模擬的外部物件</a>
+<a href="#page-72">路徑規劃</a>
+<a href="#page-73">降落許可</a>
+<a href="#page-74">原件副本　Web Mission Dashboard</a>
+<a href="#page-75">原件副本　Node Manager 與儀表板 CPU 測試</a>
+<a href="#page-76">原件副本　Dashboard 效能控制與實測</a>
+<a href="#page-77">D06　實驗與評估報告</a>
+</nav></aside><article id="page-0"><div class="path">docs/README.md</div><h1 id="page-0-無人機專案知識交接">無人機專案知識交接</h1>
+<p><strong>2026-12-29 交接版</strong>　以 e93b4fa 及當日工作區為基準。新寫的文件是供工程團隊確認的初稿。專案當前狀態請查 Git 根目錄的 PROGRESS.md。</p>
+<p><a href="handover.zh-TW.html">知識傳承一頁指南</a> ／ <a href="../outputs/handover-20261229/Drone_Knowledge_Audit.xlsx">Excel 查核表</a> ／ <a href="#page-1">文件與流程手冊</a> ／ <a href="#page-2">既有文件及媒體</a></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>想完成的工作</th>
+<th>建議順序</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一次接手</td>
+<td><a href="11-onboarding/media/web-tour/flightdeck.zh-TW.html">看導覽</a>、<a href="#page-44">啟動展示</a>、<a href="#page-55">獨立演練</a></td>
+</tr>
+<tr>
+<td>判斷為何選某方案</td>
+<td><a href="#page-6">調研</a>、<a href="#page-30">18 項決策</a>、<a href="#page-77">效能實驗</a></td>
+</tr>
+<tr>
+<td>繼續走道避障</td>
+<td><a href="#page-62">下一輪計畫</a>、<a href="#page-20">感測器取捨</a>、<a href="#page-48">驗收矩陣</a></td>
+</tr>
+<tr>
+<td>追查故障</td>
+<td><a href="#page-38">介面</a>、<a href="#page-47">排錯</a>、<a href="#page-51">已知問題</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-0-核心文件">核心文件</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>編號</th>
+<th>文件入口</th>
+<th>優先度</th>
+<th>建議分工</th>
+<th>本輪待辦</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D01</td>
+<td><a href="#page-3">專案總覽</a></td>
+<td>P0</td>
+<td>技術負責人</td>
+<td>標出本次交接涵蓋的版本與接手人</td>
+</tr>
+<tr>
+<td>D02</td>
+<td><a href="#page-4">需求規格書</a></td>
+<td>P0</td>
+<td>需求負責人</td>
+<td>補齊 S01 至 S09 與驗收案例的對照</td>
+</tr>
+<tr>
+<td>D03</td>
+<td><a href="#page-5">技術發展路線圖</a></td>
+<td>P1</td>
+<td>專案負責人</td>
+<td>逐階段確認交付窗口及負責人</td>
+</tr>
+<tr>
+<td>D04</td>
+<td><a href="#page-6">技術調研報告</a></td>
+<td>P0</td>
+<td>方案評估人</td>
+<td>補同一資料集的候選方案驗證</td>
+</tr>
+<tr>
+<td>D05</td>
+<td><a href="#page-30">技術選型與決策紀錄</a></td>
+<td>P0</td>
+<td>架構負責人</td>
+<td>先確認 ADR-001 與 ADR-009 的適用範圍</td>
+</tr>
+<tr>
+<td>D06</td>
+<td><a href="#page-77">實驗與評估報告</a></td>
+<td>P0</td>
+<td>測試工程師</td>
+<td>由另一人重跑標準及省電模式</td>
+</tr>
+<tr>
+<td>D07</td>
+<td><a href="#page-35">系統架構說明書</a></td>
+<td>P0</td>
+<td>系統架構師</td>
+<td>核對實際部署拓撲與目標圖</td>
+</tr>
+<tr>
+<td>D08</td>
+<td><a href="#page-36">模組詳細設計書</a></td>
+<td>P0</td>
+<td>模組維護人</td>
+<td>補齊待選型模組的介面與替換測試</td>
+</tr>
+<tr>
+<td>D09</td>
+<td><a href="#page-38">介面規格書</a></td>
+<td>P0</td>
+<td>整合工程師</td>
+<td>用實際端點補齊 QoS 和頻率</td>
+</tr>
+<tr>
+<td>D10</td>
+<td><a href="#page-40">參數與調校指南</a></td>
+<td>P0</td>
+<td>演算法工程師</td>
+<td>補充各機型的可接受區間及數據</td>
+</tr>
+<tr>
+<td>D11</td>
+<td><a href="#page-44">環境建置指南</a></td>
+<td>P0</td>
+<td>開發環境維護人</td>
+<td>在第二台主機重建及保存套件版本</td>
+</tr>
+<tr>
+<td>D12</td>
+<td><a href="#page-43">開發者指南</a></td>
+<td>P1</td>
+<td>開發工程師</td>
+<td>請新人演練新增來源及還原</td>
+</tr>
+<tr>
+<td>D13</td>
+<td><a href="#page-45">系統操作手冊</a></td>
+<td>P0</td>
+<td>操作負責人</td>
+<td>在乾淨設定下由接手者完成展示</td>
+</tr>
+<tr>
+<td>D14</td>
+<td><a href="#page-47">故障排除手冊</a></td>
+<td>P0</td>
+<td>維運工程師</td>
+<td>在隔離環境重演三項異常</td>
+</tr>
+<tr>
+<td>D15</td>
+<td><a href="#page-49">測試與驗收規格書</a></td>
+<td>P0</td>
+<td>驗收負責人</td>
+<td>完成感測器階段前兩項測試後附證據</td>
+</tr>
+<tr>
+<td>D16</td>
+<td><a href="#page-52">問題與經驗紀錄</a></td>
+<td>P0</td>
+<td>問題處理人</td>
+<td>補上效能原始採樣及歷史問題連結</td>
+</tr>
+<tr>
+<td>D17</td>
+<td><a href="#page-53">風險與技術債清單</a></td>
+<td>P1</td>
+<td>技術負責人</td>
+<td>指派責任人並約定下次複查時間</td>
+</tr>
+<tr>
+<td>D18</td>
+<td><a href="#page-54">新人接手指南</a></td>
+<td>P0</td>
+<td>帶教人與接手人</td>
+<td>安排獨立演練並重測需要提示的項目</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-0-可複製的紀錄表">可複製的紀錄表</h2>
+<p><a href="#page-56">技術選型與決策</a> ／ <a href="#page-60">模組設計與替換</a> ／ <a href="#page-57">實驗報告</a> ／ <a href="#page-59">問題與經驗</a> ／ <a href="#page-61">參數調校</a> ／ <a href="#page-58">接手演練</a></p>
+<h2 id="page-0-版本與連結">版本與連結</h2>
+<p>請保留 drone/ 內部結構。依照 <a href="#page-2">清冊</a> 核對原件與副本，執行 <code>python3 docs/verify.py</code>。使用專案原碼啟動程式，reference 內的檔案只供閱讀。</p>
+<h2 id="page-0-維護離線手冊">維護離線手冊</h2>
+<p>在 drone/ 執行 <code>python3 docs/render.py</code>，再執行 <code>python3 docs/verify.py</code>。重建使用 Python 的 Markdown 與 beautifulsoup4 套件。瀏覽及連結檢查不需安裝這兩個套件。更新後請保留完整目錄供相對連結使用。</p></article><article id="page-1" hidden><div class="path">docs/handbook.md</div><h1 id="page-1-工程知識交接與文件查核手冊">工程知識交接與文件查核手冊</h1>
+<p>適用範圍為倉儲無人機專案。以 2026-12-29 工作區為起點。下列分工與審查方式供團隊採行，指定人員及日期留待實際分派。</p>
+<p><a href="#page-0">文件總索引</a> ／ <a href="../outputs/handover-20261229/Drone_Knowledge_Audit.xlsx">Excel 查核表</a> ／ <a href="#page-2">來源與副本對照</a></p>
+<h2 id="page-1-一、第一次交接如何進行">一、第一次交接如何進行</h2>
+<ol>
+<li><strong>圈定版本。</strong> 交付人記下 Git commit、未提交差異、使用的平台與執行模式。查閱副本清冊，先處理會影響操作的版本差異。此版含工作區的 PLAN.md 和未追蹤的 Demo 素材。</li>
+<li><strong>指定分工。</strong> 在「文件查核」先篩 P0，建議從 D05、D09、D15 檢視決策、介面及可重現證據。P1 涵蓋路線圖、開發流程和風險追蹤。逐項填實際負責人與預計日。</li>
+<li><strong>以證據覆核。</strong> 負責人依三個條件整理內容與測試。覆核人循連結查到原始證據，按一樣的前置條件重跑。若無對應硬體，明列缺口、替代驗證及下次重測條件。</li>
+<li><strong>獨立演練。</strong> 接手者依 H01 至 H09 操作。觀察者記下在哪一步需要提示、何處操作與文件不一致。補件後由接手者重做該項，保留兩次紀錄。</li>
+<li><strong>交付。</strong> 交付人更新索引、驗證連結，保存本次活頁簿與文件版本。移交清單列已覆核範圍、未完成案例、影響、下一位負責人及預計複查日。項目通過率只反映文件審查與演練。</li>
+</ol>
+<h2 id="page-1-二、excel-如何填寫">二、Excel 如何填寫</h2>
+<p>三張工作表共用同一套欄位。「文件查核」按文件編號 D01 至 D18 覆核。「選型紀錄」逐項檢查 ADR。「接手演練」記錄接手人完成工作的情形。「副本清冊」保留原件與交接版位置。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>填寫與判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B 至 D</td>
+<td>以固定編號追蹤。篩選時保留整列，切勿只排序單欄</td>
+</tr>
+<tr>
+<td>E 查核結果</td>
+<td>公式欄。總覽依此欄統計，請勿手動覆蓋</td>
+</tr>
+<tr>
+<td>F 覆核選項</td>
+<td>尚未檢視選待查核，有缺漏選需補件，已備妥證據選待覆核，核對全列後才選已通過</td>
+</tr>
+<tr>
+<td>G、H</td>
+<td>填真正執行者及預計日期。日期使用 Excel 日期值。未完成時逾期或七日內到期會提示</td>
+</tr>
+<tr>
+<td>I</td>
+<td>填能定位的證據，建議寫版本、相對路徑、章節或測試 ID。需補件時記下缺少的資料</td>
+</tr>
+<tr>
+<td>J、K</td>
+<td>覆核人與實際日期。若選已通過但缺 G、I、J 或有效 K，E 顯示缺欄位並保留在未結案</td>
+</tr>
+<tr>
+<td>L 以後</td>
+<td>先看查核條件、建議下一步、檔案與來源，再回到 F 欄登錄結論</td>
+</tr>
+</tbody>
+</table></div>
+<p>本版固定追蹤 18 份文件、18 份決策、9 項演練。新增項目時同步擴充表格、E 欄公式、F 欄選單、條件格式及總覽公式範圍。先保留上輪版本，再重開受影響的項目。Excel 只檢查必要欄位，證據可靠性由覆核人判斷。</p>
+<h2 id="page-1-三、從需求到驗收">三、從需求到驗收</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>何時</th>
+<th>主要執行者</th>
+<th>操作與產出</th>
+<th>進入下一步的依據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>收到需求</td>
+<td>需求負責人</td>
+<td>寫場景、非目標、單位、門檻和需求 ID</td>
+<td>可描述成功、失敗與無法判定</td>
+</tr>
+<tr>
+<td>提出替代方案</td>
+<td>方案評估人</td>
+<td>列現況及候選、必要條件、版本與資料來源</td>
+<td>明確指出會改變結論的未知量</td>
+</tr>
+<tr>
+<td>做小型實驗</td>
+<td>測試工程師</td>
+<td>固定輸入、控制組和指標，保存命令、失敗及原始數據</td>
+<td>可由第二人重算或重跑</td>
+</tr>
+<tr>
+<td>確認取捨</td>
+<td>架構負責人</td>
+<td>將選項、淘汰理由、代價和重評條件寫入 ADR</td>
+<td>有具體結論、核准紀錄及範圍，否則保留提案</td>
+</tr>
+<tr>
+<td>設計與實作</td>
+<td>模組維護人</td>
+<td>更新節點、介面、軸向、預設值、失效行為及回復方案</td>
+<td>正常和異常路徑都能對到測試</td>
+</tr>
+<tr>
+<td>執行驗收</td>
+<td>測試及覆核人</td>
+<td>逐案填層級、預期、實測、證據、差異</td>
+<td>失敗轉問題單，證據欠缺則列待補</td>
+</tr>
+<tr>
+<td>交接與維護</td>
+<td>接手人</td>
+<td>不依賴口頭提示完成操作、修改、排錯與回復</td>
+<td>演練有可查證結果，遺留事項有責任歸屬</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-1-四、決策要如何寫">四、決策要如何寫</h2>
+<p><strong>一個決策只處理一個問題。</strong> 提案階段先問限制是否真有來源。把硬性需求與偏好分開，對現況和替代方案使用同一組指標。比較表要寫明「文件宣稱」「實測」「推論」或「未比較」。缺少測試的方案不能記成性能落敗。</p>
+<ul>
+<li>以 <a href="#page-12">ADR-001</a> 為例，當只有 Topic 名稱不同，先用 remap 或 Profile。原點不同時要說清楚誰負責轉換及如何偵測錯位。</li>
+<li>以 <a href="#page-20">ADR-009</a> 為例，先用水平 LiDAR 測同一掃描面的遮擋。若低箱是必要場景，應以深度資料做對照。此次僅規劃實驗，最後感測器仍待選型。</li>
+<li>回補歷史決策時查提交差異、調研、實驗與原決策者記錄。若只找到實作，現況可確認，原始動機仍待查。保留不同意見與未驗條件。</li>
+<li>決策從提案進入採用或否決後，補核准者、日期、依據和版本。後續若改選，以新編號記錄變更，舊案標為已取代並互相連結。Excel 的已通過表示紀錄完成覆核，無論該方案是否被採用。</li>
+</ul>
+<h2 id="page-1-五、範例走讀">五、範例走讀</h2>
+<p>從 <a href="#page-4">REQ-OBS-001</a> 開始。查 <a href="#page-20">ADR-009</a> 對照四種方式，再查 <a href="#page-38">掃描介面</a> 和 <a href="#page-48">TC-OBS-00 至 05</a>。先查 TF 和時鐘，再量測 2 m 平牆。若中央束得到 1.96 m，絕對誤差為 4 cm，僅滿足該項距離條件，還需遮擋與移除後復原。此數值是填表例子，沒有執行這項測試。</p>
+<p>若遮擋後仍顯示原牆，記下場景版本、箱體高度、掃描面與時間戳。缺資料時先標無法判定。有完整證據且超限則登錄失敗，保存失敗資料再修正。按同一環境重測並更新 D06、D09、D15 和對應 ADR。未確認前不可將該項列已通過。</p>
+<h2 id="page-1-六、每份文件的撰寫與查核重點">六、每份文件的撰寫與查核重點</h2>
+<h3 id="page-1-d01　專案總覽（p0）">D01　專案總覽（P0）</h3>
+<p>當範圍或交付對象改變，由帶教人與接手人維護 <a href="#page-3">專案總覽</a>。起始依據為 <a href="#page-62">PLAN.md</a>。</p>
+<ol>
+<li>列出倉儲巡檢情境與使用者。</li>
+<li>比較四種啟動模式的資料來源。</li>
+<li>說明合成任務與實飛的差距。</li>
+</ol>
+<p>當前補強工作為「標出本次交接涵蓋的版本與接手人」。</p>
+<h3 id="page-1-d02　需求規格書（p0）">D02　需求規格書（P0）</h3>
+<p>當新增需求或變更門檻，由帶教人與接手人維護 <a href="#page-4">需求規格書</a>。起始依據為 <a href="04-architecture/reference/research-review/requirements-review.html">requirements-review.html</a>。</p>
+<ol>
+<li>給每項需求唯一編號和場景。</li>
+<li>寫明輸入、限制、單位、成功條件。</li>
+<li>從需求查到正反測試與結果。</li>
+</ol>
+<p>當前補強工作為「補齊 S01 至 S09 與驗收案例的對照」。</p>
+<h3 id="page-1-d03　技術發展路線圖（p1）">D03　技術發展路線圖（P1）</h3>
+<p>當階段開始或退出，由帶教人與接手人維護 <a href="#page-5">技術發展路線圖</a>。起始依據為 <a href="#page-62">PLAN.md</a>。</p>
+<ol>
+<li>列出先後依賴和當前階段。</li>
+<li>為各階段指定進入與退出條件。</li>
+<li>區分計畫、已實作和已驗證。</li>
+</ol>
+<p>當前補強工作為「逐階段確認交付窗口及負責人」。</p>
+<h3 id="page-1-d04　技術調研報告（p0）">D04　技術調研報告（P0）</h3>
+<p>當出現新需求或候選版本，由帶教人與接手人維護 <a href="#page-6">技術調研報告</a>。起始依據為 <a href="#page-63">SURVEY.md</a>。</p>
+<ol>
+<li>比對候選方案與現行基準。</li>
+<li>列來源、版本及適用限制。</li>
+<li>逐項分開文件判讀及實測。</li>
+</ol>
+<p>當前補強工作為「補同一資料集的候選方案驗證」。</p>
+<h3 id="page-1-d05　技術選型與決策紀錄（p0）">D05　技術選型與決策紀錄（P0）</h3>
+<p>當採用、否決或取代方案，由帶教人與接手人維護 <a href="#page-30">技術選型與決策紀錄</a>。起始依據為 <a href="#page-64">NODES.zh-TW.md</a>。</p>
+<ol>
+<li>列出可選方案、限制與評估依據。</li>
+<li>說明採用及淘汰理由和代價。</li>
+<li>查核原決策者、日期與重評條件。</li>
+</ol>
+<p>當前補強工作為「先確認 ADR-001 與 ADR-009 的適用範圍」。</p>
+<h3 id="page-1-d06　實驗與評估報告（p0）">D06　實驗與評估報告（P0）</h3>
+<p>當實驗結束或變更測試條件，由帶教人與接手人維護 <a href="#page-77">實驗與評估報告</a>。起始依據為 <a href="#page-76">PERFORMANCE.zh-TW.md</a>。</p>
+<ol>
+<li>固定版本、環境、輸入及對照組。</li>
+<li>保留指令、次數、原始值與單位。</li>
+<li>重算結果並敘明不可外推的範圍。</li>
+</ol>
+<p>當前補強工作為「由另一人重跑標準及省電模式」。</p>
+<h3 id="page-1-d07　系統架構說明書（p0）">D07　系統架構說明書（P0）</h3>
+<p>當節點或部署邊界改動，由帶教人與接手人維護 <a href="#page-35">系統架構說明書</a>。起始依據為 <a href="04-architecture/reference/ros2_px4_drone_architecture.html">ros2_px4_drone_architecture.html</a>。</p>
+<ol>
+<li>區分硬體、程序、節點及責任。</li>
+<li>走讀一條端到端資料流。</li>
+<li>標明未接線項目及失效影響。</li>
+</ol>
+<p>當前補強工作為「核對實際部署拓撲與目標圖」。</p>
+<h3 id="page-1-d08　模組詳細設計書（p0）">D08　模組詳細設計書（P0）</h3>
+<p>當狀態機或演算法變動，由帶教人與接手人維護 <a href="#page-36">模組詳細設計書</a>。起始依據為 <a href="#page-64">NODES.zh-TW.md</a>。</p>
+<ol>
+<li>記錄輸入、內部狀態與輸出。</li>
+<li>定位實作、異常分支及相依模組。</li>
+<li>示範替換、回復與回歸測試。</li>
+</ol>
+<p>當前補強工作為「補齊待選型模組的介面與替換測試」。</p>
+<h3 id="page-1-d09　介面規格書（p0）">D09　介面規格書（P0）</h3>
+<p>當介面、座標或時鐘改動，由帶教人與接手人維護 <a href="#page-38">介面規格書</a>。起始依據為 <a href="#page-69">WAREHOUSE.zh-TW.md</a>。</p>
+<ol>
+<li>核對名稱、型別與發布訂閱端。</li>
+<li>確認軸向、原點、單位、QoS 和時鐘。</li>
+<li>驗證無效值、過期及重連行為。</li>
+</ol>
+<p>當前補強工作為「用實際端點補齊 QoS 和頻率」。</p>
+<h3 id="page-1-d10　參數與調校指南（p0）">D10　參數與調校指南（P0）</h3>
+<p>當改預設值或允許範圍，由帶教人與接手人維護 <a href="#page-40">參數與調校指南</a>。起始依據為 <a href="#page-76">PERFORMANCE.zh-TW.md</a>。</p>
+<ol>
+<li>查到來源、預設值、單位及範圍。</li>
+<li>解釋調大調小的影響及交互作用。</li>
+<li>單一變因實驗後回復基準。</li>
+</ol>
+<p>當前補強工作為「補充各機型的可接受區間及數據」。</p>
+<h3 id="page-1-d11　環境建置指南（p0）">D11　環境建置指南（P0）</h3>
+<p>當依賴或平台版本變動，由帶教人與接手人維護 <a href="#page-44">環境建置指南</a>。起始依據為 <a href="#page-74">README.md</a>。</p>
+<ol>
+<li>列出必要及選配依賴版本。</li>
+<li>在乾淨環境建置並記錄指令。</li>
+<li>通過最小啟動測試並能清理。</li>
+</ol>
+<p>當前補強工作為「在第二台主機重建及保存套件版本」。</p>
+<h3 id="page-1-d12　開發者指南（p1）">D12　開發者指南（P1）</h3>
+<p>當新增模組或修改流程，由帶教人與接手人維護 <a href="#page-43">開發者指南</a>。起始依據為 <a href="#page-64">NODES.zh-TW.md</a>。</p>
+<ol>
+<li>指出入口和相關測試檔案。</li>
+<li>完成一項可回復的小變更。</li>
+<li>驗證回歸、還原與文件更新。</li>
+</ol>
+<p>當前補強工作為「請新人演練新增來源及還原」。</p>
+<h3 id="page-1-d13　系統操作手冊（p0）">D13　系統操作手冊（P0）</h3>
+<p>當操作介面或模式變更，由帶教人與接手人維護 <a href="#page-45">系統操作手冊</a>。起始依據為 <a href="#page-74">README.md</a>。</p>
+<ol>
+<li>核對模式、前置條件及啟動順序。</li>
+<li>執行暫停、恢復及結束。</li>
+<li>確認停止後資料與程序狀態。</li>
+</ol>
+<p>當前補強工作為「在乾淨設定下由接手者完成展示」。</p>
+<h3 id="page-1-d14　故障排除手冊（p0）">D14　故障排除手冊（P0）</h3>
+<p>當故障解決或出現新症狀，由帶教人與接手人維護 <a href="#page-47">故障排除手冊</a>。起始依據為 <a href="#page-69">WAREHOUSE.zh-TW.md</a>。</p>
+<ol>
+<li>由症狀找到診斷命令和正常值。</li>
+<li>分辨可能原因並選擇回復步驟。</li>
+<li>重現、修復、複驗並列出升級條件。</li>
+</ol>
+<p>當前補強工作為「在隔離環境重演三項異常」。</p>
+<h3 id="page-1-d15　測試與驗收規格書（p0）">D15　測試與驗收規格書（P0）</h3>
+<p>當新增案例或改判準，由帶教人與接手人維護 <a href="#page-49">測試與驗收規格書</a>。起始依據為 <a href="04-architecture/reference/ros2_px4_drone_vv_spec.html">ros2_px4_drone_vv_spec.html</a>。</p>
+<ol>
+<li>對應需求、層級、輸入及期望值。</li>
+<li>列出失敗和無法判定條件。</li>
+<li>追到真實執行紀錄與覆核人。</li>
+</ol>
+<p>當前補強工作為「完成感測器階段前兩項測試後附證據」。</p>
+<h3 id="page-1-d16　問題與經驗紀錄（p0）">D16　問題與經驗紀錄（P0）</h3>
+<p>當根因確認或改善完成，由帶教人與接手人維護 <a href="#page-52">問題與經驗紀錄</a>。起始依據為 <a href="#page-75">NODE_PERFORMANCE.zh-TW.md</a>。</p>
+<ol>
+<li>還原症狀、條件及曾嘗試方法。</li>
+<li>區分實測、推測和未解根因。</li>
+<li>列出預防方式及回歸案例。</li>
+</ol>
+<p>當前補強工作為「補上效能原始採樣及歷史問題連結」。</p>
+<h3 id="page-1-d17　風險與技術債清單（p1）">D17　風險與技術債清單（P1）</h3>
+<p>當風險新增、升級或消除，由帶教人與接手人維護 <a href="#page-53">風險與技術債清單</a>。起始依據為 <a href="#page-71">EXTERNAL_SIMULATION.zh-TW.md</a>。</p>
+<ol>
+<li>列出觸發條件、影響與優先度。</li>
+<li>記錄緩解、責任人和複查時機。</li>
+<li>以證據確認可否結案。</li>
+</ol>
+<p>當前補強工作為「指派責任人並約定下次複查時間」。</p>
+<h3 id="page-1-d18　新人接手指南（p0）">D18　新人接手指南（P0）</h3>
+<p>當新人到任或版本交接，由帶教人與接手人維護 <a href="#page-54">新人接手指南</a>。起始依據為 <a href="11-onboarding/media/web-tour/flightdeck.zh-TW.html">flightdeck.zh-TW.html</a>。</p>
+<ol>
+<li>依閱讀路徑獨立建置。</li>
+<li>完成展示、修改、診斷與復原。</li>
+<li>保留各項證據及未解問題。</li>
+</ol>
+<p>當前補強工作為「安排獨立演練並重測需要提示的項目」。</p>
+<h2 id="page-1-七、更新、保存及交接">七、更新、保存及交接</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>變更</th>
+<th>同步更新</th>
+<th>最小複驗</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>採用或替換技術</td>
+<td>D04、D05、D06、D07</td>
+<td>比較基準、決策證據、回復步驟</td>
+</tr>
+<tr>
+<td>新增節點或改 Topic</td>
+<td>D07、D08、D09、D15</td>
+<td>型別、座標、時鐘、QoS、斷流</td>
+</tr>
+<tr>
+<td>調整預設值</td>
+<td>D06、D10、D13</td>
+<td>單一變因、回復原值、版本核對</td>
+</tr>
+<tr>
+<td>修復故障或效能退化</td>
+<td>D14、D16、D17</td>
+<td>失敗前後樣本與新增回歸案例</td>
+</tr>
+<tr>
+<td>發版或交接</td>
+<td>D01、D03、D11、D12、D18</td>
+<td>乾淨環境、操作結果、未結案清單</td>
+</tr>
+</tbody>
+</table></div>
+<p>根目錄 PROGRESS.md 保持最新進度。詳細工作紀錄依專案規定放在 <code>/home/user/Downloads/komugi/work_log</code>，以相對檔名和日期供查證。docs/ 保存可長期閱讀的整理結果。大型 bag、ULog 或影片應附版本、保存位置與校驗值。</p>
+<p>原件改動後先核對 <a href="#page-2">清冊</a>。執行 <code>python3 docs/verify.py</code> 確認差異，更新指定副本、重新檢查相對連結，最後更新 manifest 中對應的雜湊及版本。用同一工具複驗，將審查結果與當次版本一起保存。重新製作交接包時使用已填寫的 Excel，避免覆蓋既有審查紀錄。</p>
+<h2 id="page-1-八、紀錄範本">八、紀錄範本</h2>
+<p><a href="#page-56">技術選型與決策</a> ／ <a href="#page-60">模組設計與替換</a> ／ <a href="#page-57">實驗報告</a> ／ <a href="#page-59">問題與經驗</a> ／ <a href="#page-61">參數調校</a> ／ <a href="#page-58">接手演練</a></p></article><article id="page-2" hidden><div class="path">docs/inventory.md</div><h1 id="page-2-既有文件與素材清冊">既有文件與素材清冊</h1>
+<p>2026-12-29 的工作區快照。以 drone/ 為路徑基準。原始文件由原位置維護，分類副本用於交接。原件有變動時先比較版本，再重製副本及檢查連結。圖片、影像與試算表逐位元複製。文字副本只調整跨目錄連結。壓縮包、繪圖指令與產製腳本未重複收錄。Demo 工作區素材與已提交的教學動畫分開保存。</p>
+<p><a href="manifest.json">比對用雜湊清單</a> 記錄來源與副本的 SHA-256。使用專案根目錄下的 <code>python3 docs/verify.py</code> 重新檢查。出現「來源已變更」時，以目前原檔為準，保留舊版的查核證據。文件中的操作指令請至原程式目錄執行。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>原件</th>
+<th>交接副本</th>
+<th>處理</th>
+<th>來源版本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../outputs/drone-survey/Drone_Platform_Vendor_Checklist.xlsx">outputs/drone-survey/Drone_Platform_Vendor_Checklist.xlsx</a></td>
+<td><a href="02-research/reference/Drone_Platform_Vendor_Checklist.xlsx">02-research/reference/Drone_Platform_Vendor_Checklist.xlsx</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/drone-survey/Drone_Technical_Survey.xlsx">outputs/drone-survey/Drone_Technical_Survey.xlsx</a></td>
+<td><a href="02-research/reference/Drone_Technical_Survey.xlsx">02-research/reference/Drone_Technical_Survey.xlsx</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/web-tour/flightdeck.zh-TW.html">outputs/web-tour/flightdeck.zh-TW.html</a></td>
+<td><a href="11-onboarding/media/web-tour/flightdeck.zh-TW.html">11-onboarding/media/web-tour/flightdeck.zh-TW.html</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../px4_ros2_offboard.zh-TW.html">px4_ros2_offboard.zh-TW.html</a></td>
+<td><a href="05-modules/flight-control/reference/px4_ros2_offboard.zh-TW.html">05-modules/flight-control/reference/px4_ros2_offboard.zh-TW.html</a></td>
+<td>僅調整連結</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../px4_ros2_offboard_motion.zh-TW.html">px4_ros2_offboard_motion.zh-TW.html</a></td>
+<td><a href="05-modules/flight-control/reference/px4_ros2_offboard_motion.zh-TW.html">05-modules/flight-control/reference/px4_ros2_offboard_motion.zh-TW.html</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../research-review/requirements-review.html">research-review/requirements-review.html</a></td>
+<td><a href="04-architecture/reference/research-review/requirements-review.html">04-architecture/reference/research-review/requirements-review.html</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../research-review/technology-and-keywords.html">research-review/technology-and-keywords.html</a></td>
+<td><a href="04-architecture/reference/research-review/technology-and-keywords.html">04-architecture/reference/research-review/technology-and-keywords.html</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../ros2_px4_drone_architecture.html">ros2_px4_drone_architecture.html</a></td>
+<td><a href="04-architecture/reference/ros2_px4_drone_architecture.html">04-architecture/reference/ros2_px4_drone_architecture.html</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../ros2_px4_drone_team_plan.html">ros2_px4_drone_team_plan.html</a></td>
+<td><a href="04-architecture/reference/ros2_px4_drone_team_plan.html">04-architecture/reference/ros2_px4_drone_team_plan.html</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../ros2_px4_drone_vendor_spec.html">ros2_px4_drone_vendor_spec.html</a></td>
+<td><a href="04-architecture/reference/ros2_px4_drone_vendor_spec.html">04-architecture/reference/ros2_px4_drone_vendor_spec.html</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../ros2_px4_drone_vv_spec.html">ros2_px4_drone_vv_spec.html</a></td>
+<td><a href="04-architecture/reference/ros2_px4_drone_vv_spec.html">04-architecture/reference/ros2_px4_drone_vv_spec.html</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/EXTERNAL_SIMULATION.zh-TW.md">web_mission_dashboard/EXTERNAL_SIMULATION.zh-TW.md</a></td>
+<td><a href="#page-71">05-modules/obstacle-avoidance/reference/EXTERNAL_SIMULATION.zh-TW.md</a></td>
+<td>僅調整連結</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/NODES.zh-TW.md">web_mission_dashboard/NODES.zh-TW.md</a></td>
+<td><a href="#page-64">04-architecture/reference/NODES.zh-TW.md</a></td>
+<td>僅調整連結</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/NODE_PERFORMANCE.zh-TW.md">web_mission_dashboard/NODE_PERFORMANCE.zh-TW.md</a></td>
+<td><a href="#page-75">09-validation/benchmarks/reference/NODE_PERFORMANCE.zh-TW.md</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/PERFORMANCE.zh-TW.md">web_mission_dashboard/PERFORMANCE.zh-TW.md</a></td>
+<td><a href="#page-76">09-validation/benchmarks/reference/PERFORMANCE.zh-TW.md</a></td>
+<td>僅調整連結</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/PLAN.md">web_mission_dashboard/PLAN.md</a></td>
+<td><a href="#page-62">01-overview/reference/PLAN.md</a></td>
+<td>僅調整連結</td>
+<td>工作區修改</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/README.md">web_mission_dashboard/README.md</a></td>
+<td><a href="#page-74">08-operations/reference/README.md</a></td>
+<td>僅調整連結</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/SURVEY.md">web_mission_dashboard/SURVEY.md</a></td>
+<td><a href="#page-63">02-research/reference/SURVEY.md</a></td>
+<td>僅調整連結</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/WAREHOUSE.zh-TW.md">web_mission_dashboard/WAREHOUSE.zh-TW.md</a></td>
+<td><a href="#page-69">05-modules/mission-manager/reference/WAREHOUSE.zh-TW.md</a></td>
+<td>僅調整連結</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/demo-mode/arrivals.csv">outputs/demo-mode/arrivals.csv</a></td>
+<td><a href="11-onboarding/media/demo-mode/arrivals.csv">11-onboarding/media/demo-mode/arrivals.csv</a></td>
+<td>逐位元相同</td>
+<td>未追蹤</td>
+</tr>
+<tr>
+<td><a href="../outputs/demo-mode/flightdeck-demo-2x.zh-TW.mp4">outputs/demo-mode/flightdeck-demo-2x.zh-TW.mp4</a></td>
+<td><a href="11-onboarding/media/demo-mode/flightdeck-demo-2x.zh-TW.mp4">11-onboarding/media/demo-mode/flightdeck-demo-2x.zh-TW.mp4</a></td>
+<td>逐位元相同</td>
+<td>未追蹤</td>
+</tr>
+<tr>
+<td><a href="../outputs/demo-mode/flightdeck-demo.mp4">outputs/demo-mode/flightdeck-demo.mp4</a></td>
+<td><a href="11-onboarding/media/demo-mode/flightdeck-demo.mp4">11-onboarding/media/demo-mode/flightdeck-demo.mp4</a></td>
+<td>逐位元相同</td>
+<td>未追蹤</td>
+</tr>
+<tr>
+<td><a href="../outputs/demo-mode/scene.json">outputs/demo-mode/scene.json</a></td>
+<td><a href="11-onboarding/media/demo-mode/scene.json">11-onboarding/media/demo-mode/scene.json</a></td>
+<td>逐位元相同</td>
+<td>未追蹤</td>
+</tr>
+<tr>
+<td><a href="../outputs/drone-survey/drone-roadmap-explained.zh-TW.png">outputs/drone-survey/drone-roadmap-explained.zh-TW.png</a></td>
+<td><a href="01-overview/figures/drone-roadmap-explained.zh-TW.png">01-overview/figures/drone-roadmap-explained.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/drone-survey/drone-roadmap.zh-TW.png">outputs/drone-survey/drone-roadmap.zh-TW.png</a></td>
+<td><a href="01-overview/figures/drone-roadmap.zh-TW.png">01-overview/figures/drone-roadmap.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/drone-survey/warehouse-sitl-demo-racks.zh-TW.png">outputs/drone-survey/warehouse-sitl-demo-racks.zh-TW.png</a></td>
+<td><a href="01-overview/figures/warehouse-sitl-demo-racks.zh-TW.png">01-overview/figures/warehouse-sitl-demo-racks.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/drone-survey/warehouse-sitl-demo.zh-TW.png">outputs/drone-survey/warehouse-sitl-demo.zh-TW.png</a></td>
+<td><a href="01-overview/figures/warehouse-sitl-demo.zh-TW.png">01-overview/figures/warehouse-sitl-demo.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/px4-offboard/01-architecture.zh-TW.png">outputs/px4-offboard/01-architecture.zh-TW.png</a></td>
+<td><a href="05-modules/flight-control/reference/outputs/px4-offboard/01-architecture.zh-TW.png">05-modules/flight-control/reference/outputs/px4-offboard/01-architecture.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/px4-offboard/02-control.zh-TW.png">outputs/px4-offboard/02-control.zh-TW.png</a></td>
+<td><a href="05-modules/flight-control/reference/outputs/px4-offboard/02-control.zh-TW.png">05-modules/flight-control/reference/outputs/px4-offboard/02-control.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/px4-offboard/03-handover.zh-TW.png">outputs/px4-offboard/03-handover.zh-TW.png</a></td>
+<td><a href="05-modules/flight-control/reference/outputs/px4-offboard/03-handover.zh-TW.png">05-modules/flight-control/reference/outputs/px4-offboard/03-handover.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png">outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png</a></td>
+<td><a href="05-modules/flight-control/reference/outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png">05-modules/flight-control/reference/outputs/px4-offboard/03a-ros2-to-px4.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/px4-offboard/03b-px4-to-ros2.zh-TW.png">outputs/px4-offboard/03b-px4-to-ros2.zh-TW.png</a></td>
+<td><a href="05-modules/flight-control/reference/outputs/px4-offboard/03b-px4-to-ros2.zh-TW.png">05-modules/flight-control/reference/outputs/px4-offboard/03b-px4-to-ros2.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/px4-offboard/04-frames.zh-TW.png">outputs/px4-offboard/04-frames.zh-TW.png</a></td>
+<td><a href="05-modules/flight-control/reference/outputs/px4-offboard/04-frames.zh-TW.png">05-modules/flight-control/reference/outputs/px4-offboard/04-frames.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/px4-offboard/05-sitl-hardware.zh-TW.png">outputs/px4-offboard/05-sitl-hardware.zh-TW.png</a></td>
+<td><a href="05-modules/flight-control/reference/outputs/px4-offboard/05-sitl-hardware.zh-TW.png">05-modules/flight-control/reference/outputs/px4-offboard/05-sitl-hardware.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/px4-offboard/06-failsafe.zh-TW.png">outputs/px4-offboard/06-failsafe.zh-TW.png</a></td>
+<td><a href="05-modules/flight-control/reference/outputs/px4-offboard/06-failsafe.zh-TW.png">05-modules/flight-control/reference/outputs/px4-offboard/06-failsafe.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/px4-offboard/px4-ros2-motion.zh-TW.mp4">outputs/px4-offboard/px4-ros2-motion.zh-TW.mp4</a></td>
+<td><a href="05-modules/flight-control/reference/outputs/px4-offboard/px4-ros2-motion.zh-TW.mp4">05-modules/flight-control/reference/outputs/px4-offboard/px4-ros2-motion.zh-TW.mp4</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/px4-offboard/px4-ros2-motion.zh-TW.webm">outputs/px4-offboard/px4-ros2-motion.zh-TW.webm</a></td>
+<td><a href="05-modules/flight-control/reference/outputs/px4-offboard/px4-ros2-motion.zh-TW.webm">05-modules/flight-control/reference/outputs/px4-offboard/px4-ros2-motion.zh-TW.webm</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/warehouse-motion/preview.gif">outputs/warehouse-motion/preview.gif</a></td>
+<td><a href="11-onboarding/media/warehouse-motion/preview.gif">11-onboarding/media/warehouse-motion/preview.gif</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/warehouse-motion/warehouse.zh-TW.mp4">outputs/warehouse-motion/warehouse.zh-TW.mp4</a></td>
+<td><a href="11-onboarding/media/warehouse-motion/warehouse.zh-TW.mp4">11-onboarding/media/warehouse-motion/warehouse.zh-TW.mp4</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/web-tour/flightdeck.zh-TW.mp4">outputs/web-tour/flightdeck.zh-TW.mp4</a></td>
+<td><a href="11-onboarding/media/web-tour/flightdeck.zh-TW.mp4">11-onboarding/media/web-tour/flightdeck.zh-TW.mp4</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../outputs/web-tour/preview.gif">outputs/web-tour/preview.gif</a></td>
+<td><a href="11-onboarding/media/web-tour/preview.gif">11-onboarding/media/web-tour/preview.gif</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/dashboard.zh-TW.png">web_mission_dashboard/dashboard.zh-TW.png</a></td>
+<td><a href="05-modules/dashboard/figures/dashboard.zh-TW.png">05-modules/dashboard/figures/dashboard.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/docs/flight-analysis.png">web_mission_dashboard/docs/flight-analysis.png</a></td>
+<td><a href="05-modules/dashboard/figures/flight-analysis.png">05-modules/dashboard/figures/flight-analysis.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/docs/performance-demo.png">web_mission_dashboard/docs/performance-demo.png</a></td>
+<td><a href="05-modules/dashboard/figures/performance-demo.png">05-modules/dashboard/figures/performance-demo.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/docs/performance-ros.png">web_mission_dashboard/docs/performance-ros.png</a></td>
+<td><a href="05-modules/dashboard/figures/performance-ros.png">05-modules/dashboard/figures/performance-ros.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/docs/workspace-2d.png">web_mission_dashboard/docs/workspace-2d.png</a></td>
+<td><a href="05-modules/dashboard/figures/workspace-2d.png">05-modules/dashboard/figures/workspace-2d.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/docs/workspace-3d.png">web_mission_dashboard/docs/workspace-3d.png</a></td>
+<td><a href="05-modules/dashboard/figures/workspace-3d.png">05-modules/dashboard/figures/workspace-3d.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/node-flow-v2.zh-TW.png">web_mission_dashboard/node-flow-v2.zh-TW.png</a></td>
+<td><a href="05-modules/dashboard/figures/node-flow-v2.zh-TW.png">05-modules/dashboard/figures/node-flow-v2.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/node-flow.zh-TW.png">web_mission_dashboard/node-flow.zh-TW.png</a></td>
+<td><a href="05-modules/dashboard/figures/node-flow.zh-TW.png">05-modules/dashboard/figures/node-flow.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/nodes.zh-TW.png">web_mission_dashboard/nodes.zh-TW.png</a></td>
+<td><a href="05-modules/dashboard/figures/nodes.zh-TW.png">05-modules/dashboard/figures/nodes.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/topic-manager.zh-TW.png">web_mission_dashboard/topic-manager.zh-TW.png</a></td>
+<td><a href="05-modules/dashboard/figures/topic-manager.zh-TW.png">05-modules/dashboard/figures/topic-manager.zh-TW.png</a></td>
+<td>逐位元相同</td>
+<td>e93b4fa</td>
+</tr>
+</tbody>
+</table></div></article><article id="page-3" hidden><div class="path">docs/01-overview/project-overview.md</div><h1 id="D01">D01　專案總覽</h1>
+<p>倉儲展示人員用瀏覽器編輯貨架與巡檢路線，整合工程師用唯讀模式觀察遙測，測試人員在隔離世界比對模型與事件。交接基準是 e93b4fa 加上<a href="#page-2">工作區差異</a>。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>模式</th>
+<th>狀態從哪裡來</th>
+<th>可驗證的事</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>預設 Web</td>
+<td>伺服器的合成任務</td>
+<td>編輯、路線、事件和回放</td>
+</tr>
+<tr>
+<td>--warehouse</td>
+<td>同一程序的三個 ROS 節點與合成場景</td>
+<td>任務發布、降落請求及回覆</td>
+</tr>
+<tr>
+<td>--gazebo</td>
+<td>上述場景另向 Gazebo 同步模型</td>
+<td>世界內的物件位置及尺寸</td>
+</tr>
+<tr>
+<td>--ros</td>
+<td>外部 ROS 訂閱</td>
+<td>資料呈現、過期、切換、選配錄製</td>
+</tr>
+</tbody>
+</table></div>
+<p>四種入口擇一。展示成功不能證明 LiDAR 已感知障礙物、PX4 已接手控制或實機能避障。先看<a href="#page-32">資料流</a>，再做<a href="#page-55">獨立演練</a>。</p>
+<h2 id="page-3-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 列出倉儲巡檢情境與使用者</li>
+<li>[ ] 比較四種啟動模式的資料來源</li>
+<li>[ ] 說明合成任務與實飛的差距</li>
+</ul>
+<p>下一步建議由技術負責人執行。標出本次交接涵蓋的版本與接手人。</p>
+<p>參照 <a href="#page-62">PLAN.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-4" hidden><div class="path">docs/01-overview/requirements.md</div><h1 id="D02">D02　需求規格書</h1>
+<p>以下為交接用追溯編號。沿用原計畫的 S 編號，新增 REQ 用來拆分測試。正式驗收仍須按<a href="04-architecture/reference/ros2_px4_drone_vv_spec.html">驗證規格</a>逐條核對。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>需求</th>
+<th>情境與輸入</th>
+<th>可觀察結果</th>
+<th>驗證邊界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-WEB-001 / S01</td>
+<td>兩分頁共同操作同一合成任務</td>
+<td>一頁暫停後兩頁皆停止推進，續行後一致</td>
+<td>本機單程序</td>
+</tr>
+<tr>
+<td>REQ-OBS-001 / S06</td>
+<td>未預告箱體穿過掃描面</td>
+<td>首次觀測後繞行或停止，無路時等待，移除後重驗路徑</td>
+<td>Gazebo 規劃中</td>
+</tr>
+<tr>
+<td>REQ-LAND-001 / S07</td>
+<td>正常巡檢進入許可階段後中斷回覆</td>
+<td>無有效回覆不得繼續下降</td>
+<td>倉儲合成許可，不含手動早降</td>
+</tr>
+<tr>
+<td>REQ-MON-001 / S09</td>
+<td>唯讀模式下送出任務請求</td>
+<td>拒絕請求，無控制輸出</td>
+<td>隔離 ROS 測試</td>
+</tr>
+</tbody>
+</table></div>
+<p>修改任一門檻時保留舊版、變更原因、受影響的 ADR 及<a href="#page-48">重驗案例</a>。</p>
+<h2 id="page-4-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 給每項需求唯一編號和場景</li>
+<li>[ ] 寫明輸入、限制、單位、成功條件</li>
+<li>[ ] 從需求查到正反測試與結果</li>
+</ul>
+<p>下一步建議由需求負責人執行。補齊 S01 至 S09 與驗收案例的對照。</p>
+<p>參照 <a href="04-architecture/reference/research-review/requirements-review.html">requirements-review.html</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-5" hidden><div class="path">docs/01-overview/roadmap.md</div><h1 id="D03">D03　技術發展路線圖</h1>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>階段</th>
+<th>前提</th>
+<th>離開條件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本機任務</td>
+<td>獨立 Web 與測試環境</td>
+<td>合成任務、暫停、回復及分析可重演</td>
+</tr>
+<tr>
+<td>場景同步</td>
+<td>ROS 2 與專用 Gazebo 世界</td>
+<td>模型清單、尺寸、姿態核對，另追索引異常</td>
+</tr>
+<tr>
+<td>感測器載具</td>
+<td>確認 TF 與時鐘</td>
+<td>通過 TC-OBS-00、01 再接規劃器</td>
+</tr>
+<tr>
+<td>觀測避障</td>
+<td>已排除真值洩漏</td>
+<td>測試改道、全封路、恢復、斷流與碰撞評分</td>
+</tr>
+<tr>
+<td>PX4 唯讀 SITL</td>
+<td>確認版本及通訊</td>
+<td>與 QGC 和 ULog 對時比對，另驗故障處理</td>
+</tr>
+</tbody>
+</table></div>
+<p>前兩階段已有部分測試紀錄。第三階段起依計畫另行驗收。VIO、AprilTag、硬體及飛行能力均須獨立證據。對照<a href="01-overview/figures/drone-roadmap-explained.zh-TW.png">圖解路線圖</a>與<a href="04-architecture/reference/ros2_px4_drone_team_plan.html">團隊規劃</a>。</p>
+<h2 id="page-5-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 列出先後依賴和當前階段</li>
+<li>[ ] 為各階段指定進入與退出條件</li>
+<li>[ ] 區分計畫、已實作和已驗證</li>
+</ul>
+<p>下一步建議由專案負責人執行。逐階段確認交付窗口及負責人。</p>
+<p>參照 <a href="#page-62">PLAN.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-6" hidden><div class="path">docs/02-research/README.md</div><h1 id="D04">D04　技術調研報告</h1>
+<p>從<a href="02-research/reference/Drone_Technical_Survey.xlsx">技術調研表</a>挑候選，採購條件查<a href="02-research/reference/Drone_Platform_Vendor_Checklist.xlsx">供應商問卷</a>及<a href="04-architecture/reference/ros2_px4_drone_vendor_spec.html">規格書</a>。以<a href="04-architecture/reference/research-review/technology-and-keywords.html">技術詞彙</a>核對術語。</p>
+<ol>
+<li>寫出使用環境、必要輸入、輸出、授權與可接受的部署限制。無法判斷的欄位填「待查」。</li>
+<li>同一張表比較現況和可行替代方案，保存版本、來源日期、可復現步驟及淘汰理由。</li>
+<li>選最可能改變結論的未知量做實驗。以<a href="#page-57">實驗紀錄</a>保存失敗資料，再回填<a href="#page-30">決策索引</a>。</li>
+</ol>
+<p><a href="#page-7">飛控</a> ／ <a href="#page-8">定位</a> ／ <a href="#page-9">避障</a> ／ <a href="#page-10">模擬</a></p>
+<h2 id="page-6-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 比對候選方案與現行基準</li>
+<li>[ ] 列來源、版本及適用限制</li>
+<li>[ ] 逐項分開文件判讀及實測</li>
+</ul>
+<p>下一步建議由方案評估人執行。補同一資料集的候選方案驗證。</p>
+<p>參照 <a href="#page-63">SURVEY.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-7" hidden><div class="path">docs/02-research/flight-controller.md</div><h1 id="page-7-飛控平台調研任務">飛控平台調研任務</h1>
+<p>PX4 為目前開發方向，尚待 SITL。建議比較 PX4、ArduPilot、廠商飛控。沿用現有教學和訊息介面，機型支援和維護成本仍待比較。</p>
+<p>下一個實驗先固定同一版本、地圖與輸入。確認機型後比對模擬覆蓋與故障紀錄取得方式。記錄未涵蓋情況和採用所需的整合成本，填入<a href="#page-56">比較表</a>再送審。</p>
+<p><a href="#page-13">決策草案 ADR-002</a></p></article><article id="page-8" hidden><div class="path">docs/02-research/localization.md</div><h1 id="page-8-室內定位調研任務">室內定位調研任務</h1>
+<p>待選型。建議比較 VIO、LiDAR SLAM、UWB、融合。需評估光照、重複紋理、部署成本與原點重設。</p>
+<p>下一個實驗先固定同一版本、地圖與輸入。以同步真值量測漂移、遺失及恢復時間。記錄未涵蓋情況和採用所需的整合成本，填入<a href="#page-56">比較表</a>再送審。</p>
+<p><a href="#page-21">決策草案 ADR-010</a></p></article><article id="page-9" hidden><div class="path">docs/02-research/obstacle-avoidance.md</div><h1 id="page-9-避障感測器調研任務">避障感測器調研任務</h1>
+<p>下一輪先驗證水平 LiDAR，未定案。建議比較 水平 LiDAR、RGB-D、3D LiDAR、融合。單一掃描面便於量測遮擋，低矮物可能不入射。</p>
+<p>下一個實驗先固定同一版本、地圖與輸入。先驗 2 m 平牆與遮擋，再以低箱比較深度方案。記錄未涵蓋情況和採用所需的整合成本，填入<a href="#page-56">比較表</a>再送審。</p>
+<p><a href="#page-20">決策草案 ADR-009</a></p></article><article id="page-10" hidden><div class="path">docs/02-research/simulation.md</div><h1 id="page-10-模擬環境調研任務">模擬環境調研任務</h1>
+<p>已有 Gazebo 盒狀模型同步。建議比較 Gazebo、Isaac Sim、純 Web。Web 可快速重演路線。外部世界可檢查模型，但增加版本相依。</p>
+<p>下一個實驗先固定同一版本、地圖與輸入。以同一場景重建模型、檢查位姿並追蹤索引錯誤。記錄未涵蓋情況和採用所需的整合成本，填入<a href="#page-56">比較表</a>再送審。</p>
+<p><a href="#page-15">決策草案 ADR-004</a></p></article><article id="page-11" hidden><div class="path">docs/03-decisions/ADR-000-template.md</div><h1 id="page-11-技術選型與決策">技術選型與決策</h1>
+<p>複製到對應主題目錄。填入實際版本和證據，無法確認時記下原因與查證方式。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>本次紀錄</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>決策編號、狀態、提案人與日期</td>
+<td></td>
+</tr>
+<tr>
+<td>需求、限制、不可妥協的條件</td>
+<td></td>
+</tr>
+<tr>
+<td>候選版本及現行基準</td>
+<td></td>
+</tr>
+<tr>
+<td>比較方法、固定變因與數據來源</td>
+<td></td>
+</tr>
+<tr>
+<td>採用項目、決定性證據及適用範圍</td>
+<td></td>
+</tr>
+<tr>
+<td>逐一說明未選原因及尚未比較項目</td>
+<td></td>
+</tr>
+<tr>
+<td>副作用、回復方案與重評觸發條件</td>
+<td></td>
+</tr>
+<tr>
+<td>取代或被取代的 ADR、核准人及日期</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-11-同條件方案比較">同條件方案比較</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方案與版本</th>
+<th>是否滿足必要條件</th>
+<th>成本與風險</th>
+<th>實測或來源</th>
+<th>取捨及理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>現行基準</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>候選 A</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>候選 B</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div></article><article id="page-12" hidden><div class="path">docs/03-decisions/ADR-001.md</div><h1 id="ADR-001">ADR-001　ROS 2 介面整合</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-12-可確認的現況">可確認的現況</h2>
+<p>同語意優先 remap 或 Profile。Adapter 尚未建立。查閱 <a href="#page-63">SURVEY.md</a>。</p>
+<h2 id="page-12-選項與取捨">選項與取捨</h2>
+<p>可比較 原生 remap 或 Profile、共用 Adapter、自訂訊息。只改名稱可沿用原生訊息。軸向或語意不同仍需轉換。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>條件</th>
+<th>處理</th>
+<th>原因與保留風險</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>只有名稱不同</td>
+<td>修改 Profile 或 remap</td>
+<td>不額外重發，切換後要清除舊軌跡</td>
+</tr>
+<tr>
+<td>同型別但座標不同</td>
+<td>先做有定義的轉換</td>
+<td>改 frame 字串不會移動原點</td>
+</tr>
+<tr>
+<td>未知 schema</td>
+<td>比較在 topics.py 新增轉換或獨立 Adapter</td>
+<td>只有 Dashboard 使用時可集中處理，多處共用時評估獨立節點</td>
+</tr>
+<tr>
+<td>全系統自訂 Message</td>
+<td>保留選項</td>
+<td>須先確認原生格式是否確實遺失事件 ID 或錯誤語意</td>
+</tr>
+</tbody>
+</table></div>
+<p>示範審查時，比較相同路徑在兩個 namespace 的輸入與接收記錄。檢查前一台機體的軌跡是否留存，再讓第二來源中斷並確認過期標記。保留測試版本、bag、Profile 及失敗截圖。</p>
+<h2 id="page-12-重評與結案">重評與結案</h2>
+<p>兩個使用端重複轉換時，以相同 bag 比對時戳、原點與無效值。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-13" hidden><div class="path">docs/03-decisions/ADR-002.md</div><h1 id="ADR-002">ADR-002　飛控平台</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-13-可確認的現況">可確認的現況</h2>
+<p>PX4 為目前開發方向，尚待 SITL。查閱 <a href="04-architecture/reference/ros2_px4_drone_architecture.html">ros2_px4_drone_architecture.html</a>。</p>
+<h2 id="page-13-選項與取捨">選項與取捨</h2>
+<p>可比較 PX4、ArduPilot、廠商飛控。沿用現有教學和訊息介面，機型支援和維護成本仍待比較。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-13-重評與結案">重評與結案</h2>
+<p>確認機型後比對模擬覆蓋與故障紀錄取得方式。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-14" hidden><div class="path">docs/03-decisions/ADR-003.md</div><h1 id="ADR-003">ADR-003　飛控通訊</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-14-可確認的現況">可確認的現況</h2>
+<p>規劃 XRCE-DDS。查閱 <a href="#page-62">PLAN.md</a>。</p>
+<h2 id="page-14-選項與取捨">選項與取捨</h2>
+<p>可比較 XRCE-DDS、MAVROS、MAVSDK。可沿用 ROS 2 訂閱設計，訊息版本與時間同步仍需核對。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-14-重評與結案">重評與結案</h2>
+<p>X500 SITL 比對 QGC、ULog、ROS bag 同時段讀值。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-15" hidden><div class="path">docs/03-decisions/ADR-004.md</div><h1 id="ADR-004">ADR-004　模擬環境</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-15-可確認的現況">可確認的現況</h2>
+<p>已有 Gazebo 盒狀模型同步。查閱 <a href="#page-69">WAREHOUSE.zh-TW.md</a>。</p>
+<h2 id="page-15-選項與取捨">選項與取捨</h2>
+<p>可比較 Gazebo、Isaac Sim、純 Web。Web 可快速重演路線。外部世界可檢查模型，但增加版本相依。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-15-重評與結案">重評與結案</h2>
+<p>以同一場景重建模型、檢查位姿並追蹤索引錯誤。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-16" hidden><div class="path">docs/03-decisions/ADR-005.md</div><h1 id="ADR-005">ADR-005　任務儀表板</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-16-可確認的現況">可確認的現況</h2>
+<p>已採自研 Dashboard。查閱 <a href="#page-63">SURVEY.md</a>。</p>
+<h2 id="page-16-選項與取捨">選項與取捨</h2>
+<p>可比較 自研、Foxglove、Vizanti、RViz2。任務編輯與展示共用狀態，前端及相容性由團隊維護。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-16-重評與結案">重評與結案</h2>
+<p>多機需求出現時比較 Profile 切換與異常恢復。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-17" hidden><div class="path">docs/03-decisions/ADR-006.md</div><h1 id="ADR-006">ADR-006　Web 後端</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-17-可確認的現況">可確認的現況</h2>
+<p>已使用 FastAPI。查閱 <a href="#page-74">README.md</a>。</p>
+<h2 id="page-17-選項與取捨">選項與取捨</h2>
+<p>可比較 FastAPI、rosbridge、獨立服務。目前 REST 和串流共用任務。拆服務須重新處理一致性。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-17-重評與結案">重評與結案</h2>
+<p>跨程序前測兩人同時修改與過期版本拒絕。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-18" hidden><div class="path">docs/03-decisions/ADR-007.md</div><h1 id="ADR-007">ADR-007　即時傳輸</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-18-可確認的現況">可確認的現況</h2>
+<p>已使用 WebSocket。查閱 <a href="#page-76">PERFORMANCE.zh-TW.md</a>。</p>
+<h2 id="page-18-選項與取捨">選項與取捨</h2>
+<p>可比較 WebSocket、SSE、輪詢。增量狀態減少重送，需要維護斷線及基準快照。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-18-重評與結案">重評與結案</h2>
+<p>模擬斷線與重連，核對瀏覽器和伺服器狀態。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-19" hidden><div class="path">docs/03-decisions/ADR-008.md</div><h1 id="ADR-008">ADR-008　路徑規劃</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-19-可確認的現況">可確認的現況</h2>
+<p>目前採 2D A* 並分段調高。查閱 <a href="#page-64">NODES.zh-TW.md</a>。</p>
+<h2 id="page-19-選項與取捨">選項與取捨</h2>
+<p>可比較 2D A<em>、Dijkstra、RRT</em>、3D 規劃。平面格點便於測試封路。無法處理任意垂直繞行。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-19-重評與結案">重評與結案</h2>
+<p>需跨越不同高度障礙時比較最小間距、耗時與成功率。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-20" hidden><div class="path">docs/03-decisions/ADR-009.md</div><h1 id="ADR-009">ADR-009　避障感測器</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-20-可確認的現況">可確認的現況</h2>
+<p>下一輪先驗證水平 LiDAR，未定案。查閱 <a href="#page-62">PLAN.md</a>。</p>
+<h2 id="page-20-選項與取捨">選項與取捨</h2>
+<p>可比較 水平 LiDAR、RGB-D、3D LiDAR、融合。單一掃描面便於量測遮擋，低矮物可能不入射。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>本輪如何處理</th>
+<th>還缺的證據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>水平 LiDAR</td>
+<td>先驗單層走道</td>
+<td>無雜訊 2 m 牆中央束誤差 ≤ 5 cm，遮擋後量到近物，移除後復原</td>
+</tr>
+<tr>
+<td>RGB-D</td>
+<td>保留為低箱對照</td>
+<td>低於掃描面的箱子能否被看見，深度缺值如何處理</td>
+</tr>
+<tr>
+<td>3D LiDAR</td>
+<td>尚未比較</td>
+<td>覆蓋範圍、安裝限制、點雲運算成本</td>
+</tr>
+<tr>
+<td>融合</td>
+<td>單一來源基準完成後再評估</td>
+<td>外參、時鐘偏差及單一感測器失效時的行為</td>
+</tr>
+</tbody>
+</table></div>
+<p>範圍為 REQ-OBS-001。固定地圖不可包含測試紙箱，真值只供評分。先通過 TC-OBS-00 和 01，再接入規劃。缺少真值時，碰撞結論列無法判定。詳見<a href="#page-48">矩陣</a>。</p>
+<h2 id="page-20-重評與結案">重評與結案</h2>
+<p>先驗 2 m 平牆與遮擋，再以低箱比較深度方案。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-21" hidden><div class="path">docs/03-decisions/ADR-010.md</div><h1 id="ADR-010">ADR-010　室內定位</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-21-可確認的現況">可確認的現況</h2>
+<p>待選型。查閱 <a href="#page-71">EXTERNAL_SIMULATION.zh-TW.md</a>。</p>
+<h2 id="page-21-選項與取捨">選項與取捨</h2>
+<p>可比較 VIO、LiDAR SLAM、UWB、融合。需評估光照、重複紋理、部署成本與原點重設。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-21-重評與結案">重評與結案</h2>
+<p>以同步真值量測漂移、遺失及恢復時間。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-22" hidden><div class="path">docs/03-decisions/ADR-011.md</div><h1 id="ADR-011">ADR-011　三維地圖</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-22-可確認的現況">可確認的現況</h2>
+<p>待選型。查閱 <a href="#page-64">NODES.zh-TW.md</a>。</p>
+<h2 id="page-22-選項與取捨">選項與取捨</h2>
+<p>可比較 OctoMap、體素格、ESDF。需先界定占用查詢或距離查詢，評估更新成本。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-22-重評與結案">重評與結案</h2>
+<p>固定點雲與解析度，比對記憶體、更新和查詢延遲。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-23" hidden><div class="path">docs/03-decisions/ADR-012.md</div><h1 id="ADR-012">ADR-012　精準降落感知</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-23-可確認的現況">可確認的現況</h2>
+<p>規劃 AprilTag，目前使用合成誤差。查閱 <a href="#page-62">PLAN.md</a>。</p>
+<h2 id="page-23-選項與取捨">選項與取捨</h2>
+<p>可比較 AprilTag、ArUco、其他標記。合成回覆可測許可流程，無法評估影像辨識。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-23-重評與結案">重評與結案</h2>
+<p>比較光照、角度和遮擋下的漏檢率與落點誤差。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-24" hidden><div class="path">docs/03-decisions/ADR-013.md</div><h1 id="ADR-013">ADR-013　影像傳輸</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-24-可確認的現況">可確認的現況</h2>
+<p>已有 JPEG 預覽及 Raw 設定。查閱 <a href="#page-76">PERFORMANCE.zh-TW.md</a>。</p>
+<h2 id="page-24-選項與取捨">選項與取捨</h2>
+<p>可比較 Raw、JPEG、H.264、WebRTC。單幀壓縮降低範例大小，須量測畫質與編解碼負荷。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-24-重評與結案">重評與結案</h2>
+<p>換真相機或跨機時測吞吐量、畫質和端到端延遲。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-25" hidden><div class="path">docs/03-decisions/ADR-014.md</div><h1 id="ADR-014">ADR-014　節點分工</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-25-可確認的現況">可確認的現況</h2>
+<p>倉儲程序含三個節點。查閱 <a href="#page-64">NODES.zh-TW.md</a>。</p>
+<h2 id="page-25-選項與取捨">選項與取捨</h2>
+<p>可比較 單一節點、獨立程序、同程序多節點。共用場景簡化同步，仍共享程序失效風險。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-25-重評與結案">重評與結案</h2>
+<p>準備獨立部署時評估故障隔離和程序開銷。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-26" hidden><div class="path">docs/03-decisions/ADR-015.md</div><h1 id="ADR-015">ADR-015　遙測訂閱</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-26-可確認的現況">可確認的現況</h2>
+<p>多分頁共用，最後停用後延遲釋放。查閱 <a href="#page-76">PERFORMANCE.zh-TW.md</a>。</p>
+<h2 id="page-26-選項與取捨">選項與取捨</h2>
+<p>可比較 常駐、每分頁訂閱、共用按需訂閱。節省閒置傳輸，須管理重訂與獨立錄製。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-26-重評與結案">重評與結案</h2>
+<p>用雙分頁測最後一頁關閉、重開與錄製持續性。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-27" hidden><div class="path">docs/03-decisions/ADR-016.md</div><h1 id="ADR-016">ADR-016　模擬與控制隔離</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-27-可確認的現況">可確認的現況</h2>
+<p>MockFlight 與唯讀模式分開。查閱 <a href="#page-74">README.md</a>。</p>
+<h2 id="page-27-選項與取捨">選項與取捨</h2>
+<p>可比較 共用控制通道、Mock、獨立控制介面。可重演任務流程，缺少動力學與回授誤差。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-27-重評與結案">重評與結案</h2>
+<p>接入 SITL 前重測模式拒絕、過期遙測及斷線。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-28" hidden><div class="path">docs/03-decisions/ADR-017.md</div><h1 id="ADR-017">ADR-017　任務與降落分工</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-28-可確認的現況">可確認的現況</h2>
+<p>倉儲模式採分離節點。查閱 <a href="#page-69">WAREHOUSE.zh-TW.md</a>。</p>
+<h2 id="page-28-選項與取捨">選項與取捨</h2>
+<p>可比較 合併處理、分離許可節點。可單測無回覆情境，須核對戳記與許可時效。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-28-重評與結案">重評與結案</h2>
+<p>加入影像辨識後重測遲到、重送及無效回覆。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-29" hidden><div class="path">docs/03-decisions/ADR-018.md</div><h1 id="ADR-018">ADR-018　伴飛電腦</h1>
+<p>文件狀態為待覆核草案。決策日期、提出人、核准人及核准版本均待確認。下列候選是建議比較的範圍，歷史採用或否決理由應補原始紀錄。</p>
+<h2 id="page-29-可確認的現況">可確認的現況</h2>
+<p>待硬體評估。查閱 <a href="02-research/reference/Drone_Platform_Vendor_Checklist.xlsx">Drone_Platform_Vendor_Checklist.xlsx</a>。</p>
+<h2 id="page-29-選項與取捨">選項與取捨</h2>
+<p>可比較 Novatek、Jetson、x86。開發機 CPU 數據無法推算機上功耗與延遲。審查時記錄哪些限制屬必要條件，為每個未採用方案附測試或書面依據。無資料的選項保留「未比較」。</p>
+<h2 id="page-29-重評與結案">重評與結案</h2>
+<p>用同一負載量測持續功耗、記憶體、溫度與掉幀。固定版本、測試輸入、量測單位和失敗判準，使用<a href="#page-57">實驗表</a>。在<a href="#page-56">決策範本</a>補上最終結論、代價、回復方法及審核紀錄。若取代舊案，雙向連結新舊編號。</p>
+<p><a href="#page-30">回決策索引</a></p></article><article id="page-30" hidden><div class="path">docs/03-decisions/README.md</div><h1 id="D05">技術決策索引</h1>
+<p>「現況」是本次盤點結果。全部決策頁皆待原決策者或指定覆核人確認。先查 ADR-001 的介面判斷和 ADR-009 的感測器提案。兩頁都有逐項選擇條件，供後續審查使用。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>紀錄</th>
+<th>主題</th>
+<th>現況</th>
+<th>重新評估方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#page-12">ADR-001</a></td>
+<td>ROS 2 介面整合</td>
+<td>同語意優先 remap 或 Profile。Adapter 尚未建立</td>
+<td>兩個使用端重複轉換時，以相同 bag 比對時戳、原點與無效值</td>
+</tr>
+<tr>
+<td><a href="#page-13">ADR-002</a></td>
+<td>飛控平台</td>
+<td>PX4 為目前開發方向，尚待 SITL</td>
+<td>確認機型後比對模擬覆蓋與故障紀錄取得方式</td>
+</tr>
+<tr>
+<td><a href="#page-14">ADR-003</a></td>
+<td>飛控通訊</td>
+<td>規劃 XRCE-DDS</td>
+<td>X500 SITL 比對 QGC、ULog、ROS bag 同時段讀值</td>
+</tr>
+<tr>
+<td><a href="#page-15">ADR-004</a></td>
+<td>模擬環境</td>
+<td>已有 Gazebo 盒狀模型同步</td>
+<td>以同一場景重建模型、檢查位姿並追蹤索引錯誤</td>
+</tr>
+<tr>
+<td><a href="#page-16">ADR-005</a></td>
+<td>任務儀表板</td>
+<td>已採自研 Dashboard</td>
+<td>多機需求出現時比較 Profile 切換與異常恢復</td>
+</tr>
+<tr>
+<td><a href="#page-17">ADR-006</a></td>
+<td>Web 後端</td>
+<td>已使用 FastAPI</td>
+<td>跨程序前測兩人同時修改與過期版本拒絕</td>
+</tr>
+<tr>
+<td><a href="#page-18">ADR-007</a></td>
+<td>即時傳輸</td>
+<td>已使用 WebSocket</td>
+<td>模擬斷線與重連，核對瀏覽器和伺服器狀態</td>
+</tr>
+<tr>
+<td><a href="#page-19">ADR-008</a></td>
+<td>路徑規劃</td>
+<td>目前採 2D A* 並分段調高</td>
+<td>需跨越不同高度障礙時比較最小間距、耗時與成功率</td>
+</tr>
+<tr>
+<td><a href="#page-20">ADR-009</a></td>
+<td>避障感測器</td>
+<td>下一輪先驗證水平 LiDAR，未定案</td>
+<td>先驗 2 m 平牆與遮擋，再以低箱比較深度方案</td>
+</tr>
+<tr>
+<td><a href="#page-21">ADR-010</a></td>
+<td>室內定位</td>
+<td>待選型</td>
+<td>以同步真值量測漂移、遺失及恢復時間</td>
+</tr>
+<tr>
+<td><a href="#page-22">ADR-011</a></td>
+<td>三維地圖</td>
+<td>待選型</td>
+<td>固定點雲與解析度，比對記憶體、更新和查詢延遲</td>
+</tr>
+<tr>
+<td><a href="#page-23">ADR-012</a></td>
+<td>精準降落感知</td>
+<td>規劃 AprilTag，目前使用合成誤差</td>
+<td>比較光照、角度和遮擋下的漏檢率與落點誤差</td>
+</tr>
+<tr>
+<td><a href="#page-24">ADR-013</a></td>
+<td>影像傳輸</td>
+<td>已有 JPEG 預覽及 Raw 設定</td>
+<td>換真相機或跨機時測吞吐量、畫質和端到端延遲</td>
+</tr>
+<tr>
+<td><a href="#page-25">ADR-014</a></td>
+<td>節點分工</td>
+<td>倉儲程序含三個節點</td>
+<td>準備獨立部署時評估故障隔離和程序開銷</td>
+</tr>
+<tr>
+<td><a href="#page-26">ADR-015</a></td>
+<td>遙測訂閱</td>
+<td>多分頁共用，最後停用後延遲釋放</td>
+<td>用雙分頁測最後一頁關閉、重開與錄製持續性</td>
+</tr>
+<tr>
+<td><a href="#page-27">ADR-016</a></td>
+<td>模擬與控制隔離</td>
+<td>MockFlight 與唯讀模式分開</td>
+<td>接入 SITL 前重測模式拒絕、過期遙測及斷線</td>
+</tr>
+<tr>
+<td><a href="#page-28">ADR-017</a></td>
+<td>任務與降落分工</td>
+<td>倉儲模式採分離節點</td>
+<td>加入影像辨識後重測遲到、重送及無效回覆</td>
+</tr>
+<tr>
+<td><a href="#page-29">ADR-018</a></td>
+<td>伴飛電腦</td>
+<td>待硬體評估</td>
+<td>用同一負載量測持續功耗、記憶體、溫度與掉幀</td>
+</tr>
+</tbody>
+</table></div></article><article id="page-31" hidden><div class="path">docs/04-architecture/coordinate-frames.md</div><h1 id="page-31-座標檢查">座標檢查</h1>
+<p>以已知原點依序沿正東、正北、正上移動，確認 ENU 顯示的 x、y、z。PX4 局部 NED 對應東為 y、北為 x、上為負 z。另核對偏航方向，勿把機體速度視為世界軸速度。</p>
+<p><a href="#page-39">座標關係</a></p></article><article id="page-32" hidden><div class="path">docs/04-architecture/data-flow.md</div><h1 id="page-32-資料流走讀">資料流走讀</h1>
+<p>場景編輯經 POST /api/scene 送出。先查 revision，再準備幾何與套用更新，由 /ws 發回快照。倉儲模式另發布 Marker，Gazebo 模式再同步模型。外部來源經 topics.py 進入唯讀顯示，沒有反向飛控命令。</p>
+<p><a href="#page-41">API 契約</a></p></article><article id="page-33" hidden><div class="path">docs/04-architecture/hardware-architecture.md</div><h1 id="page-33-硬體及部署邊界">硬體及部署邊界</h1>
+<p>本機 CPU 測試以 i5-1335U 為基準。伴飛電腦、相機、雷射與飛控整合尚須核對接頭、供電、傳輸與驅動版本。選型前填入料號、韌體、電力預算與冷卻條件，附長時間負載結果。</p>
+<p><a href="#page-29">候選硬體</a></p></article><article id="page-34" hidden><div class="path">docs/04-architecture/software-architecture.md</div><h1 id="page-34-程序與失效範圍">程序與失效範圍</h1>
+<p>Web、倉儲任務與場景可以共用程序。該程序重啟會丟失記憶體事件與合成回放。ROS 唯讀錄製另有 rosbag2 程序，需確認停止後的訊息量。教學控制程式獨立於 Web。</p>
+<p><a href="#page-64">節點表</a></p></article><article id="page-35" hidden><div class="path">docs/04-architecture/system-architecture.md</div><h1 id="D07">D07　系統架構說明書</h1>
+<p>瀏覽器使用 REST 修改場景，WebSocket 接收任務。FastAPI 持有單一程序狀態。倉儲模式中，場景、任務、降落許可各有節點。外部遙測模式改由 dashboard_bridge_node 訂閱。Web 未接入飛控指令迴圈。</p>
+<ul>
+<li><a href="#page-64">節點與實作表</a>對應目前程式，先分辨實線、虛線與未建立的 Adapter。</li>
+<li><a href="#page-32">資料流</a>追蹤每筆操作。<a href="#page-31">座標</a>核對來源、單位與軸向。</li>
+<li><a href="#page-33">硬體</a>及<a href="#page-34">軟體</a>分別記錄部署假設及程序責任。</li>
+</ul>
+<p><img alt="節點流程" loading="lazy" src="05-modules/dashboard/figures/node-flow-v2.zh-TW.png"/></p>
+<h2 id="page-35-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 區分硬體、程序、節點及責任</li>
+<li>[ ] 走讀一條端到端資料流</li>
+<li>[ ] 標明未接線項目及失效影響</li>
+</ul>
+<p>下一步建議由系統架構師執行。核對實際部署拓撲與目標圖。</p>
+<p>參照 <a href="04-architecture/reference/ros2_px4_drone_architecture.html">ros2_px4_drone_architecture.html</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-36" hidden><div class="path">docs/05-modules/README.md</div><h1 id="D08">D08　模組詳細設計書</h1>
+<p>依下列入口走讀程式。每次修改要指出輸入、輸出、狀態轉移、逾時、相依端及失敗時的預期行為。提案中的模組先定義可重跑的契約測試。</p>
+<p><a href="#page-65">儀表板</a> ／ <a href="#page-68">任務</a> ／ <a href="#page-67">定位</a> ／ <a href="#page-72">規劃</a> ／ <a href="#page-70">避障</a> ／ <a href="#page-73">降落</a> ／ <a href="#page-66">飛控</a></p>
+<p>更換模組前保存 Profile、舊版 commit 與同一輸入樣本。在隔離環境比較輸出型別、時間、軸向及失效行為。無法維持契約時，先還原設定與舊版，重跑基準，再評估轉接。使用<a href="#page-60">替換紀錄</a>。</p>
+<h2 id="page-36-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 記錄輸入、內部狀態與輸出</li>
+<li>[ ] 定位實作、異常分支及相依模組</li>
+<li>[ ] 示範替換、回復與回歸測試</li>
+</ul>
+<p>下一步建議由模組維護人執行。補齊待選型模組的介面與替換測試。</p>
+<p>參照 <a href="#page-64">NODES.zh-TW.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-37" hidden><div class="path">docs/06-interfaces/qos.md</div><h1 id="page-37-qos-及資料有效性">QoS 及資料有效性</h1>
+<p>唯讀訂閱使用 qos_profile_sensor_data。以 ros2 topic info -v /odom 核對兩端可靠度、耐久性和深度，再比對到達率。倉儲靜態標記另需 Transient Local。接收時間只描述主機目前看到的資料年齡。</p>
+<p><a href="../web_mission_dashboard/topics.py">訂閱端</a></p></article><article id="page-38" hidden><div class="path">docs/06-interfaces/ros-topics.md</div><h1 id="D09">D09　介面規格書</h1>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>來源與使用端</th>
+<th>名稱及 ROS 型別</th>
+<th>契約</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>場景到視覺化</td>
+<td>/warehouse/static，visualization_msgs/MarkerArray</td>
+<td>Reliable、Transient Local、深度 1，完整清單</td>
+</tr>
+<tr>
+<td>場景到監看端</td>
+<td>/warehouse/forklift/pose，geometry_msgs/PoseStamped</td>
+<td>約 20 Hz，模型中心</td>
+</tr>
+<tr>
+<td>任務到診斷</td>
+<td>/warehouse/odom，nav_msgs/Odometry</td>
+<td>warehouse，姿態為 ENU，速度在機體座標</td>
+</tr>
+<tr>
+<td>任務與降落</td>
+<td>/warehouse/landing/error、/warehouse/landing/approved，geometry_msgs/Vector3Stamped</td>
+<td>回覆須匹配內容及時間戳，許可只用一次</td>
+</tr>
+<tr>
+<td>外部到唯讀橋接</td>
+<td>/odom，nav_msgs/Odometry</td>
+<td>範例 Profile 的 frame 為 odom，與倉儲 Topic 分開</td>
+</tr>
+<tr>
+<td>規劃中的感測器</td>
+<td>/sim/sensors/scan，sensor_msgs/LaserScan</td>
+<td>10 Hz 為建議測試起點，尚待接線</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../web_mission_dashboard/config/ros-enu.json">Profile</a>另含路徑、電池、壓縮影像等。詳見 <a href="#page-39">TF</a>、<a href="#page-37">QoS</a> 及 <a href="#page-41">Web API</a>。</p>
+<h2 id="page-38-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 核對名稱、型別與發布訂閱端</li>
+<li>[ ] 確認軸向、原點、單位、QoS 和時鐘</li>
+<li>[ ] 驗證無效值、過期及重連行為</li>
+</ul>
+<p>下一步建議由整合工程師執行。用實際端點補齊 QoS 和頻率。</p>
+<p>參照 <a href="#page-69">WAREHOUSE.zh-TW.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-39" hidden><div class="path">docs/06-interfaces/tf-tree.md</div><h1 id="page-39-座標關係與待接線">座標關係與待接線</h1>
+<p>倉儲合成里程計以 warehouse 為父座標，demo_drone 為子座標。唯讀範例使用 odom。這些標籤不代表已有 TF 廣播。新載具需記錄雷射外參、發布端與唯一父座標，測 1 m 位移、90° 偏航、暫停與倒時。</p>
+<p><a href="#page-31">座標檢查</a></p></article><article id="page-40" hidden><div class="path">docs/06-interfaces/tuning.md</div><h1 id="D10">D10　參數與調校指南</h1>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>設定</th>
+<th>基準與來源</th>
+<th>調整時觀察</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>顯示上限</td>
+<td>標準 15 FPS，省電 5 FPS</td>
+<td>提高時量測 Chromium CPU，降低時觀察動作間隔</td>
+</tr>
+<tr>
+<td>狀態更新</td>
+<td>標準 10 Hz，可設 1–20 Hz</td>
+<td>提高時記錄訊息總量，降低時檢查資料年齡</td>
+</tr>
+<tr>
+<td>JPEG</td>
+<td>Web 標準 Q55，可設 Q10–100</td>
+<td>提高品質比較大小與細節，降低時觀察失真</td>
+</tr>
+<tr>
+<td>訂閱閒置</td>
+<td>最後停用後 3 秒</td>
+<td>縮短時注意頻繁重建，延長時記錄閒置傳輸</td>
+</tr>
+<tr>
+<td>A* 格距</td>
+<td>0.5 m，見節點說明</td>
+<td>以相同走道比較細格耗時和粗格漏路情形</td>
+</tr>
+</tbody>
+</table></div>
+<p>前 3 項由分頁「效能設定」控制。後兩項是實作參數。先記錄場景、Profile、畫面大小與模式。固定其他條件，一次只改一值，保留各輪結果。切回原模式並對照更新率、訂閱及路徑。跨機與實體相機需重測。</p>
+<p><a href="#page-74">操作設定</a> ／ <a href="#page-61">調校紀錄</a></p>
+<h2 id="page-40-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 查到來源、預設值、單位及範圍</li>
+<li>[ ] 解釋調大調小的影響及交互作用</li>
+<li>[ ] 單一變因實驗後回復基準</li>
+</ul>
+<p>下一步建議由演算法工程師執行。補充各機型的可接受區間及數據。</p>
+<p>參照 <a href="#page-76">PERFORMANCE.zh-TW.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-41" hidden><div class="path">docs/06-interfaces/web-api.md</div><h1 id="page-41-web-api-與版本處理">Web API 與版本處理</h1>
+<p>GET /api/analysis 取得程序、來源與可用錄製資料。POST /api/preview、/api/scene 檢查同源及 revision。舊版回 409 時先重讀。唯讀模式的任務操作回 403。POST /api/topics 限同源唯讀設定，錄製中拒絕切換。/ws?delta=1&amp;managed=1 先送完整快照，後續 null 表示清除。</p>
+<p><a href="../web_mission_dashboard/server.py">路由與資料模型</a></p></article><article id="page-42" hidden><div class="path">docs/07-development/build-and-run.md</div><h1 id="page-42-啟動與測試速查">啟動與測試速查</h1>
+<p>在 web_mission_dashboard/ 使用 ./start.sh 啟動純 Web。從另一個終端進入同一目錄執行 .venv/bin/python -B -m unittest discover -s tests -v。瀏覽器及 ROS 測試依各自先決條件分開執行。</p>
+<p><a href="#page-44">建置步驟</a></p></article><article id="page-43" hidden><div class="path">docs/07-development/developer-guide.md</div><h1 id="D12">D12　開發者指南</h1>
+<p>從 <a href="../web_mission_dashboard/server.py">server.py</a> 找入口。場景與路徑看 mission.py、clearance.py，訂閱看 topics.py，畫面看 static/app.js。先執行<a href="#page-44">環境基準</a>。</p>
+<p><strong>練習 H05</strong>　在 web_mission_dashboard/ 執行下列指令。只改暫存副本，檢查 diff 中 position 名稱，結束時回到原 Profile。</p>
+<pre><code class="language-bash">trial="$(mktemp -d)"
+cp config/ros-enu.json "$trial/profile.json"
+sed -i 's|"/odom"|"/training/odom"|' "$trial/profile.json"
+.venv/bin/python -m json.tool "$trial/profile.json" &gt;/dev/null
+diff -u config/ros-enu.json "$trial/profile.json"
+.venv/bin/python -B -m unittest discover -s tests -v
+</code></pre>
+<p>diff 在有差異時回傳 1 屬預期。此練習只確認設定差異。真實接入還需驗證命名空間、frame 與 QoS。提交前比對 git diff，更新 D09、ADR-001 和使用到的測試紀錄。</p>
+<h2 id="page-43-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 指出入口和相關測試檔案</li>
+<li>[ ] 完成一項可回復的小變更</li>
+<li>[ ] 驗證回歸、還原與文件更新</li>
+</ul>
+<p>下一步建議由開發工程師執行。請新人演練新增來源及還原。</p>
+<p>參照 <a href="#page-64">NODES.zh-TW.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-44" hidden><div class="path">docs/07-development/environment-setup.md</div><h1 id="D11">D11　環境建置指南</h1>
+<p>在 drone/ 開啟終端。純 Web 使用 Python 3.12、venv 與首次下載依賴的網路。套件版本區間以 <a href="../web_mission_dashboard/requirements.txt">requirements.txt</a> 為準。新環境先確認所選連接埠空閒。</p>
+<pre><code class="language-bash">cd web_mission_dashboard
+python3 --version
+export XDG_STATE_HOME="$(mktemp -d)"
+./start.sh --port 8090
+</code></pre>
+<p><a href="../web_mission_dashboard/start.sh">啟動腳本</a>建立 .venv，依相依檔安裝並使用獨立狀態目錄。連到 http://127.0.0.1:8090/ 確認首頁，按 Ctrl+C 後執行下列命令。保留暫存路徑供查核，結束後關閉該終端以解除環境變數。</p>
+<pre><code class="language-bash">.venv/bin/python -m pip freeze
+.venv/bin/python -B -m unittest discover -s tests -v
+</code></pre>
+<p>需要 ROS 2 Jazzy 或 Harmonic 時另依<a href="#page-69">倉儲程序</a>準備本機隔離 domain 和專用 world。瀏覽器測試另需 Node.js、Playwright 與 Chromium。既有工作區成功不能代表乾淨主機已通過。</p>
+<h2 id="page-44-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 列出必要及選配依賴版本</li>
+<li>[ ] 在乾淨環境建置並記錄指令</li>
+<li>[ ] 通過最小啟動測試並能清理</li>
+</ul>
+<p>下一步建議由開發環境維護人執行。在第二台主機重建及保存套件版本。</p>
+<p>參照 <a href="#page-74">README.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-45" hidden><div class="path">docs/08-operations/operation-manual.md</div><h1 id="D13">D13　系統操作手冊</h1>
+<ol>
+<li>按<a href="#page-44">建置指南</a>開啟隔離純 Web。確認目前為 Demo，沒有連到共享展示。</li>
+<li>使用預設場景開始任務。觀察高度升至 1.5 m，暫停後位置停止推進，繼續後確認事件時間線。</li>
+<li>第一次使用提前降落，核對中止。重設後再完整巡檢 A、B 和 TAG，檢查完成與降落紀錄。重設仍保留編輯過的場景。</li>
+<li>匯出事件及場景，先保存所需回放資料再停止。Ctrl+C 結束自己啟動的服務，確認該埠不再接受連線。</li>
+</ol>
+<p><a href="#page-46">回復</a> ／ <a href="#page-47">排錯</a> ／ <a href="11-onboarding/media/demo-mode/flightdeck-demo-2x.zh-TW.mp4">實錄</a></p>
+<h2 id="page-45-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 核對模式、前置條件及啟動順序</li>
+<li>[ ] 執行暫停、恢復及結束</li>
+<li>[ ] 確認停止後資料與程序狀態</li>
+</ul>
+<p>下一步建議由操作負責人執行。在乾淨設定下由接手者完成展示。</p>
+<p>參照 <a href="#page-74">README.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-46" hidden><div class="path">docs/08-operations/recovery.md</div><h1 id="page-46-資料保存與回復">資料保存與回復</h1>
+<p>重設前匯出任務事件和場景。先保留現況副本，再以隔離設定重啟純 Web 並匯入已知場景。確認地圖、航點與驗證結果後才重演任務。合成回放無法匯入 rosbag2。若 Gazebo 殘留模型，先確認專用世界歸屬，勿清理共享世界。</p>
+<p><a href="#page-45">操作手冊</a></p></article><article id="page-47" hidden><div class="path">docs/08-operations/troubleshooting.md</div><h1 id="D14">D14　故障排除手冊</h1>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>症狀</th>
+<th>先確認</th>
+<th>處理及複驗</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>啟動時埠已使用</td>
+<td>用 <code>ss -ltn</code> 檢查選定埠</td>
+<td>改用空閒埠重啟，確認瀏覽器及服務同埠，不停止他人服務</td>
+</tr>
+<tr>
+<td>儲存場景遇 409</td>
+<td>比對兩分頁的 revision</td>
+<td>先留存本地修改，重讀新版再套用，兩頁確認結果</td>
+</tr>
+<tr>
+<td>WebSocket 中斷</td>
+<td>查看程序、埠和連線狀態</td>
+<td>讓測試服務恢復後以最新快照核對，勿重送舊命令</td>
+</tr>
+<tr>
+<td>有 Topic 沒有遙測</td>
+<td>核對 domain、型別、frame、QoS 及資料年齡</td>
+<td>用已知來源核對，區分探索結果與實際接收</td>
+</tr>
+<tr>
+<td>模型未更新</td>
+<td>確認專用世界、partition 及服務</td>
+<td>對照 pose/info 和 scene/info，保存索引錯誤記錄</td>
+</tr>
+<tr>
+<td>無下降許可</td>
+<td>檢查戳記、座標與 0.25 秒有效期</td>
+<td>在隔離測試中確認維持高度和重送，回覆恢復後重驗</td>
+</tr>
+</tbody>
+</table></div>
+<p>仍無法恢復時停止該次測試，附上版本、最小重現步驟和日誌給模組負責人。使用<a href="#page-59">問題紀錄</a>。</p>
+<h2 id="page-47-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 由症狀找到診斷命令和正常值</li>
+<li>[ ] 分辨可能原因並選擇回復步驟</li>
+<li>[ ] 重現、修復、複驗並列出升級條件</li>
+</ul>
+<p>下一步建議由維運工程師執行。在隔離環境重演三項異常。</p>
+<p>參照 <a href="#page-69">WAREHOUSE.zh-TW.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-48" hidden><div class="path">docs/09-validation/acceptance-matrix.md</div><h1 id="page-48-需求、設計與證據對照">需求、設計與證據對照</h1>
+<p><a href="#page-4">需求</a> ／ <a href="#page-20">感測器選型</a> ／ <a href="#page-38">介面</a> ／ <a href="#page-62">工作區計畫</a></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>需求及設計</th>
+<th>案例</th>
+<th>輸入與通過條件</th>
+<th>證據或缺口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-WEB-001 / ADR-007</td>
+<td>TC-WEB-01</td>
+<td>兩分頁交替暫停和續行，狀態收斂</td>
+<td>待交接重演，留兩頁事件</td>
+</tr>
+<tr>
+<td>REQ-MON-001 / ADR-016</td>
+<td>TC-MON-01</td>
+<td>唯讀操作拒絕，過期資料清除</td>
+<td><a href="../web_mission_dashboard/tests/ros_smoke.py">合成測試</a>，本輪未重跑</td>
+</tr>
+<tr>
+<td>REQ-LAND-001 / ADR-017</td>
+<td>TC-LAND-01</td>
+<td>舊回覆不得重用，無回覆保持高度</td>
+<td><a href="../web_mission_dashboard/tests/architecture.sh">隔離腳本</a>，本輪未重跑</td>
+</tr>
+<tr>
+<td>REQ-OBS-001 / ADR-009</td>
+<td>TC-OBS-00</td>
+<td>載具位移 1 m、偏航 90° 核對方向。時鐘暫停不前進，重設後舊觀測失效</td>
+<td>未執行，需 TF、clock 及事件</td>
+</tr>
+<tr>
+<td>同上</td>
+<td>TC-OBS-01</td>
+<td>無雜訊 2 m 平牆中央束誤差 ≤ 5 cm。遮擋時量到近物，移除後復原</td>
+<td>未執行，需三段掃描及已知幾何</td>
+</tr>
+<tr>
+<td>同上</td>
+<td>TC-OBS-02</td>
+<td>對照空走道與未預告紙箱。觀測後可改道，觀測前不得利用真值</td>
+<td>未執行，需首次感知與規劃時間</td>
+</tr>
+<tr>
+<td>同上</td>
+<td>TC-OBS-03</td>
+<td>全封路停止，移除後重驗恢復。另測橫穿堆高機</td>
+<td>未執行，需軌跡、最小間距、碰撞事件</td>
+</tr>
+<tr>
+<td>同上</td>
+<td>TC-OBS-04</td>
+<td>斷流標過期並暫停，收到新掃描且路徑有效才恢復</td>
+<td>未執行，需斷流與恢復事件</td>
+</tr>
+<tr>
+<td>同上</td>
+<td>TC-OBS-05</td>
+<td>箱子低於掃描面時記錄盲區，另與 RGB-D 比較</td>
+<td>未執行，不得把未觀測解讀成沒有障礙</td>
+</tr>
+</tbody>
+</table></div>
+<p>先完成 00、01 再接規劃。所有移動成功案例須零碰撞，無獨立真值時碰撞判定為無法判定。掃描斷流門檻需先定義並版本化，禁止直接套用里程計診斷的時間值。將每次結果存為<a href="#page-57">實驗紀錄</a>，保留失敗樣本。</p></article><article id="page-49" hidden><div class="path">docs/09-validation/test-plan.md</div><h1 id="D15">D15　測試與驗收規格書</h1>
+<p>依<a href="#page-48">驗收矩陣</a>準備獨立場景。每次記錄需求、測試 ID、版本、環境、初始條件、注入時間、期望與實測、結果、證據和覆核人。</p>
+<ol>
+<li>啟動前固定場景與資料來源。將評分真值和規劃輸入分開，記錄 frame、時間來源及重設點。</li>
+<li>執行正常案例，再做負例。保留首個異常及恢復時間。測試條件改變後另立一輪。</li>
+<li>依門檻標示通過、失敗、無法判定或未執行。未測與證據不足分開處理，失敗須追到問題紀錄。</li>
+<li>純 Web、合成 ROS、Gazebo、PX4 SITL、HITL 與實機分列。前一層結果不得直接替下一層結案。</li>
+</ol>
+<p>本輪只重跑既有環境的 Python 單元測試。感測器與實飛項目保留待驗。</p>
+<h2 id="page-49-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 對應需求、層級、輸入及期望值</li>
+<li>[ ] 列出失敗和無法判定條件</li>
+<li>[ ] 追到真實執行紀錄與覆核人</li>
+</ul>
+<p>下一步建議由驗收負責人執行。完成感測器階段前兩項測試後附證據。</p>
+<p>參照 <a href="04-architecture/reference/ros2_px4_drone_vv_spec.html">ros2_px4_drone_vv_spec.html</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-50" hidden><div class="path">docs/10-knowledge/glossary.md</div><h1 id="page-50-交接名詞">交接名詞</h1>
+<p>ADR 記錄工程取捨。TF 描述座標間關係。QoS 決定通訊端點的服務品質設定。ENU 指東北上，NED 指北東下。SITL 為軟體在迴路，HITL 為硬體在迴路。Profile 是來源對應設定。bag 留存 ROS 訊息，ULog 留存飛控紀錄。</p>
+<p><a href="04-architecture/reference/research-review/technology-and-keywords.html">技術詞彙</a></p></article><article id="page-51" hidden><div class="path">docs/10-knowledge/known-issues.md</div><h1 id="page-51-未解問題">未解問題</h1>
+<p>歷史 ros_gz_sim 包裝入口曾出現實體索引錯誤。記錄世界、版本、呼叫次序及完整日誌，將原生和包裝入口分開比較。另有跨主機真相機、原點重設、SITL 及實飛尚無驗收結果。</p>
+<p><a href="#page-53">風險清單</a></p></article><article id="page-52" hidden><div class="path">docs/10-knowledge/lessons-learned.md</div><h1 id="D16">D16　問題與經驗紀錄</h1>
+<h3 id="page-52-ll-001　瀏覽器-cpu">LL-001　瀏覽器 CPU</h3>
+<p>合成任務中，顯示設定會影響瀏覽器負荷。<a href="#page-77">三輪比較</a>顯示標準與省電模式的 CPU 中位數分別為 30.81% 與 4.66%。多個變因同時改動，下一次追查單項影響應固定重播內容和視窗大小，逐項調整。</p>
+<h3 id="page-52-ll-002　節點探索">LL-002　節點探索</h3>
+<p>同機 500 個額外 Topic、四個面板連線的 12 秒樣本中，伺服器單核占用由 34.00% 降至 6.25%。完整拓撲傳送由 24 次降為 4 次。避免將閒置端點數等同活躍流量。回歸時增加端點變更案例，核對快取也會更新。</p>
+<h3 id="page-52-ll-003　世界同步">LL-003　世界同步</h3>
+<p>模型服務接受請求後仍須核對實際位姿。舊測試中包裝入口 5 次有 2 次出現索引錯誤，原生入口 3 次未見。樣本有限，根因未定。見<a href="#page-51">未解問題</a>。</p>
+<h2 id="page-52-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 還原症狀、條件及曾嘗試方法</li>
+<li>[ ] 區分實測、推測和未解根因</li>
+<li>[ ] 列出預防方式及回歸案例</li>
+</ul>
+<p>下一步建議由問題處理人執行。補上效能原始採樣及歷史問題連結。</p>
+<p>參照 <a href="#page-75">NODE_PERFORMANCE.zh-TW.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-53" hidden><div class="path">docs/10-knowledge/technical-debt.md</div><h1 id="D17">D17　風險與技術債清單</h1>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>編號</th>
+<th>觸發及影響</th>
+<th>暫行處置與建議分工</th>
+<th>結案依據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01 P0</td>
+<td>真值誤入規劃會高估避障</td>
+<td>感知端分離測試物與固定底圖</td>
+<td>觀測前無真值改道的時間線</td>
+</tr>
+<tr>
+<td>R02 P0</td>
+<td>掃描中斷仍推進</td>
+<td>規劃端設計過期及恢復驗證</td>
+<td>TC-OBS-04</td>
+</tr>
+<tr>
+<td>R03 P0</td>
+<td>局部原點變更使軌跡錯位</td>
+<td>整合端先核對時鐘和 frame</td>
+<td>重設、切換及對時測試</td>
+</tr>
+<tr>
+<td>R04 P1</td>
+<td>開發機數值未必適用機載平台</td>
+<td>硬體端規劃同負載長測</td>
+<td>記憶體、溫度、延遲與掉幀紀錄</td>
+</tr>
+<tr>
+<td>R05 P1</td>
+<td>副本落後原件</td>
+<td>文件維護人每次交接前核對 manifest</td>
+<td>重新比對及覆核變更項目</td>
+</tr>
+</tbody>
+</table></div>
+<p>以上是追蹤建議。實際責任人與預計日由團隊在查核表指定。每次變更相關介面或整合階段時重評，附上證據才關閉風險。</p>
+<h2 id="page-53-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 列出觸發條件、影響與優先度</li>
+<li>[ ] 記錄緩解、責任人和複查時機</li>
+<li>[ ] 以證據確認可否結案</li>
+</ul>
+<p>下一步建議由技術負責人執行。指派責任人並約定下次複查時間。</p>
+<p>參照 <a href="#page-71">EXTERNAL_SIMULATION.zh-TW.md</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-54" hidden><div class="path">docs/11-onboarding/getting-started.md</div><h1 id="D18">D18　新人接手指南</h1>
+<p>先用<a href="11-onboarding/media/web-tour/flightdeck.zh-TW.html">導覽</a>認識操作，再看<a href="11-onboarding/media/demo-mode/flightdeck-demo.mp4">實錄</a>。前者使用腳本示意，後者是 Demo 畫面。兩者皆非實飛紀錄。</p>
+<ol>
+<li>讀<a href="#page-3">總覽</a>與<a href="#page-50">名詞表</a>，畫出資料從哪裡來。</li>
+<li>完成<a href="#page-44">環境建置</a>和<a href="#page-45">展示</a>。可對照<a href="11-onboarding/media/demo-mode/scene.json">場景</a>與<a href="11-onboarding/media/demo-mode/arrivals.csv">到達事件</a>。</li>
+<li>讀<a href="#page-30">決策索引</a>，用自己的話說明為何同名 Topic 未必能直接替換。</li>
+<li>做<a href="#page-43">設定差異練習</a>，依<a href="#page-47">排錯表</a>處理三個異常。</li>
+<li>由未參與撰寫的人按<a href="#page-55">九項驗收</a>記錄需要提示之處，補文後重測。</li>
+</ol>
+<h2 id="page-54-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 依閱讀路徑獨立建置</li>
+<li>[ ] 完成展示、修改、診斷與復原</li>
+<li>[ ] 保留各項證據及未解問題</li>
+</ul>
+<p>下一步建議由帶教人與接手人執行。安排獨立演練並重測需要提示的項目。</p>
+<p>參照 <a href="11-onboarding/media/web-tour/flightdeck.zh-TW.html">flightdeck.zh-TW.html</a> ／ <a href="#page-0">文件總索引</a></p></article><article id="page-55" hidden><div class="path">docs/11-onboarding/handover-checklist.md</div><h1 id="exercises">獨立接手驗收</h1>
+<p>每次演練保留版本、日期、接手者、觀察者及證據位置。觀察者只記錄卡點。若提供口頭提示，該項先記為需重測，將提示補回文件後再從頭演練。結果登錄 Excel「接手演練」。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>編號</th>
+<th>任務</th>
+<th>動作</th>
+<th>通過條件</th>
+<th>證據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H01</td>
+<td>系統導覽</td>
+<td>畫出 Web、ROS 2、Gazebo 和 PX4 的邊界</td>
+<td>指出一條已接線資料流與一條規劃中資料流</td>
+<td>架構圖和版本</td>
+</tr>
+<tr>
+<td>H02</td>
+<td>環境重建</td>
+<td>在隔離設定中完成安裝並啟動純 Web</td>
+<td>首頁可開啟，列出 Python 及套件版本</td>
+<td>安裝紀錄與截圖</td>
+</tr>
+<tr>
+<td>H03</td>
+<td>巡檢展示</td>
+<td>開始、暫停、繼續、提前降落、重設後跑完整任務</td>
+<td>說明中止與正常結束差異，找出 A、B 事件</td>
+<td>兩次任務事件</td>
+</tr>
+<tr>
+<td>H04</td>
+<td>選型答辯</td>
+<td>自選五項 ADR，逐一解釋選項及成本</td>
+<td>指出哪些是現況、哪些缺證據並給重評條件</td>
+<td>五個編號及引用</td>
+</tr>
+<tr>
+<td>H05</td>
+<td>可回復修改</td>
+<td>在暫存 Profile 改變定位名稱並比對差異</td>
+<td>只有預期欄位改變，原檔保持一致</td>
+<td>JSON 差異與回歸輸出</td>
+</tr>
+<tr>
+<td>H06</td>
+<td>調校</td>
+<td>固定任務，改預覽品質，再恢復標準</td>
+<td>能解釋壓縮和負載取捨，不把單幀當實際頻寬</td>
+<td>設定前後與截圖</td>
+</tr>
+<tr>
+<td>H07</td>
+<td>異常診斷</td>
+<td>重演埠衝突、兩頁同時編輯及重連</td>
+<td>每項依症狀提出原因，恢復後確認狀態一致</td>
+<td>三份故障紀錄</td>
+</tr>
+<tr>
+<td>H08</td>
+<td>回歸測試</td>
+<td>從原碼目錄執行單元測試，對照版本</td>
+<td>記錄退出碼、通過數與跳過原因</td>
+<td>終端輸出與版本</td>
+</tr>
+<tr>
+<td>H09</td>
+<td>驗收邊界</td>
+<td>沿 REQ-OBS-001 找到方案、介面與測試</td>
+<td>能辨認未測、無法判定及模擬證據的限制</td>
+<td>追溯表及待辦</td>
+</tr>
+</tbody>
+</table></div></article><article id="page-56" hidden><div class="path">docs/templates/decision-template.md</div><h1 id="page-56-技術選型與決策">技術選型與決策</h1>
+<p>複製到對應主題目錄。填入實際版本和證據，無法確認時記下原因與查證方式。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>本次紀錄</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>決策編號、狀態、提案人與日期</td>
+<td></td>
+</tr>
+<tr>
+<td>需求、限制、不可妥協的條件</td>
+<td></td>
+</tr>
+<tr>
+<td>候選版本及現行基準</td>
+<td></td>
+</tr>
+<tr>
+<td>比較方法、固定變因與數據來源</td>
+<td></td>
+</tr>
+<tr>
+<td>採用項目、決定性證據及適用範圍</td>
+<td></td>
+</tr>
+<tr>
+<td>逐一說明未選原因及尚未比較項目</td>
+<td></td>
+</tr>
+<tr>
+<td>副作用、回復方案與重評觸發條件</td>
+<td></td>
+</tr>
+<tr>
+<td>取代或被取代的 ADR、核准人及日期</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-56-同條件方案比較">同條件方案比較</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>方案與版本</th>
+<th>是否滿足必要條件</th>
+<th>成本與風險</th>
+<th>實測或來源</th>
+<th>取捨及理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>現行基準</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>候選 A</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>候選 B</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div></article><article id="page-57" hidden><div class="path">docs/templates/experiment-template.md</div><h1 id="page-57-實驗報告">實驗報告</h1>
+<p>複製到對應主題目錄。填入實際版本和證據，無法確認時記下原因與查證方式。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>本次紀錄</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>實驗、需求、ADR 與測試 ID</td>
+<td></td>
+</tr>
+<tr>
+<td>假設、量測單位、控制組及通過條件</td>
+<td></td>
+</tr>
+<tr>
+<td>版本、硬體、資料來源、時間與環境</td>
+<td></td>
+</tr>
+<tr>
+<td>重現命令、次數、取樣區間及清理</td>
+<td></td>
+</tr>
+<tr>
+<td>每輪數值、原始檔位置與異常</td>
+<td></td>
+</tr>
+<tr>
+<td>結論、無法外推範圍及下一步</td>
+<td></td>
+</tr>
+<tr>
+<td>執行人、覆核人及日期</td>
+<td></td>
+</tr>
+</tbody>
+</table></div></article><article id="page-58" hidden><div class="path">docs/templates/handover-template.md</div><h1 id="page-58-接手演練">接手演練</h1>
+<p>複製到對應主題目錄。填入實際版本和證據，無法確認時記下原因與查證方式。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>本次紀錄</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>交付版本、日期、接手人、觀察者</td>
+<td></td>
+</tr>
+<tr>
+<td>演練 ID、環境與前置條件</td>
+<td></td>
+</tr>
+<tr>
+<td>接手者實際操作與結果</td>
+<td></td>
+</tr>
+<tr>
+<td>需要提示的步驟或錯誤訊息</td>
+<td></td>
+</tr>
+<tr>
+<td>證據位置、補文責任與複驗結果</td>
+<td></td>
+</tr>
+</tbody>
+</table></div></article><article id="page-59" hidden><div class="path">docs/templates/issue-template.md</div><h1 id="page-59-問題與經驗">問題與經驗</h1>
+<p>複製到對應主題目錄。填入實際版本和證據，無法確認時記下原因與查證方式。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>本次紀錄</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>編號、症狀、影響與初次版本</td>
+<td></td>
+</tr>
+<tr>
+<td>最小重現步驟與正常期望</td>
+<td></td>
+</tr>
+<tr>
+<td>診斷結果、已排除原因與失敗嘗試</td>
+<td></td>
+</tr>
+<tr>
+<td>已證實根因及未確認假說</td>
+<td></td>
+</tr>
+<tr>
+<td>暫行處理、正式修正及回復方式</td>
+<td></td>
+</tr>
+<tr>
+<td>回歸案例、前後對照、負責人及複查日</td>
+<td></td>
+</tr>
+</tbody>
+</table></div></article><article id="page-60" hidden><div class="path">docs/templates/module-template.md</div><h1 id="page-60-模組設計與替換">模組設計與替換</h1>
+<p>複製到對應主題目錄。填入實際版本和證據，無法確認時記下原因與查證方式。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>本次紀錄</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>責任範圍、維護人、版本與程式位置</td>
+<td></td>
+</tr>
+<tr>
+<td>輸入輸出、單位、frame、時間及 QoS</td>
+<td></td>
+</tr>
+<tr>
+<td>狀態轉移、逾時與失效處理</td>
+<td></td>
+</tr>
+<tr>
+<td>上下游相依與受影響的測試</td>
+<td></td>
+</tr>
+<tr>
+<td>新舊契約差異及轉換位置</td>
+<td></td>
+</tr>
+<tr>
+<td>隔離替換操作、回復步驟與重驗證據</td>
+<td></td>
+</tr>
+</tbody>
+</table></div></article><article id="page-61" hidden><div class="path">docs/templates/tuning-template.md</div><h1 id="page-61-參數調校">參數調校</h1>
+<p>複製到對應主題目錄。填入實際版本和證據，無法確認時記下原因與查證方式。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>本次紀錄</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>參數名稱、單位、位置與版本</td>
+<td></td>
+</tr>
+<tr>
+<td>原值、合法範圍及相依項</td>
+<td></td>
+</tr>
+<tr>
+<td>單一變因、測試資料及停止條件</td>
+<td></td>
+</tr>
+<tr>
+<td>調大、調小與基準組的量測</td>
+<td></td>
+</tr>
+<tr>
+<td>選定值、代價、適用環境與還原驗證</td>
+<td></td>
+</tr>
+</tbody>
+</table></div></article><article id="page-62" hidden><div class="path">docs/01-overview/reference/PLAN.md</div><h1 id="page-62-web-mission-dashboard-開發計畫">Web Mission Dashboard 開發計畫</h1>
+<p>目標是在 Ubuntu PC 上用瀏覽器展示倉儲巡檢，讓觀眾分辨預定航線、目前位置、定位來源與任務進度。第一版限定本機，無需飛控。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>階段</th>
+<th>對應項目</th>
+<th>實作與驗收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0 互動原型</td>
+<td>S01</td>
+<td>FastAPI 提供 HTML、REST、WebSocket。兩個分頁共享同一個示範任務。驗證開始、暫停、續行、提前降落、完成與重設，斷線時禁用按鈕。</td>
+</tr>
+<tr>
+<td>P0.1 場景編輯</td>
+<td>S05、S06</td>
+<td>編輯貨架、紙箱與牆，控制車速，JSON 存取。用 2D A* 驗證繞行、無路懸停、移除障礙後續飛。</td>
+</tr>
+<tr>
+<td>P0.2 倉庫節點</td>
+<td>S01、S06</td>
+<td><a href="#page-69">倉庫場景與堆高機</a> 已通過 Gazebo 無畫面同步測試，待接入模擬感測器。</td>
+</tr>
+<tr>
+<td>P0.3 任務與降落</td>
+<td>S05、S07</td>
+<td><a href="#page-64">分離的任務與降落節點</a> 已完成五階段合成任務及無回覆測試。待接入實際目標觀測。</td>
+</tr>
+<tr>
+<td>P0.4 診斷與錄製</td>
+<td>SAF、SIM</td>
+<td>已測隔離故障注入、監控統計及唯讀 Profile 錄製。接著核對正常任務里程計與診斷時間線。</td>
+</tr>
+<tr>
+<td>P1 唯讀遙測</td>
+<td>S01、S03</td>
+<td>Jazzy 訂閱 PX4 local position、status。先用合成訊息驗證座標、資料逾時、模式隔離。再用 Gazebo X500 + XRCE 確認版本、QoS、頻率與時間同步，對照 QGC 與 ULog。</td>
+</tr>
+<tr>
+<td>P1.1 Topic Manager</td>
+<td>S09</td>
+<td><a href="#page-63">調研與決策</a>。掃描、型別檢查、設定檔、接收頻率與唯讀切換。以合成 ROS 2 訊息驗證，接著對照實際 SITL。</td>
+</tr>
+<tr>
+<td>P2 定位與建圖</td>
+<td>S03、S04</td>
+<td>/tf 對齊 map 與 local origin，顯示 VIO、EKF2 與獨立真值誤差。用 Three.js 顯示降採樣點雲與占用格。驗證已知座標及時間戳，真值只供評估。</td>
+</tr>
+<tr>
+<td>P3 任務與影像</td>
+<td>S05、S06、S07</td>
+<td>接入任務狀態、全域與局部路徑、前視與向下相機，先用 MJPEG。堆高機侵入後比對重規劃路徑與實際軌跡，記錄碰撞及 AprilTag 落點誤差，模擬目標 &lt; 30 cm。</td>
+</tr>
+<tr>
+<td>P4 回歸與診斷</td>
+<td>SAF、SIM</td>
+<td>在隔離的 SITL 測試 VIO 與 DDS 中斷，記錄模式與反應時間。以 rosbag2、ULog 重播及產生報告。驗證網頁關閉不影響飛控。</td>
+</tr>
+<tr>
+<td>P5 硬體</td>
+<td>S02、S08</td>
+<td>另行評估 HITL、Novatek 800 資源及網路延遲。區網開放前加入身分驗證、權限與 TLS。</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-62-下一輪開發計畫-·-gazebo-走道避障">下一輪開發計畫 · Gazebo 走道避障</h2>
+<p>本輪目標是在未預告紙箱位置的情況下，讓模擬載具根據水平 LiDAR 觀測停止或繞行，移除障礙後繼續巡檢。沿用 <a href="#page-71">外部模擬計畫</a> 的幾何與感測器測試起點。先用 MockFlight 驅動感測器載具，僅驗證感知與規劃，不評估實機煞停距離。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>順序</th>
+<th>工作與交付</th>
+<th>驗收方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>在 <a href="../web_mission_dashboard/config/warehouse.sdf">倉庫世界</a> 加入感測器載具，提供 TF、單向橋接 YAML 與隔離啟動腳本。感測器模式用 /clock，接收逾時保留主機時鐘</td>
+<td>位移 1 m、偏航 90° 確認軸向。暫停不推進任務，重設清除舊觀測，時間倒退不沿用舊 TF</td>
+</tr>
+<tr>
+<td>2</td>
+<td>發布 /sim/sensors/scan，沿用 <a href="../web_mission_dashboard/topics.py">Topic Manager</a> 的 LaserScan 支援，顯示掃描位置、頻率、資料年齡</td>
+<td>建議 10 Hz，無雜訊下正對 2 m 平牆，中央束誤差 ≤ 5 cm。紙箱截斷光束後量到近物，移除後恢復。禁飛區不產生雷射回波</td>
+</tr>
+<tr>
+<td>3</td>
+<td>將 <a href="../web_mission_dashboard/mission.py">任務規劃</a> 的固定底圖、禁飛區和觀測障礙分開。測試紙箱與堆高機只加入 Gazebo。感測器模式禁止從場景物件、堆高機座標或評分圖取得測試障礙</td>
+<td>同一份底圖先跑空走道，再加入穿過掃描面的紙箱。分別測可繞行、全封路、移除恢復。記錄首次觀測、改道或停止時間及最小間距。未開啟 Web 預覽也要持續感知</td>
+</tr>
+<tr>
+<td>4</td>
+<td>加入不讓行的橫穿堆高機、掃描斷流與恢復案例，保存 rosbag2、參數、事件與評分報告</td>
+<td>障礙物未被觀測前不可因真值改道。斷流後暫停前進並標示過期，收到新掃描且重驗路徑才可恢復。所有成功案例須零碰撞，缺少評分真值標為無法判定</td>
+</tr>
+</tbody>
+</table></div>
+<p>先驗收第 1、2 項再接規劃器。若測試紙箱低於掃描面，列為水平 LiDAR 盲區案例，另用 RGB-D 評估。保留現有 Demo 和唯讀模式，感測器模式獨立啟用。下一輪之後再接前視相機與 PX4 X500 唯讀遙測，降落標記、VIO 與飛控交接獨立驗收。</p>
+<h2 id="page-62-web-編輯與展示進度">Web 編輯與展示進度</h2>
+<p>已完成地圖工具與圖層、障礙物與禁飛區編輯、航點與路線驗證、Three.js 倉儲視圖。詳見 <a href="#page-74">操作說明</a>。此處的 3D 資料由本機模擬器提供。<a href="#page-74-效能設定">效能設定</a> 已提供感測器獨立預覽與按需訂閱。P2 的感測器點雲對齊、真值比對和定位整合仍待驗證。</p>
+<h2 id="page-62-資料契約與邊界">資料契約與邊界</h2>
+<ul>
+<li>單一伺服器程序持有任務，瀏覽器預設每秒接收約 10 次 /ws 快照，可設定為 1–20 Hz。飛控迴圈獨立。示範模式依單調時鐘更新 2D A* 航線與堆高機，早降後保留中止狀態。</li>
+<li>ROS 模式預設讀取 PX4 或標準里程計，允許設定其他唯讀訂閱。NED 轉 ENU，顯示相對原點高度。逾時依主機接收時間判斷，無法證明來源時間同步。未取得資料時不得填入展示數字。</li>
+<li>未來控制請求交由任務管理器檢查狀態、授權與逾時。網頁不發布 Offboard 心跳或設定點。故障注入限隔離模擬。</li>
+<li>進入 PX4 階段先完成 P1 的 SITL 比對，再確認影像與路徑 topic 契約。P0 的合成軌跡不能作為 M1–M3 驗收證據。</li>
+</ul></article><article id="page-63" hidden><div class="path">docs/02-research/reference/SURVEY.md</div><h1 id="page-63-s09　web-mission-dashboard-技術調研">S09　Web Mission Dashboard 技術調研</h1>
+<p>本次調研以公開文件和專案原始碼說明為依據。表中的驗證項目是後續評估工作，尚未在本機部署五個外部專案。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>優先度與來源</th>
+<th>借鏡的設計</th>
+<th>對本專案的決策</th>
+<th>下一個比較實驗</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0 <a href="https://aerostack2.github.io/_01_aerostack2_concepts/as2_communications/index.html">Aerostack2 通訊架構</a> 與 <a href="https://aerostack2.github.io/_08_ros2_common_interfaces/state_estimator/index.html">定位介面</a></td>
+<td>在機體 namespace 下固定定位功能名稱，使用 PoseStamped 等通用訊息</td>
+<td>以 position 等功能欄位隔離原生名稱。各機可使用不同前綴</td>
+<td>同一頁輪流接兩個 namespace，確認切換時不混用航跡</td>
+</tr>
+<tr>
+<td>P0 <a href="https://github.com/MoffKalast/vizanti">Vizanti</a></td>
+<td>瀏覽器地圖、元件與 rosbridge</td>
+<td>保留現有 FastAPI，讓使用者在瀏覽器選擇來源</td>
+<td>用 ROS 2 分支比較手機操作、離線啟動、QoS 適配</td>
+</tr>
+<tr>
+<td>P0 <a href="https://docs.foxglove.dev/docs/extensions/extension-api/type-aliases/Topic">Foxglove Topic API</a> 與 <a href="https://docs.foxglove.dev/docs/extensions/extension-api/type-aliases/RegisterMessageConverterArgsTopic">訊息轉換</a></td>
+<td>分離 Topic 名稱、schema 和轉換器</td>
+<td>只接受每個功能宣告支援的型別。欄位與座標轉換集中在 topics.py</td>
+<td>用同一段 bag 對照座標、頻率、時間戳與無效值</td>
+</tr>
+<tr>
+<td>P1 <a href="https://github.com/danielengineer92/dronetrack_pi_ros">DroneTrack Pi ROS</a></td>
+<td>應用層 /drone/ 命名與專用遙測訊息</td>
+<td>先用通用訊息，任務事件等有額外語意時再評估自訂 msg</td>
+<td>評估任務狀態、事件 ID、錯誤碼能否完整重播</td>
+</tr>
+<tr>
+<td>P1 <a href="https://github.com/prakash-aryan/rosviz-web">ROSViz Web</a></td>
+<td>以 Topic 名稱發現多機及個別資料流</td>
+<td>手動掃描並按型別篩選。避免自動切到另一台機體</td>
+<td>多機器人測試同名尾碼、斷線、重連及帶寬</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-63-更換演算法的判定方式">更換演算法的判定方式</h2>
+<ol>
+<li>名稱不同但型別、座標、單位與語意一致時，修改設定檔即可，無須重發 /drone/ Topic。</li>
+<li>型別相同但 ENU、NED、相機光學座標或原點不同時，先轉換資料。僅修改 frame 名稱無法轉換座標。</li>
+<li>型別不同時，先看 topics.py 的 TYPES 和 convert。未支援的自訂訊息須新增轉接邏輯或上游轉換節點，並用已知樣本測試。</li>
+<li>QoS、來源時間、估測有效性及重設計數器須分開驗證。接收頻率僅反映 Dashboard 收到的訊息。</li>
+<li>實際 SITL 驗收以相同時段的 QGC、ULog、ROS bag 對照，另測切換期間資料清除。後續再加入 TF2、來源時間和回放控制。</li>
+</ol>
+<h2 id="page-63-節點選型決策">節點選型決策</h2>
+<p>VIO、建圖和規劃先核對資料契約，名稱不同優先使用方案原生 remap 或 Dashboard Profile。已用監控訂閱切換至隔離測試里程計驗證 remap。各候選方案仍須個別確認型別、座標、單位、時間及 QoS。若方案和使用端均無法處理共用轉換，再評估 <a href="05-modules/dashboard/figures/node-flow-v2.zh-TW.png">流程圖虛線框</a> 的 <code>interface_adapter_node</code>，目前未建立。</p></article><article id="page-64" hidden><div class="path">docs/04-architecture/reference/NODES.zh-TW.md</div><h1 id="page-64-無人機-ros-2-節點與資料流">無人機 ROS 2 節點與資料流</h1>
+<p><strong>7 個自研節點已有初版，另有 1 個暫定轉接節點及 3 個測試工具。</strong> 節點依模式啟動，數量不等於程序數。實線表示已測流程，虛線箭頭表示待接線或待選型，虛線框表示可能省略的節點。</p>
+<p><img alt="倉儲、任務與降落、診斷、遙測及方案選型" loading="lazy" src="05-modules/dashboard/figures/node-flow-v2.zh-TW.png"/></p>
+<h2 id="page-64-1.-節點與啟動方式">1. 節點與啟動方式</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>圖號與程式</th>
+<th>啟動方式</th>
+<th>已實作的資料流</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01 <a href="../web_mission_dashboard/warehouse_nodes.py"><code>scene_manager_node</code></a></td>
+<td><code>--warehouse</code> 或 <code>--gazebo</code></td>
+<td>同一節點管理靜態物件與堆高機，保留三個場景 Topic。可單向同步 Gazebo</td>
+</tr>
+<tr>
+<td>02 <a href="../web_mission_dashboard/mission_nodes.py"><code>mission_manager_node</code></a></td>
+<td>同上</td>
+<td>接收 Web 操作，推進合成巡檢，發布任務狀態、里程計與降落誤差</td>
+</tr>
+<tr>
+<td>03 <a href="../web_mission_dashboard/mission_nodes.py"><code>precision_landing_node</code></a></td>
+<td>同上</td>
+<td>獨立檢查對位，回覆單次下降許可。尚無影像辨識或水平修正</td>
+</tr>
+<tr>
+<td>04 <a href="../web_mission_dashboard/fault_injection.py"><code>fault_injection_node</code></a></td>
+<td>隔離測試程序</td>
+<td>只在 /warehouse/test/odom 產生中斷及錯誤座標系，不改任務資料</td>
+</tr>
+<tr>
+<td>05 <a href="../web_mission_dashboard/safety_monitor.py"><code>safety_monitor_node</code></a></td>
+<td>獨立程序</td>
+<td>訂閱 /warehouse/odom，發布 /warehouse/safety。內含 Benchmark，統計樣本、無效值、中斷次數和最大接收間隔</td>
+</tr>
+<tr>
+<td>06 <a href="../web_mission_dashboard/topics.py"><code>dashboard_bridge_node</code></a></td>
+<td><code>--ros</code></td>
+<td>原 mission_display，唯讀遙測與訂閱管理。<a href="../web_mission_dashboard/server.py">伺服器</a> 可依同一份 Profile 管理獨立 rosbag2 程序</td>
+</tr>
+<tr>
+<td>07 <a href="../sitl_hold.py"><code>offboard_controller_node</code></a></td>
+<td>單獨執行 sitl_hold.py</td>
+<td>保留教學 CLI，預設唯讀。定點發布限明確啟用的 SITL 模式，未接 Web 任務</td>
+</tr>
+<tr>
+<td>暫定 <code>interface_adapter_node</code></td>
+<td>未建立</td>
+<td>先檢查原生介面及 remap。只有選定方案仍需要共用資料轉換時才新增</td>
+</tr>
+</tbody>
+</table></div>
+<p>不帶參數的 <code>./start.sh</code> 使用純 Web 模擬，沒有 ROS 節點。倉儲模式的 01 至 03 在同一程序中執行。02 決定何時要求下降，03 可獨立替換或停用以驗證失去回覆時的行為。詳細契約見<a href="#page-69">倉儲啟動與測試</a>。</p>
+<h3 id="page-64-測試工具">測試工具</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>測試節點</th>
+<th>輸入與輸出</th>
+<th>檢查項目</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../web_mission_dashboard/tests/ros_smoke.py"><code>synthetic_telemetry</code></a></td>
+<td>發布 PX4 VehicleLocalPosition、VehicleStatus，從 WebSocket 讀回結果</td>
+<td>NED 轉 ENU、速度、模式、過期清除及拒絕任務請求</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/tests/telemetry_fixture.py"><code>topic_test_fixture</code></a></td>
+<td>發布標準里程計、兩條路徑、降落目標、電池、空影像及空點雲訊息</td>
+<td>搭配 <a href="../web_mission_dashboard/tests/topics.cjs">瀏覽器測試</a> 驗證來源切換與設定存取。空訊息僅測接收頻率</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/tests/warehouse_smoke.py"><code>warehouse_smoke</code></a></td>
+<td>讀回 ROS 2 訊息和 Gazebo 世界狀態</td>
+<td>已通過無畫面整合測試</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-64-2.-已實作的-web-功能">2. 已實作的 Web 功能</h2>
+<p>下列功能共用前端與伺服器程序。Topic Manager 透過<code>dashboard_bridge_node</code> 訂閱資料，不另計節點。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>功能</th>
+<th>自研內容</th>
+<th>主要程式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web Server</td>
+<td>提供 HTML、REST API、WebSocket 與模式隔離</td>
+<td><a href="../web_mission_dashboard/server.py">server.py</a>、<a href="../web_mission_dashboard/static/app.js">app.js</a></td>
+</tr>
+<tr>
+<td>Mission Manager</td>
+<td>模擬起飛、巡檢、暫停、續飛、提前降落與事件紀錄</td>
+<td><a href="../web_mission_dashboard/mission.py">mission.py</a></td>
+</tr>
+<tr>
+<td>Scene Editor</td>
+<td>新增、拖曳、刪除貨架、紙箱與牆壁，自訂尺寸與角度、禁飛區、航點、復原、場景庫與 JSON</td>
+<td><a href="../web_mission_dashboard/static/editor.js">editor.js</a>、<a href="../web_mission_dashboard/mission.py">mission.py</a></td>
+</tr>
+<tr>
+<td>Dynamic Obstacle Simulator</td>
+<td>堆高機沿固定車道往返、啟停、調速與讓行</td>
+<td><a href="../web_mission_dashboard/mission.py">mission.py</a></td>
+</tr>
+<tr>
+<td>A* Planner</td>
+<td>0.5 m 四鄰格點、分段調高、平面繞行、封路懸停與路徑恢復</td>
+<td><a href="../web_mission_dashboard/mission.py">mission.py</a></td>
+</tr>
+<tr>
+<td>3D 倉庫</td>
+<td>共用場景、航跡及航點高度，支援 WebGL2 與 SVG</td>
+<td><a href="../web_mission_dashboard/static/world.js">world.js</a></td>
+</tr>
+<tr>
+<td>Node Manager</td>
+<td>共用 dashboard_bridge_node 或 scene_manager_node 探索端點、服務、QoS 及直接連線，不建立額外節點</td>
+<td><a href="../web_mission_dashboard/node_manager.py">node_manager.py</a>、<a href="../web_mission_dashboard/static/nodes.js">nodes.js</a></td>
+</tr>
+<tr>
+<td>Topic Manager</td>
+<td>依型別篩選、設定檔、訂閱切換、頻率與有效性監控</td>
+<td><a href="../web_mission_dashboard/static/topics.js">topics.js</a>、<a href="../web_mission_dashboard/topics.py">topics.py</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>驗證限制</strong>　Web 模擬器直接讀取障礙物幾何。繞行成功只代表合成場景的規劃流程可用，尚未驗證相機感知、三維避障、AprilTag 閉環降落或實飛。</p>
+<h2 id="page-64-3.-更換開源方案時，哪些程式要改？">3. 更換開源方案時，哪些程式要改？</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>變更</th>
+<th>處理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>只有 Topic 名稱不同，型別、單位、原點和語意一致</td>
+<td>在 Topic Manager 改名稱並匯出 <a href="../web_mission_dashboard/config/ros-enu.json">Profile</a></td>
+</tr>
+<tr>
+<td>改用已支援的定位型別</td>
+<td>選擇 VehicleLocalPosition、Odometry 或 PoseStamped。PoseStamped 不提供速度</td>
+</tr>
+<tr>
+<td>型別未支援或欄位語意不同</td>
+<td>在 <a href="../web_mission_dashboard/topics.py">topics.py</a> 擴充型別清單與轉換邏輯，或由上游節點轉成標準訊息</td>
+</tr>
+<tr>
+<td>座標原點或軸向不同</td>
+<td>先完成座標轉換與對時。現有 PX4 位置支援 NED 轉 ENU，其他定位、路徑與降落目標須共用 ENU 原點，尚無 TF2 自動對齊</td>
+</tr>
+</tbody>
+</table></div>
+<p>目前沒有自訂 ROS 2 <code>.msg</code>。Dashboard 可沿用各方案的原生 Topic。相機、點雲、雷射和 IMU 可切換限速預覽。各分頁共享訂閱，見 <a href="#page-74-效能設定">效能設定</a>。</p>
+<h2 id="page-64-4.-開源元件與自研分工">4. 開源元件與自研分工</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>領域</th>
+<th>開源基礎或候選</th>
+<th>團隊負責</th>
+<th>狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web 與通訊</td>
+<td>FastAPI、Uvicorn、WebSocket、rclpy</td>
+<td>瀏覽器操作、訂閱管理、資料轉換與狀態顯示</td>
+<td>已實作</td>
+</tr>
+<tr>
+<td>飛行控制</td>
+<td>PX4、Micro XRCE-DDS Agent</td>
+<td>Offboard 交接、指令時效與任務整合</td>
+<td>已有教學範例，待 SITL</td>
+</tr>
+<tr>
+<td>模擬場景</td>
+<td>Gazebo</td>
+<td>模型管理、障礙物行為與故障情境</td>
+<td>已驗證 Web 至 Gazebo 盒狀障礙物同步</td>
+</tr>
+<tr>
+<td>定位與建圖</td>
+<td>OpenVINS、OctoMap 等候選</td>
+<td>時間同步、座標轉換、定位品質與地圖介面</td>
+<td>待選型與整合</td>
+</tr>
+<tr>
+<td>導航</td>
+<td>EGO-Planner、MPPI 等候選</td>
+<td>全域與局部路徑整合、可行性檢查</td>
+<td>已有自研 2D A* 示範</td>
+</tr>
+<tr>
+<td>降落</td>
+<td>AprilTag 偵測器</td>
+<td>目標驗證、下降控制及目標遺失處置</td>
+<td>已支援目標顯示及合成下降許可，待接偵測器</td>
+</tr>
+<tr>
+<td>安全與驗證</td>
+<td>PX4 Failsafe、rosbag2、ULog</td>
+<td>伴飛端監控、事件對時、回放與績效統計</td>
+<td>已有合成測試</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-64-5.-驗證範圍與後續工作">5. 驗證範圍與後續工作</h2>
+<ul>
+<li>倉儲模擬已完成五階段任務，單次約 61 秒。另測試降落回覆缺失、暫停後舊回覆失效、恢復下降及重設。</li>
+<li>隔離測試以原生 remap 接入故障資料，確認診斷與統計恢復。監控只發布診斷，尚未觸發任務中止或飛控保護。</li>
+<li>唯讀模式已錄製合成 /odom 並用 ros2 bag info 核對 61 筆。回放、跨來源對時與回歸報告待開發。</li>
+<li>Offboard 已用合成訊息測試模式退出、逾時、座標重設與無效定位。X500、XRCE、實際交接與 SAF-001 至 SAF-006 待 SITL 驗證。詳見<a href="#page-62">分期計畫</a>。</li>
+</ul>
+<p>在本目錄安裝好 Node.js、@napi-rs/canvas、Noto Sans CJK TC 與 DejaVu Sans Mono 後，執行 <code>node docs/render-flow.cjs</code> 可重新產生流程圖。</p></article><article id="page-65" hidden><div class="path">docs/05-modules/dashboard/README.md</div><h1 id="page-65-儀表板">儀表板</h1>
+<p>瀏覽器先接完整快照，再依欄位覆蓋。斷線後以新快照為準。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>審查位置</th>
+<th>核對工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../web_mission_dashboard/server.py">實作入口</a></td>
+<td>對照目前輸入與異常分支</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/tests/frontend.cjs">既有測試</a></td>
+<td>先在原版留下基準，分開記錄未涵蓋的案例</td>
+</tr>
+<tr>
+<td><a href="#page-18">ADR-007</a></td>
+<td>確認選項與取捨</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-65-替換與復原">替換與復原</h2>
+<p>切換增量與完整傳輸，檢查事件、畫面和重連時舊值清除。保留原設定與舊版測試輸出。若結果不一致，移回原設定和原版程序，在相同輸入下重跑並附差異。記於<a href="#page-60">模組紀錄</a>。</p></article><article id="page-66" hidden><div class="path">docs/05-modules/flight-control/README.md</div><h1 id="page-66-飛控介面">飛控介面</h1>
+<p>MockFlight 提供 ENU 位姿、速度、航向與角速度，缺少質量、推力及風場回授。<a href="05-modules/flight-control/reference/px4_ros2_offboard.zh-TW.html">教學</a>和<a href="05-modules/flight-control/reference/px4_ros2_offboard_motion.zh-TW.html">動畫</a>為獨立說明。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>審查位置</th>
+<th>核對工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../web_mission_dashboard/flight.py">實作入口</a></td>
+<td>對照目前輸入與異常分支</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/tests/test_flight.py">既有測試</a></td>
+<td>先在原版留下基準，分開記錄未涵蓋的案例</td>
+</tr>
+<tr>
+<td><a href="#page-27">ADR-016</a></td>
+<td>確認選項與取捨</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-66-替換與復原">替換與復原</h2>
+<p>替換前以相同輸入測試 hold、轉向與中斷。PX4 SITL 另行設計驗收。保留原設定與舊版測試輸出。若結果不一致，移回原設定和原版程序，在相同輸入下重跑並附差異。記於<a href="#page-60">模組紀錄</a>。</p></article><article id="page-67" hidden><div class="path">docs/05-modules/localization/README.md</div><h1 id="page-67-定位來源">定位來源</h1>
+<p>接收外部定位並轉為顯示資料。VIO 選型待定，目前無通用 TF2 對齊。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>審查位置</th>
+<th>核對工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../web_mission_dashboard/topics.py">實作入口</a></td>
+<td>對照目前輸入與異常分支</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/tests/ros_smoke.py">既有測試</a></td>
+<td>先在原版留下基準，分開記錄未涵蓋的案例</td>
+</tr>
+<tr>
+<td><a href="#page-21">ADR-010</a></td>
+<td>確認選項與取捨</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-67-替換與復原">替換與復原</h2>
+<p>先比對原點、軸向及單位，切換後確認不沿用舊軌跡。此測試只涵蓋合成遙測。保留原設定與舊版測試輸出。若結果不一致，移回原設定和原版程序，在相同輸入下重跑並附差異。記於<a href="#page-60">模組紀錄</a>。</p></article><article id="page-68" hidden><div class="path">docs/05-modules/mission-manager/README.md</div><h1 id="page-68-任務管理">任務管理</h1>
+<p>合成任務推進巡檢、返航與下降階段。無有效許可時維持高度。<a href="#page-69">倉庫啟動與故障測試</a></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>審查位置</th>
+<th>核對工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../web_mission_dashboard/mission_nodes.py">實作入口</a></td>
+<td>對照目前輸入與異常分支</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/tests/architecture.sh">既有測試</a></td>
+<td>先在原版留下基準，分開記錄未涵蓋的案例</td>
+</tr>
+<tr>
+<td><a href="#page-28">ADR-017</a></td>
+<td>確認選項與取捨</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-68-替換與復原">替換與復原</h2>
+<p>重演正常回覆、缺少回覆、舊回覆及恢復。使用專用 domain。保留原設定與舊版測試輸出。若結果不一致，移回原設定和原版程序，在相同輸入下重跑並附差異。記於<a href="#page-60">模組紀錄</a>。</p></article><article id="page-69" hidden><div class="path">docs/05-modules/mission-manager/reference/WAREHOUSE.zh-TW.md</div><h1 id="page-69-倉儲場景與動態障礙物">倉儲場景與動態障礙物</h1>
+<p>這三個 ROS 2 Jazzy 節點共用一個 Dashboard 程序，與 PX4 無關。場景設定由 Web 管理，Gazebo 是選用的單向同步目標。每個世界只啟動一個管理程序。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>節點</th>
+<th>職責</th>
+<th>發布介面</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scene_manager_node</code></td>
+<td>管理已驗證的場景，將每次編輯轉成靜態模型與 RViz 標記</td>
+<td><code>/warehouse/static</code>，visualization_msgs/MarkerArray，Reliable、Transient Local，深度 1</td>
+</tr>
+<tr>
+<td>同一個 <code>scene_manager_node</code></td>
+<td>共用 <a href="../web_mission_dashboard/mission.py">Forklift 運動模型</a>，計算堆高機往返、讓行、暫停與重設</td>
+<td><code>/warehouse/forklift/pose</code>，geometry_msgs/PoseStamped 及 <code>/warehouse/forklift/marker</code>，visualization_msgs/Marker，約 20 Hz</td>
+</tr>
+<tr>
+<td><code>mission_manager_node</code></td>
+<td>推進任務與提出降落請求</td>
+<td>/warehouse/mission/status (String)、/warehouse/mission/phase (String)、/warehouse/odom (Odometry)、/warehouse/landing/error (Vector3Stamped)</td>
+</tr>
+<tr>
+<td><code>precision_landing_node</code></td>
+<td>檢查誤差並回傳許可</td>
+<td>/warehouse/landing/approved (Vector3Stamped)</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../web_mission_dashboard/mission_nodes.py">兩個任務相關節點</a> 以 ROS 訊息交換資料。正常任務最後階段使用模擬 TAG 與機體的水平差及當前高度。座標系須為 warehouse，水平距離不超過 0.10 m，高度須有限且大於零。回覆須與請求內容及時間戳一致，送出後 0.25 秒內只允許推進一次下降。無有效回覆時維持高度並重送。手動提前降落及純 Web 模式沿用原本的模擬流程，不經此檢查。</p>
+<p><a href="../web_mission_dashboard/warehouse_nodes.py">節點程式</a> 由 <a href="../web_mission_dashboard/server.py">伺服器</a> 啟動。三個節點透過程序內的場景狀態協調，使用主機單調時鐘推進，無須網路往返來決定下一步。ROS 訊息使用節點時鐘，frame 為 <code>warehouse</code>，單位公尺，X 向東、Y 向北、Z 向上。堆高機位置為模型中心。靜態標記每次以 DELETEALL 和完整清單更新，請專用此 Topic。</p>
+<p>Odometry 的姿態使用 ENU 偏航四元數。twist 依子座標 demo_drone 表示，線速度為前、左、上 m/s，偏航角速度為 rad/s。status 保留原有狀態與中文階段，phase 與 Web 共用 ready、takeoff、cruise、dwell、blocked、paused、return、approval、descent、landing（提前降落）、done、aborted、fault。</p>
+<h2 id="page-69-啟動">啟動</h2>
+<p>在 web_mission_dashboard 目錄操作。每個終端先載入同一個模擬環境，請選未被使用的本機 ROS domain 與 Gazebo partition。</p>
+<pre><code class="language-bash">source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=107 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+export GZ_PARTITION=wmd_107 GZ_IP=127.0.0.1
+</code></pre>
+<p><strong>僅 ROS 2</strong>　需有 rclpy、geometry_msgs、visualization_msgs、nav_msgs 和 std_msgs。執行 <code>./start.sh --warehouse --port 8082</code>。在 RViz2 設定 Fixed Frame 為 warehouse，加入上表的 MarkerArray 與 Marker。靜態訂閱設為 Transient Local。</p>
+<p><strong>含 Gazebo Harmonic</strong>　需有 Gazebo Sim、Gazebo Transport 13 和 Msgs 10 的 Python 綁定，並確保 Python 可匯入 <code>gz.transport13</code>、<code>gz.msgs10</code>。在第一個終端啟動專用世界。</p>
+<pre><code class="language-bash">gz sim -s -r config/warehouse.sdf
+</code></pre>
+<p>第二個終端使用以下指令，取代上面的僅 ROS 2 啟動方式。</p>
+<pre><code class="language-bash">./start.sh --gazebo --port 8082
+</code></pre>
+<p>開啟 http://127.0.0.1:8082 。編輯器增刪、移動、旋轉及匯入場景時會同步。按開始任務後堆高機才會往返，取消勾選即可停住。瀏覽器顯示同步狀態。若 Gazebo 服務不可用，Web 示範會繼續，背景會重試。結束時分別停止 Web 及專用世界。</p>
+<h2 id="page-69-同步邊界">同步邊界</h2>
+<ul>
+<li><a href="../web_mission_dashboard/warehouse_gz.py">Gazebo 轉接程式</a> 只操作 <a href="../web_mission_dashboard/config/warehouse.sdf">warehouse 世界</a>。<strong>所有 wmd_ 開頭的模型均由此程序管理</strong>，初次連線會清除並重建同名前綴的模型。請勿在共用世界使用這個前綴。關閉 Web 不會清空 Gazebo。</li>
+<li>使用 Gazebo Transport 的 scene/info、create/blocking、remove/blocking、set_pose/blocking。需要支援這些服務的 Harmonic 版本。服務成功表示已接受同步，實際位置應另看 pose/info。請保持世界運行，Web 時鐘不跟隨 Gazebo 暫停或倍率。</li>
+<li>貨架、紙箱、牆壁與堆高機採盒狀碰撞體，高度分別為 2.5、1、3、2.1 m。堆高機長 2.5 m、寬 1.5 m，沿 X=11、Y=1.5 至 8.5 往返。直接設定模型位姿，沒有輪胎或煞車動力學。</li>
+<li>Web 的無人機與 A* 仍使用合成場景。沒有建立 Gazebo 無人機、發布 PX4 指令或從感測器推算障礙物。這三個模式與 --ros 唯讀模式互斥。</li>
+</ul>
+<h2 id="page-69-重跑驗證">重跑驗證</h2>
+<p>只在獨立測試世界使用。啟動上述 Gazebo 伺服器後，以 <code>./start.sh --gazebo --port 18082</code> 啟動全新 Dashboard，再於相同環境執行 <code>.venv/bin/python tests/warehouse_smoke.py</code>。測試會改動場景並啟動合成任務，請勿同時操作。測試程式暫時建立 <code>warehouse_smoke</code> 節點。</p>
+<p>本次以隔離解壓的 Gazebo Sim 8.16、ROS 2 Jazzy 與無畫面 gzserver 驗證。從 ROS graph 核對場景發布者，讀取靜態 MarkerArray 及堆高機 PoseStamped，並用 Gazebo scene/info 核對模型清單與尺寸、pose/info 核對即時位置。已測牆壁新增、移動、90° 旋轉、刪除、堆高機移動、暫停及重設。</p>
+<h3 id="page-69-啟動方式的差異">啟動方式的差異</h3>
+<ul>
+<li>直接呼叫 Gazebo Sim 8.16 原生伺服器入口，連續 3 次通過，未見索引錯誤。本機沒有安裝 gz 命令，測試使用暫存函式庫，以上 CLI 寫法供完整安裝環境使用。</li>
+<li>替代方式為 <code>ros2 run ros_gz_sim gzserver --ros-args -p world_sdf_file:="$PWD/config/warehouse.sdf"</code>。5 次功能測試均通過，當中 2 次出現 EntityComponentManager 實體索引錯誤，原因尚待釐清。</li>
+</ul>
+<h2 id="page-69-診斷與故障測試">診斷與故障測試</h2>
+<p>安裝 diagnostic_msgs 後，在另一個相同 ROS 環境的終端執行 <code>.venv/bin/python safety_monitor.py</code>，以 <code>ros2 topic echo /warehouse/safety</code> 觀察。首次接收前為 waiting，其後座標系錯誤或位置非有限值為 invalid，接收間隔達 0.30 秒為 stale，正常為 ok。統計留在記憶體，重啟會清空。</p>
+<p>關閉同一 domain 的其他程序後，執行 <code>bash tests/architecture.sh</code>。腳本使用本機 domain 107，將監控輸入 remap 到 /warehouse/test/odom。每六秒模擬一次斷訊和錯誤座標系。測試同時檢查無降落回覆時維持高度、舊回覆失效、恢復、重設與診斷計數。此測試不需要 Gazebo 或 PX4。</p></article><article id="page-70" hidden><div class="path">docs/05-modules/obstacle-avoidance/README.md</div><h1 id="page-70-障礙物觀測">障礙物觀測</h1>
+<p>現有轉接只處理場景同步。未來由掃描資料建立觀測障礙，現有測試無法驗證感知。<a href="#page-71">外部模擬計畫</a></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>審查位置</th>
+<th>核對工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../web_mission_dashboard/warehouse_gz.py">實作入口</a></td>
+<td>對照目前輸入與異常分支</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/tests/warehouse_smoke.py">既有測試</a></td>
+<td>先在原版留下基準，分開記錄未涵蓋的案例</td>
+</tr>
+<tr>
+<td><a href="#page-20">ADR-009</a></td>
+<td>確認選項與取捨</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-70-替換與復原">替換與復原</h2>
+<p>先移除底圖內的測試物，再用空走道和遮擋對照，另驗 TC-OBS-00 至 04。保留原設定與舊版測試輸出。若結果不一致，移回原設定和原版程序，在相同輸入下重跑並附差異。記於<a href="#page-60">模組紀錄</a>。</p></article><article id="page-71" hidden><div class="path">docs/05-modules/obstacle-avoidance/reference/EXTERNAL_SIMULATION.zh-TW.md</div><h1 id="page-71-倉儲無人機需要模擬的外部物件">倉儲無人機需要模擬的外部物件</h1>
+<p>第一個可驗收的情境是「無人機沿走道前進，前方出現紙箱，LiDAR 量到距離，規劃器據此停下或繞行」。先用固定紙箱驗證座標和距離，再換成移動堆高機。第二個情境是下視相機辨識降落標記，在遮住標記時停止下降。</p>
+<p>目前 <a href="#page-69">倉庫節點</a> 可同步貨架、紙箱、牆與堆高機，機體位姿由 <a href="../web_mission_dashboard/flight.py">MockFlight</a> 合成。A<em> 直接讀場景，降落誤差直接由座標計算。</em><em>下列感測器與處理流程是待開發項目</em>*。頻率、解析度與容許誤差是建議的模擬測試起點，日後依選定硬體調整。</p>
+<h2 id="page-71-先建立共同基礎">先建立共同基礎</h2>
+<ol>
+<li>在 Gazebo Harmonic 加入載具模型與感測器固定座。第一版可讓模型跟隨合成位姿，用於測量幾何和遮擋。需要可信的慣性量測時再用物理引擎驅動剛體。避免同一模型同時由位姿寫入與物理控制。</li>
+<li>固定座標樹為 <code>warehouse → demo_drone → lidar_link / imu_link / front_camera_link / down_camera_link</code>，相機另接 optical frame。世界採 ENU，機體前左上，光學座標右下前。記錄每個外參、相機內參和標記實際邊長。</li>
+<li>用 <a href="https://github.com/gazebosim/ros_gz/tree/ros2/ros_gz_bridge">ros_gz_bridge</a> 依 <a href="https://gazebosim.org/docs/harmonic/ros2_integration/">Harmonic 整合指南</a> 建立單向 Gazebo → ROS 2 橋接。逐項確認安裝版支援的型別、方向、QoS、frame_id 與時間戳。以下為建議的 ROS 端名稱。</li>
+<li>未來感測器模式採單一模擬時鐘。橋接 /clock 並讓感測、TF 和回放節點使用 use_sim_time。現有任務用主機單調時鐘，需另外實作暫停與時間重設同步。接收逾時保留獨立主機時鐘。</li>
+<li>將真值、觀測與估計分流。/sim/truth/<em> 只供評分，/sim/sensors/</em> 供感知，/sim/estimate/* 供任務。測試感測器模式時關閉規劃器讀取動態物件真值的捷徑。</li>
+</ol>
+<h2 id="page-71-模擬物件、開源方案與驗收">模擬物件、開源方案與驗收</h2>
+<p><a href="https://gazebosim.org/libs/sensors/">Gazebo Sensors</a> 提供多種感測器模型。<a href="https://gazebosim.org/docs/harmonic/sensors/">Harmonic 感測器範例</a> 可作為 SDF 與世界系統的起點。下表把資料產生器與後端演算法分開描述。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>順序與物件</th>
+<th>要實作的功能及 ROS 2 輸出</th>
+<th>可採用的開源方案</th>
+<th>第一個驗收案例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1　機體、真值與接觸</td>
+<td>加入機體碰撞體、尺寸、感測器安裝點。發布 /sim/truth/odom 與碰撞事件</td>
+<td>Gazebo Sim <a href="https://gazebosim.org/api/sim/8/classgz_1_1sim_1_1systems_1_1OdometryPublisher.html">OdometryPublisher</a> 設為三維，配合 Contact sensor</td>
+<td>已知位移 1 m、偏航 90°，確認軸向、比例與碰撞時間。真值停發時評分器應報缺資料</td>
+</tr>
+<tr>
+<td>2　貨架、牆、紙箱、堆高機</td>
+<td>補齊 visual、collision、材質、遮蔽與不同高度。另設不主動讓行的測試物件</td>
+<td>沿用 <a href="../web_mission_dashboard/warehouse_gz.py">warehouse_gz.py</a> 與 Gazebo Sim SDF</td>
+<td>旋轉貨架、架空箱子、橫穿走道各跑一次。禁飛區只進規劃圖，不應出現在雷射上</td>
+</tr>
+<tr>
+<td>3　水平 LiDAR</td>
+<td>水平掃描 10 Hz，設定視角、角解析度、盲區、量程、雜訊與漏掃。/sim/sensors/scan，LaserScan</td>
+<td>Gazebo GPU LiDAR 單層掃描</td>
+<td>正對距離感測器 2 m 的平牆，無雜訊中央量測誤差 ≤ 5 cm。加入紙箱後先看到近物，移除後恢復</td>
+</tr>
+<tr>
+<td>4　三維 LiDAR</td>
+<td>多層垂直視角、點雲裁切、機身濾除。/sim/sensors/points，PointCloud2</td>
+<td>Gazebo GPU LiDAR，多層點雲可用 <a href="https://github.com/ros-perception/pointcloud_to_laserscan">pointcloud_to_laserscan</a> 取高度切片</td>
+<td>同一 XY 放高低兩個物件，點雲保留高度差。檢查切片不會把架空障礙誤判在地面</td>
+</tr>
+<tr>
+<td>5　前視 RGB 相機</td>
+<td>640×480、20 Hz、視角、內參、光照、遮擋與掉幀。/sim/sensors/front/image_raw 和 camera_info</td>
+<td>Gazebo Camera，ROS Image 與 CameraInfo</td>
+<td>放置左右色塊，前進和偏航時檢查畫面方向、時間戳及內參。斷流時 UI 標為過期</td>
+</tr>
+<tr>
+<td>6　前視 RGB-D</td>
+<td>深度影像、彩色配準、深度尺度、無效像素、點雲反投影。/sim/sensors/front/depth 和 points</td>
+<td>Gazebo RGBD Camera 或 Depth Camera。後端可評估 <a href="https://github.com/introlab/rtabmap_ros">RTAB-Map ROS</a></td>
+<td>用 1、2、4 m 標靶檢查公尺尺度及深度邊界。無效深度保留未知狀態</td>
+</tr>
+<tr>
+<td>7　下視相機與降落板</td>
+<td>下視光學外參、標記 ID、邊長、角度、遮擋。/sim/sensors/down/image_rect、camera_info，輸出相對位姿與觀測時間</td>
+<td>Gazebo Camera 加帶紋理平面。<a href="https://github.com/AprilRobotics/apriltag">AprilTag</a> 與 <a href="https://github.com/christianrauch/apriltag_ros">apriltag_ros</a></td>
+<td>偏移 20 cm 時核對方向。遮住、換錯 ID、延遲回覆均停止核准。獨立統計落點水平誤差，專案目標 &lt; 30 cm</td>
+</tr>
+<tr>
+<td>8　IMU</td>
+<td>200 Hz 加速度及角速度、偏置、白雜訊、時差與遺失。/sim/sensors/imu，Imu</td>
+<td>Gazebo IMU 與自製可重播的故障注入節點</td>
+<td>靜止檢查重力方向與單位，轉 90° 比對角速度積分。模型瞬移資料不得用於 VIO 準確度評估</td>
+</tr>
+<tr>
+<td>9　下視測距與氣壓計</td>
+<td>量測離地距離、量程飽和、傾斜與氣壓漂移。/sim/sensors/range、pressure</td>
+<td>Gazebo 窄視場 LiDAR 加 Range 轉接器、Air Pressure</td>
+<td>固定機體高度，在下方移入 0.5 m 箱子，測距應縮短，世界高度不變</td>
+</tr>
+<tr>
+<td>10　電池與電源</td>
+<td>容量、耗電、低電量、電壓與資料失效。/sim/sensors/battery，BatteryState</td>
+<td>Gazebo <a href="https://gazebosim.org/api/sim/8/classgz_1_1sim_1_1systems_1_1LinearBatteryPlugin.html">LinearBatteryPlugin</a>，另接任務策略</td>
+<td>固定負載檢查電量遞減。測試低電量只觸發一次返航，斷流與零電量要能區分</td>
+</tr>
+<tr>
+<td>11　定位來源與通訊</td>
+<td>從影像、深度與 IMU 估計 /sim/estimate/odom。注入漂移、跳點、亂序、延遲與失聯</td>
+<td>RTAB-Map ROS 作 RGB-D 基準，擴充 <a href="../web_mission_dashboard/fault_injection.py">fault_injection.py</a> 與 rosbag2</td>
+<td>真值與估計按時間配對，記錄軌跡誤差、失聯次數與恢復時間。不得以真值補缺</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-71-建議交付順序">建議交付順序</h2>
+<ul>
+<li><strong>走道避障</strong>　先做 1–3。輸出一份 SDF、橋接 YAML、TF 設定和固定場景測試。記錄第一次觀測、規劃更新、停止或繞行時間。堆高機需另跑不讓行案例，排除現有讓行機制掩蓋碰撞。</li>
+<li><strong>視覺降落</strong>　接著做 5、7、9。將標記姿態轉換到任務座標，再替換 <a href="../web_mission_dashboard/mission_nodes.py">mission_nodes.py</a> 的合成誤差來源。保留過期與單次核准檢查，另外驗證影像本身的新鮮度。</li>
+<li><strong>三維感知與定位</strong>　按硬體選用 4 或 6，搭配 8、11。先錄影像、點雲、IMU、TF、真值與估計，再比較演算法。現有二維 A* 仍須另行擴充才能利用高度淨空。</li>
+<li><strong>任務韌性</strong>　加入 10 與跨模組故障測試。每次保存世界版本、亂數種子、感測器參數、軟體版本、rosbag2、碰撞和任務事件。至少重跑正常、遮擋、中斷及恢復四組，分別報告成功率與延遲。</li>
+</ul>
+<p>只驗證影像或點雲時可以先用固定感測器架。接入 PX4 SITL 後再切換機體來源，防止兩套程序同時發布同一份位姿或 TF。</p></article><article id="page-72" hidden><div class="path">docs/05-modules/planning/README.md</div><h1 id="page-72-路徑規劃">路徑規劃</h1>
+<p>固定幾何、禁飛區與移動物件進入平面規劃。無路時等待，恢復後重驗。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>審查位置</th>
+<th>核對工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../web_mission_dashboard/mission.py">實作入口</a></td>
+<td>對照目前輸入與異常分支</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/tests/test_planning.py">既有測試</a></td>
+<td>先在原版留下基準，分開記錄未涵蓋的案例</td>
+</tr>
+<tr>
+<td><a href="#page-19">ADR-008</a></td>
+<td>確認選項與取捨</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-72-替換與復原">替換與復原</h2>
+<p>以同一場景比較新舊路徑、接觸邊界、全封及解除封路。保留原設定與舊版測試輸出。若結果不一致，移回原設定和原版程序，在相同輸入下重跑並附差異。記於<a href="#page-60">模組紀錄</a>。</p></article><article id="page-73" hidden><div class="path">docs/05-modules/precision-landing/README.md</div><h1 id="page-73-降落許可">降落許可</h1>
+<p>正常倉儲降落檢查 warehouse、水平方向誤差不超過 0.10 m、高度有限且為正。回覆內容與時間須匹配，0.25 秒內僅使用一次。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>審查位置</th>
+<th>核對工作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../web_mission_dashboard/mission_nodes.py">實作入口</a></td>
+<td>對照目前輸入與異常分支</td>
+</tr>
+<tr>
+<td><a href="../web_mission_dashboard/tests/architecture.py">既有測試</a></td>
+<td>先在原版留下基準，分開記錄未涵蓋的案例</td>
+</tr>
+<tr>
+<td><a href="#page-23">ADR-012</a></td>
+<td>確認選項與取捨</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="page-73-替換與復原">替換與復原</h2>
+<p>用相同誤差序列測重複及遲到的回覆。AprilTag 的視覺誤差須另驗。保留原設定與舊版測試輸出。若結果不一致，移回原設定和原版程序，在相同輸入下重跑並附差異。記於<a href="#page-60">模組紀錄</a>。</p></article><article id="page-74" hidden><div class="path">docs/08-operations/reference/README.md</div><h1 id="page-74-web-mission-dashboard">Web Mission Dashboard</h1>
+<p><a href="05-modules/dashboard/figures/node-flow-v2.zh-TW.png">節點流程圖 PNG</a> · <a href="#page-69">倉儲 ROS 2 與 Gazebo 啟動</a> · <a href="#page-64">自研節點與開源分工</a> · <a href="#page-62">開發計畫</a> · <a href="05-modules/dashboard/figures/dashboard.zh-TW.png">操作畫面 PNG</a></p>
+<h2 id="page-74-選擇執行模式">選擇執行模式</h2>
+<p>預設為純 Web。載入 ROS 2 Jazzy 後，可選 <code>--warehouse</code> 執行場景、任務及精準降落三個節點，或用 <code>--gazebo</code> 加上模型同步。<code>--ros</code> 只監看遙測。三個選項互斥。</p>
+<p>唯讀模式可選擇錄製。在已載入 rosbag2 的終端執行 <code>./start.sh --ros --profile config/ros-enu.json --record-dir /tmp/warehouse-run-01</code>。請指定尚不存在的目錄。錄製期間固定啟動時的 Topic 清單，頁面顯示程序狀態。Ctrl+C 結束後以 <code>ros2 bag info /tmp/warehouse-run-01</code> 確認實際訊息數。Web 面板支援本機合成任務回放，不能讀取 rosbag2。</p>
+<h2 id="page-74-本機展示">本機展示</h2>
+<p>在本目錄執行 <code>./start.sh</code>，瀏覽器開啟 http://127.0.0.1:8080 。需要 Python 3.12 與 venv。首次啟動會在本目錄建立 .venv 並安裝 requirements.txt，需要連網。連接埠衝突時可用 <code>./start.sh --port 8090</code>。Ctrl+C 關閉。</p>
+<p>預設場景按「開始任務」後，無人機升到 1.5 m，依序前往 A、B 與 TAG。飛行時間隨繞行和等待而改變。可以暫停、繼續、提前降落。暫停或結束後可重設，保留已編輯的場景。不同分頁共用伺服器狀態，重新整理不會重設任務。</p>
+<h3 id="page-74-效能設定">效能設定</h3>
+<p>按右上角「效能設定」直接切換。設定儲存在各分頁的 sessionStorage，重新整理和重連會沿用。選擇「自訂」可從現有值微調。數據和測試方式見 <a href="#page-76">效能實測</a>。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>模式</th>
+<th style="text-align: right;">主圖上限</th>
+<th style="text-align: right;">狀態傳輸</th>
+<th>倉庫視圖</th>
+<th>ROS 選用資料</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>省電</td>
+<td style="text-align: right;">5 FPS</td>
+<td style="text-align: right;">2 Hz</td>
+<td>2D，不內插，隱藏航跡，關閉趨勢圖與節點定時掃描</td>
+<td>路徑、降落目標</td>
+</tr>
+<tr>
+<td>標準（預設）</td>
+<td style="text-align: right;">15 FPS</td>
+<td style="text-align: right;">10 Hz</td>
+<td>2D，動畫內插</td>
+<td>加入雷射掃描，預覽上限 5 Hz</td>
+</tr>
+<tr>
+<td>展示</td>
+<td style="text-align: right;">30 FPS</td>
+<td style="text-align: right;">20 Hz</td>
+<td>3D，動畫內插</td>
+<td>要求所有已綁定的選用資料，預覽上限 10 Hz</td>
+</tr>
+<tr>
+<td>自訂</td>
+<td style="text-align: right;">1–60 FPS</td>
+<td style="text-align: right;">1–20 Hz</td>
+<td>2D / 3D、動畫、航跡、路徑、占用格與膨脹範圍</td>
+<td>逐項切換，預覽 1–10 Hz，受狀態傳輸上限限制</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>量測</strong>　開啟面板或勾選「常駐效能列」可查看伺服器程序 CPU（每邏輯核心 100%）、RSS、主圖更新次數與主 WebSocket 接收的 UTF-8 訊息大小。KiB/s 不含網路標頭、其他連線或 HTTP，也未扣除傳輸壓縮。FPS 統計主圖自動更新與主動編輯重繪，靜止時可為 0，與螢幕刷新率不同。編輯、連線恢復及重要狀態改變可立即重畫。</li>
+<li><strong>分頁與共用任務</strong>　降低傳輸頻率會增加畫面延遲，特別是位置失效提示。分頁隱藏時主連線降到 1 Hz，停止選用訂閱需求與畫面更新。這些設定不改變合成任務時鐘、規劃、飛控或外部節點。</li>
+<li><strong>錄製任務回放</strong>　這個開關由合成任務所有分頁共用，預設開啟。切換模式不會變更它。關閉即停止取樣，保留現有幀，恢復時切開趨勢線與航跡，不跨缺口計算加速度。重設任務清除回放但保留開關，重啟伺服器恢復預設。獨立 rosbag2 仍錄製原 Profile。</li>
+<li><strong>ROS 2 唯讀</strong>　先在「Topic Manager」綁定來源，再在「效能設定」選擇接收項目。每個已設定的定位、飛行模式、電池來源常駐。其他來源由各分頁提出需求，面板顯示各功能需求頁數及共用訂閱總數。相同 Topic 與型別共用一份 DDS 訂閱。關閉後該頁停止接收選用內容，最後一頁離開後等待 3 秒釋放，期間重新開啟會沿用訂閱。開啟 Node Manager 或飛行分析不會自行要求所有資料。此功能僅管理 Dashboard 的訂閱，不修改 Gazebo 或 ros_gz_bridge 設定。</li>
+<li><strong>預覽限制</strong>　感測器卡片位於主圖下方。雷射最多 720 點，點雲為最多 600 點的 XYZ 斜投影（FLOAT32），IMU 顯示最近 120 筆取樣加速度。原始影像縮至 160 × 120 以內，支援 RGB/BGR、RGBA/BGRA 8 位元及單色 8 位元。16UC1 / mono16 按毫米、32FC1 按公尺顯示灰階深度。前視 CompressedImage 接受 JPEG / PNG，單張上限 375 KiB。影像與點雲在 ROS 端仍須接收完整訊息。預覽採原始感測器軸向，不作 TF 對齊或避障輸入。</li>
+</ul>
+<h3 id="page-74-相機頻寬與-jpeg">相機頻寬與 JPEG</h3>
+<p><a href="../web_mission_dashboard/config/ros-enu.json">ros-enu.json</a> 使用 <code>/camera/image_raw/compressed</code>（CompressedImage），不會自動退回原始影像。既有 Profile 需在 Topic Manager 另選壓縮來源。請在兩端載入 Jazzy 並使用相同 ROS domain。</p>
+<ol>
+<li>已有 JPEG 發布者時直接使用。只有原始影像時，在<strong>相機所在主機</strong>的本目錄執行 <code>.venv/bin/python camera_relay.py</code>。需安裝 requirements.txt（含 Pillow）與 ROS 2 sensor_msgs。請勿與同名壓縮發布者並用。此選用節點只在有訂閱者時讀取本機原圖，輸出最高 640 × 480、10 Hz、Q70 的 JPEG，保留來源 header。若改在接收端執行，原圖仍會跨網路。</li>
+<li>Dashboard 端執行 <code>./start.sh --ros --profile config/ros-enu.json</code>。在效能設定勾選前視相機。原圖僅供本機相容測試，可明確選擇 <a href="../web_mission_dashboard/config/ros-enu-raw.json">ros-enu-raw.json</a>。</li>
+<li>網頁預覽固定使用 JPEG，最大 160 × 120。省電 Q40、標準 Q55、展示 Q70。選「自訂」後可調 Q10–100。不同分頁可使用不同品質。滑桿控制 Dashboard 到瀏覽器的編碼，不會改動其他 ROS 發布者或 rosbag2。高品質重編無法還原上游壓縮損失。深度只傳灰階預覽，不能用於測距，原始深度 Topic 不受影響。</li>
+</ol>
+<h3 id="page-74-飛行分析與任務回放">飛行分析與任務回放</h3>
+<p><a href="05-modules/dashboard/figures/flight-analysis.png">飛行分析畫面範例</a> · 合成倉庫任務，第 36.40 秒的航跡與飛行資料。</p>
+<p>按上方「飛行分析」開啟面板。回放期間伺服器會繼續執行任務。「暫停回放」只停住檢視畫面。若要暫停模擬，請關閉面板並按主畫面的「暫停」。</p>
+<ul>
+<li><strong>即時效能</strong>　每約 0.5 秒更新伺服器程序的 CPU 使用率（單核心為 100%）、Linux 常駐記憶體、分析 API 往返時間和最近一次路徑規劃耗時。規劃計時包含各段 A* 搜尋和航程估算，不含背景格點準備。API 往返包含接收和解析回應的時間。</li>
+<li><strong>ROS 2</strong>　倉庫和 Gazebo 模式顯示 <code>/warehouse/odom</code> 接收頻率與狀態。<code>--ros</code> 唯讀模式顯示已訂閱的 Topic 及程序效能，不提供合成任務回放。資料沿用現有訂閱。</li>
+<li><strong>五項趨勢</strong>　高度、三維速率、加速度大小（相鄰速度向量差除以任務時間差）、ENU 偏航角與水平淨距。淨距從機體中心量到最近的障礙物、堆高機或禁飛區原始邊界，未扣除 0.65 m 規劃裕度。各曲線自動縮放。手動中斷軌跡會使加速度出現尖峰，同一時刻無法估算時顯示「—」。</li>
+<li><strong>回放操作</strong>　點選曲線、拖曳時間軸或按「上一幀」「下一幀」查看當時的場景、航跡、機頭方向與堆高機。播放速度支援 0.5×、1×、2×、4×。按「回到即時」追蹤最新位置。面板頂端的效能數字一直顯示即時值。</li>
+<li><strong>保存範圍</strong>　從伺服器記憶體讀取本次合成任務。約每 0.1 秒記錄一次，切換階段或更換場景時另記。最多保留 6,000 幀、32 版場景，超量時移除最早的資料。重連或重新整理後可取回，重設任務或重啟伺服器會清空。面板關閉或分頁隱藏時停止輪詢，若已開啟錄製則繼續取樣。</li>
+</ul>
+<h3 id="page-74-地圖與任務操作">地圖與任務操作</h3>
+<ul>
+<li><strong>場景編輯</strong>　在 2D 選貨架、紙箱、牆或矩形禁飛區，再點地圖放置。游標停下時會檢查位置，綠色可放、紅色表示衝突，送出時重新檢查。Esc 取消。拖曳對齊 0.5 m，點選物件可直接輸入東、北座標、底高、長寬高與旋轉角。橘色車道保留給堆高機。勾選往返後，任務執行時以 0.1–1.5 m/s 移動。</li>
+<li><strong>禁飛區</strong>　按「畫多邊形」依序點選 3 到 32 個不同頂點，按「完成繪製」。多邊形不可自交，最多 10 個，可移除最後一個。矩形區和實體物件合計最多 60 個。禁飛區只限制路徑，不產生 Gazebo 實體。</li>
+<li><strong>編輯歷史</strong>　選取物件後按 Ctrl+C、Ctrl+V 再點地圖貼上，Delete 刪除。Ctrl+Z 復原，Ctrl+Y 或 Ctrl+Shift+Z 重做，保留最近 40 次編輯。其他分頁提交、斷線或重設任務會清空本頁歷史。</li>
+<li><strong>航點任務</strong>　在等待開始時新增、拖曳或排序最多 24 個巡檢點。輸入高度、水平速度、朝向（東為 0°，逆時針為正）、停留秒數與動作，按「套用變更」。起點與 TAG 固定。先調整高度再水平移動。拍照和巡檢只記錄模擬事件，懸停時長請填停留秒數。任務開始後須先暫停並重設才能改航點。</li>
+<li><strong>驗證航線</strong>　每次編輯自動檢查所有航段。「驗證航線」顯示目前結果。距離只算水平路徑，時間含升降與停留，未預測堆高機等待。任一航段受阻時不能開始。測試飛行中封路時，可在預設任務起飛後立即將橫牆放在東 2、北 5 m，移除後自動重新規劃。</li>
+<li><strong>視圖與圖層</strong>　2D 拖曳空白處平移、滾輪縮放，按「置中」重設。開啟「圖層」切換底圖、物件、堆高機、禁飛區、矩形膨脹範圍、實際占用格、路徑、航跡和航點。占用格包含多邊形的安全距離。3D 拖曳改變視角，滾輪縮放。切回 2D 編輯，兩種視圖共用同一個任務。</li>
+<li><strong>地圖與任務庫</strong>　輸入名稱後可另存完整場景、僅地圖或僅航點。命名存檔使用目前瀏覽器與網址的 localStorage。若要跨主機或連接埠，請在場景編輯匯出完整 JSON。可載入舊版 v1 場景，沒有航點時採用預設 A、B。</li>
+</ul>
+<p>透過 <code>./start.sh</code> 啟動，已接受的編輯會寫入 <code>${XDG_STATE_HOME:-$HOME/.local/state}/flightdeck/warehouse.json</code>。重啟後載入場景和航點，任務回到等待開始。不同實例可用 <code>--state-file /tmp/warehouse-02.json</code> 分開保存。直接執行 <code>server.py</code> 不帶此參數則只使用記憶體。ROS 唯讀模式不會載入或寫入場景。</p>
+<h3 id="page-74-任務事件與顯示效能">任務事件與顯示效能</h3>
+<p>右側「任務事件」保留本次模擬最近 500 筆紀錄。輸入事件文字或任務時間（例如 <code>00:13</code>）即可篩選，右上角顯示符合筆數與總筆數。「匯出 CSV」依畫面順序下載篩選結果，含秒數、任務時間與事件。重新整理或重連可取回目前紀錄。重設任務或重啟伺服器會清空舊紀錄，請先匯出。場景存檔不包含事件。</p>
+<ul>
+<li><a href="../web_mission_dashboard/static/map.js">地圖</a> 共用 ENU 座標換算，分開更新底圖、占用格、物件與航跡。模擬中的機體和堆高機使用 <code>requestAnimationFrame</code> 在兩筆已收到的狀態之間內插，時間窗 90 ms，依設定限制更新率。分頁隱藏或 Node Manager 遮住畫面時暫停模擬地圖繪製，任務與遙測繼續，恢復時跳至最新位置。系統偏好減少動態效果、停頓或狀態切換時直接採用最新值。ROS 唯讀定位與儀表不做內插。</li>
+<li><a href="../web_mission_dashboard/static/world.js">3D 視圖</a> 保留機體、堆高機和未變動的占用格網格。<a href="../web_mission_dashboard/static/events.js">事件面板</a> 僅在事件或搜尋條件更新時重畫。</li>
+<li>瀏覽器使用 <code>/ws?delta=1&amp;managed=1</code>，每次連線第一筆為完整快照，後續依頂層欄位取代，空物件代表沒有變動。明確收到 <code>null</code> 表示清除該值。原有 <code>/ws</code> 仍逐筆傳送完整快照及最多五筆摘要。</li>
+<li>在獨立的全新示範伺服器執行 <code>DASHBOARD_URL=http://127.0.0.1:18080 node tests/frontend.cjs</code>。需要 Playwright 與 Chromium。測試會啟動及重設模擬任務，驗證靜態圖層、事件搜尋、CSV、重連與窄螢幕。</li>
+</ul>
+<h2 id="page-74-px4-接入前的模擬流程">PX4 接入前的模擬流程</h2>
+<ul>
+<li><a href="../web_mission_dashboard/clearance.py">連續碰撞檢查</a> 在 A* 擴展、非格點重新起步和每次模擬移動時檢查線段。旋轉矩形轉入物件座標裁切，多邊形計算航段到各邊的最短距離。觸及膨脹邊界即拒絕。編輯預覽、套用、格點與航段共用判定。靜態物件依公尺格索引，線上編輯在背景預算占用格和相鄰格連線，套用前再檢查場景版本與當前機位。</li>
+<li><a href="../web_mission_dashboard/flight.py">軌跡與模擬飛控</a> 以三次平滑速度曲線加減速。同方向格點合成直線段，轉角及穿越車道前後停穩。水平上限取航點設定，升降 0.5 m/s，平移加速度 2 m/s²、加加速度 8 m/s³。航向先走最短角，限速 90°/s、角加速度 180°/s²、角加加速度 720°/s³。預估時間含轉向和加減速。</li>
+<li><a href="../web_mission_dashboard/mission.py">任務</a> 可注入實作 FlightInterface 的物件。advance 回傳 ENU 位姿、速度、航向與角速度，hold 清除進行中的指令。MockFlight 沒有質量、推力、風場或回授誤差。正常航段才套用運動限制。暫停、手動返航、提前降落、編輯場景與故障會直接中斷軌跡。</li>
+<li>行進中保留目前直線段，堆高機對此段讓行，A* 可更新後續路徑。此設定不能驗證遇到不讓行障礙物的煞停能力。外部感測器和更完整的情境請見 <a href="#page-71">外部模擬物件與開源方案</a>。</li>
+<li>起飛完成後，在巡檢或暫停時按「返航」會略過剩餘巡檢點，重新規劃至 TAG (20, 2)，封路則等待。返航途中重送相同請求會保留略過紀錄、暫停狀態與既有軌跡。按「提前降落」會在目前位置下降並中止。正常降落在 ROS 倉庫模式需要逐步核准，缺少核准維持高度。</li>
+<li>模擬更新間隔超過 300 ms、回覆非有限值、越界或移動超限會進入 fault，保留最後有效位置並記錄原因。需重設再開始。此機制僅作用在本機模擬，獨立的 ROS Safety Monitor 仍為唯讀。</li>
+</ul>
+<h2 id="page-74-模型限制">模型限制</h2>
+<p>伺服器採 0.5 m 四鄰格點 A*。矩形沿自身兩軸向外膨脹 0.65 m，多邊形依最近邊界距離判斷。高度只用於合成航跡和模型顯示，規劃時所有障礙物與禁飛區都阻擋整條垂直空間。未串接感測器、三維避障或飛控。3D 使用本機 Three.js 0.160.1，無 WebGL2 時使用 SVGRenderer。套件與 MIT 授權位於 <code>static/vendor/</code>，兩個範例模組已改為相對匯入。</p>
+<p><a href="05-modules/dashboard/figures/workspace-2d.png">2D 航點與占用格</a> · <a href="05-modules/dashboard/figures/workspace-3d.png">3D 倉庫視圖</a></p>
+<p><img alt="倉儲巡檢" loading="lazy" src="05-modules/dashboard/figures/dashboard.zh-TW.png"/></p>
+<h2 id="page-74-node-manager">Node Manager</h2>
+<p>在右上角按「Node Manager」查看目前 ROS 2 domain 探索到的節點。這個面板唯讀，不會啟停節點、呼叫服務或送出飛控指令。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>啟動方式</th>
+<th>探索來源</th>
+<th>資料狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>./start.sh</code></td>
+<td>純 Demo 不初始化 ROS 2</td>
+<td>顯示未連接，沒有虛構節點</td>
+</tr>
+<tr>
+<td><code>./start.sh --warehouse</code> 或 <code>--gazebo</code></td>
+<td>借用 scene_manager_node</td>
+<td>另訂閱 /warehouse/odom，檢查 warehouse 座標、有效值、頻率及 300 ms 逾時</td>
+</tr>
+<tr>
+<td><code>./start.sh --ros</code></td>
+<td>借用 dashboard_bridge_node</td>
+<td>使用 Topic Manager 已選定的訂閱及各自的逾時設定</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>清單</strong>　按完整節點名稱或命名空間搜尋。已探索代表 Graph 可見，不保證節點工作正常。同名節點顯示數量並合併端點。曾看見、後來未探索到的名稱標為已離線，關閉面板會清除歷史。DDS 探索及離線判定可能延遲。</li>
+<li><strong>節點詳情</strong>　列出 Publisher、Subscriber、Service、訊息型別，以及 Topic 端點的可靠性與持久性。預設隱藏 /rosout 和 /parameter_events，可勾選「顯示系統 Topic」。</li>
+<li><strong>連線拓撲</strong>　以所選節點為中心列出發布者 → Topic → 訂閱者。點選相鄰節點可繼續探索。只比對名稱和型別，不推定 QoS 相容或訊息確實送達。</li>
+<li><strong>資料狀態</strong>　顯示接收頻率與等待資料、收到資料、資料無效或資料逾時。量測來自儀表板的訂閱，無法區分同一 Topic 的不同發布者。未監測的端點不判定健康狀態。</li>
+<li><a href="../web_mission_dashboard/node_manager.py">node_manager.py</a> 與 <a href="../web_mission_dashboard/static/nodes.js">nodes.js</a> 使用獨立的 /ws/nodes 連線。啟用定時掃描時，面板每 2 秒要求掃描，可手動更新。多個分頁共用 2 秒探索快取。關閉面板或隱藏分頁後停止要求掃描，倉庫里程計訂閱仍持續接收。</li>
+<li>端點名稱或型別變動時重新查詢該 Topic 對應方向的 QoS。若名稱、型別等不變而只有 QoS 或同名端點數量改變，可能要等到 30 秒快取到期後的下一次掃描。拓撲未變時只更新資料狀態，詳見 <a href="#page-75">CPU 測試與限制</a>。</li>
+</ul>
+<h2 id="page-74-topic-manager">Topic Manager</h2>
+<p><a href="#page-63">五項開源專案調研與介面選型</a> · <a href="../web_mission_dashboard/config/ros-enu.json">設定檔範例</a> · <a href="05-modules/dashboard/figures/topic-manager.zh-TW.png">實際畫面</a></p>
+<ul>
+<li>示範模式可在頁首開啟 Topic Manager，離線編輯、載入、匯出 JSON。場景 JSON 與 Topic 設定分開保存。離線模式不會連接 ROS。</li>
+<li><code>--ros</code> 模式需先載入 Jazzy，使用與目標系統相同的 ROS_DOMAIN_ID。執行 <code>./start.sh --ros --port 8081</code>，開啟 http://127.0.0.1:8081 。已安裝相容 px4_msgs 時預設訂閱 /lab_x500/fmu/out/ 下的 vehicle_local_position 與 vehicle_status，自動附加 MESSAGE_VERSION 尾碼。沒有 PX4 訊息套件時預設使用 /odom。</li>
+<li>按「重新掃描」讀取 ROS graph，包含尚未有發布者的訂閱。清空名稱查看相容候選，也可輸入完整名稱。定位必填，其餘清空即可停用。確認型別、座標與機體來源後按「套用訂閱」。目前只綁定 127.0.0.1，禁止任務與場景操作，沒有飛控輸出。</li>
+<li>所有分頁共用 Profile，顯示需求分開設定。切換會清空舊資料和軌跡。其他分頁先更新時，請重新掃描取得新設定。匯出包含目前草稿。載入後確認才套用。重啟以 <code>./start.sh --ros --profile config/ros-enu.json --port 8081</code> 指定檔案。範例假定座標系 odom，請按實際來源調整。</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>功能</th>
+<th>支援訊息</th>
+<th>逾時與顯示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定位</td>
+<td>PX4 VehicleLocalPosition、Odometry、PoseStamped</td>
+<td>0.3 秒。PoseStamped 無速度。保留近 600 個航跡點</td>
+</tr>
+<tr>
+<td>模式</td>
+<td>PX4 VehicleStatus</td>
+<td>1.5 秒。原始 nav_state</td>
+</tr>
+<tr>
+<td>全域、局部路徑</td>
+<td>nav_msgs/Path</td>
+<td>10、2 秒。各最多顯示 300 點</td>
+</tr>
+<tr>
+<td>電池</td>
+<td>BatteryState、PX4 BatteryStatus</td>
+<td>5 秒。有效比例轉成百分比</td>
+</tr>
+<tr>
+<td>前視、深度、點雲</td>
+<td>Image、CompressedImage（前視）、PointCloud2</td>
+<td>2 秒。限速預覽</td>
+</tr>
+<tr>
+<td>雷射、IMU</td>
+<td>LaserScan、Imu</td>
+<td>1 秒。俯視圖與加速度趨勢</td>
+</tr>
+<tr>
+<td>地圖、診斷</td>
+<td>OccupancyGrid、DiagnosticArray</td>
+<td>60、5 秒。顯示尺寸與解析度、診斷摘要</td>
+</tr>
+<tr>
+<td>降落目標</td>
+<td>PoseStamped</td>
+<td>1 秒。以紫圈顯示水平位置</td>
+</tr>
+</tbody>
+</table></div>
+<p>標準定位與路徑資料需為同一 ENU 原點、單位公尺，header.frame_id 需符合設定。PX4 NED 轉為 ENU，設定欄只為其局部原點命名，沒有 TF2 對齊或 EKF 重設偵測。請勿直接將 map、odom 或相機 frame 混用。資料過期依主機接收時間判斷。QoS 使用 sensor data。長時間不重發的路徑會隱藏。本介面限監看用途。</p>
+<h2 id="page-74-重跑測試">重跑測試</h2>
+<p>在本目錄執行。ROS 測試使用無其他節點的本機 domain。完整合成任務會自建監控節點、檢查轉向、機體速度、階段和診斷。architecture.sh 另用 domain 107 測故障。</p>
+<pre><code class="language-bash">.venv/bin/python -m unittest discover -s tests -v
+source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=142 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+PYTHONPATH="$PWD:$PYTHONPATH" .venv/bin/python tests/flight_ros.py
+bash tests/architecture.sh
+</code></pre>
+<p>各使用一個全新的示範伺服器（<code>.venv/bin/python server.py --port 18080</code>），以 Playwright 執行 <code>node tests/planning.cjs</code> 驗證複雜場景與並行編輯，或執行 <code>node tests/analysis.cjs</code> 驗證飛行分析、逐幀、倍速、重連、重設和手機版。可透過 <code>DASHBOARD_URL</code> 指定網址。對應的 ROS 測試使用 <code>node tests/analysis.cjs warehouse</code> 與 <code>node tests/analysis.cjs ros</code>。</p>
+<p>在乾淨的展示伺服器上用 Playwright 執行 <code>DASHBOARD_URL=http://127.0.0.1:8080 node tests/return.cjs</code> 可驗證手機返航與提前降落。</p>
+<ul>
+<li>在此目錄執行 <code>.venv/bin/python -m unittest discover -s tests -v</code>，檢查繞行、封路恢復、編輯限制與五種堆高機速度。</li>
+<li>
+<p>編輯器測試依下列瀏覽器測試環境另開全新的 18080 伺服器，執行 <code>node tests/editor.cjs</code>。</p>
+</li>
+<li>
+<p>瀏覽器測試需要 Node.js 可載入 playwright 並已安裝 Chromium，也可用 CHROME_BIN 指定瀏覽器。新開 <code>./start.sh --port 18080</code>，另一終端執行 <code>node tests/browser.cjs</code>。會重寫 PNG。</p>
+</li>
+<li>
+<p>ROS 測試僅限無其他節點的隔離環境。兩個終端都先載入 Jazzy、px4_msgs 並執行 <code>export ROS_DOMAIN_ID=107 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST</code>。一端執行 <code>./start.sh --ros --port 18081</code>，另一端執行 <code>.venv/bin/python tests/ros_smoke.py</code>。測試會發布合成遙測，檢查座標、速度、模式、逾時和 HTTP 403。</p>
+</li>
+<li>
+<p>Topic Manager 整合測試沿用以上隔離環境與伺服器。另開同環境終端執行 <code>.venv/bin/python tests/telemetry_fixture.py</code>，再執行 <code>node tests/topics.cjs</code>。確認訂閱切換、座標不符、型別衝突與設定匯出，需要截圖時設定 TOPIC_SHOT 輸出路徑。測試後關閉合成節點與伺服器。</p>
+</li>
+</ul></article><article id="page-75" hidden><div class="path">docs/09-validation/benchmarks/reference/NODE_PERFORMANCE.zh-TW.md</div><h1 id="page-75-node-manager-與儀表板-cpu-測試">Node Manager 與儀表板 CPU 測試</h1>
+<p>2026-12-27 在 i5-1335U、Linux、ROS 2 Jazzy 的本機隔離 domain 146 進行。100% 表示占滿一個邏輯核心。每組量測 12 秒，數值為該時間窗的平均值。這些是短時間的開發機數據，未測機載 ARM 平台。</p>
+<h2 id="page-75-唯讀伺服器">唯讀伺服器</h2>
+<p>10 個合成 ROS 節點建立 10 或 500 個額外的 String 發布端點，另外持續發布 20 Hz 的 /odom。多出的 Topic 供 ROS Graph 探索，未傳送大量訊息。儀表板只訂閱 /odom。保留一條主儀表板 WebSocket，另以 0、1 或 4 條 Node Manager 連線每 2 秒要求更新。CPU 取自伺服器程序的 /proc/PID/stat，未計入測試發布者或用戶端。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th style="text-align: right;">額外 Topic</th>
+<th style="text-align: right;">面板連線</th>
+<th style="text-align: right;">原版 CPU</th>
+<th style="text-align: right;">優化後 CPU</th>
+<th style="text-align: right;">12 秒內傳送完整拓撲次數，原版 → 優化後</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">33.33%</td>
+<td style="text-align: right;">5.83%</td>
+<td style="text-align: right;">0 → 0</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">32.83%</td>
+<td style="text-align: right;">5.83%</td>
+<td style="text-align: right;">6 → 1</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">32.33%</td>
+<td style="text-align: right;">6.00%</td>
+<td style="text-align: right;">24 → 4</td>
+</tr>
+<tr>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">32.58%</td>
+<td style="text-align: right;">6.08%</td>
+<td style="text-align: right;">0 → 0</td>
+</tr>
+<tr>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">33.83%</td>
+<td style="text-align: right;">6.67%</td>
+<td style="text-align: right;">6 → 1</td>
+</tr>
+<tr>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">34.00%</td>
+<td style="text-align: right;">6.25%</td>
+<td style="text-align: right;">24 → 4</td>
+</tr>
+</tbody>
+</table></div>
+<p>500 個 Topic、四條連線時，Node Manager 的 JSON 本文合計由 1,438,440 降至 242,832 bytes，減少 83.1%。這是解壓後的資料量。開啟面板時，各次取樣回報的 /odom 接收頻率均為 20.0 Hz。單連線首次請求由 39.43 ms 變成 44.27 ms，後續五次請求的最大延遲由 33.01 ms 降至 10.12 ms。小幅差異可能來自調度與背景負載，不宜推論多開面板能降低 CPU。</p>
+<h2 id="page-75-瀏覽器與模擬任務">瀏覽器與模擬任務</h2>
+<p>另外以 1440 × 960 的無頭 Chromium 執行單頁測試，500 個額外 Topic，開面板後選取 bench_0。透過 Chromium 的 SystemInfo.getProcessInfo 合計兩次取樣都存在的瀏覽器程序 CPU 時間。伺服器與 Chromium 分開計算。倉庫使用預設 2D 模擬任務，先量關閉、再量開啟，兩段所處的任務階段不同。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>模式</th>
+<th>Node Manager</th>
+<th style="text-align: right;">Chromium CPU</th>
+<th style="text-align: right;">伺服器 CPU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ROS 唯讀，20 Hz 里程計</td>
+<td>關閉</td>
+<td style="text-align: right;">1.75%</td>
+<td style="text-align: right;">6.08%</td>
+</tr>
+<tr>
+<td>ROS 唯讀，20 Hz 里程計</td>
+<td>開啟</td>
+<td style="text-align: right;">2.33%</td>
+<td style="text-align: right;">6.25%</td>
+</tr>
+<tr>
+<td>倉庫任務運行，2D 地圖</td>
+<td>關閉</td>
+<td style="text-align: right;">49.07%</td>
+<td style="text-align: right;">8.75%</td>
+</tr>
+<tr>
+<td>倉庫任務運行，2D 地圖</td>
+<td>開啟</td>
+<td style="text-align: right;">4.17%</td>
+<td style="text-align: right;">9.58%</td>
+</tr>
+</tbody>
+</table></div>
+<p>倉庫的主要前端消耗來自持續繪製移動中的地圖。調整繪製前 Chromium 在關閉面板時為 60.32%，開啟時為 65.07%。調整後以約 30 ms 的間隔更新合成位姿，面板遮住地圖或分頁隱藏時暫停模擬地圖繪製。關閉面板時使用最新位姿，不補播過去的動畫。伺服器仍持續執行任務與發布 ROS 資料。前景繪圖負擔仍明顯，實際裝置的圖形加速與解析度會影響測量，不能直接套用到機載板。</p>
+<h2 id="page-75-如何限制消耗">如何限制消耗</h2>
+<ul>
+<li>ROS Graph 探索直接使用 rclpy。Node Manager 不會執行 ros2 node list、ros2 topic list、ros2 topic hz 或為每個 Topic 建立訂閱。選用錄製時伺服器才會另外啟動一次 ros2 bag record。</li>
+<li>唯讀模式保留一個 SingleThreadedExecutor，讓 DDS 收到資料時喚醒。沒有資料時最多等待 100 ms，切換訂閱須等待當前等待結束。舊版每隔 1 ms 非阻塞輪詢並反覆加入與移除節點。只把輪詢改成 10 ms、批次處理的中間版本，500 個 Topic 開四個面板仍用 8.17%。</li>
+<li>只在面板可見時請求掃描。每次探索按節點取得發布、訂閱、服務清單。相同的端點沿用 QoS，30 秒後在下一次掃描重新查詢。同名節點或相同型別的端點重啟可能延後顯示。跨分頁共用快取，2 秒內的手動掃描也會共用。Topic Manager 僅在開啟、手動操作及套用訂閱時查詢 Graph。</li>
+<li>每條新連線先傳完整快照。啟用 delta 時，只在拓撲改變才重傳清單，其餘回覆只更新觀測狀態和少量中繼資料。未啟用 delta 的用戶端仍可取得完整資料。</li>
+<li>尚未量測 500 路高頻訊息、影像與點雲吞吐、拓撲持續變動、3D WebGL、PX4 或 Gazebo 負載。大量資料訂閱和大量可探索的名稱需分別壓測。12 秒視窗不涵蓋長時間定期刷新成本，另以單元測試驗證快取到期與變更。</li>
+</ul>
+<h2 id="page-75-重跑">重跑</h2>
+<p>在 web_mission_dashboard 目錄使用未占用的 146 domain 與 18146 連接埠。瀏覽器測試另需 Node、Playwright 與 Chromium，可使用 CHROME_BIN 指定執行檔。命令測量目前版本，若另有舊版副本，可用 --server 指向舊版 server.py 做對照。</p>
+<pre><code class="language-bash">source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=146 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+export ROS_LOG_DIR=$(mktemp -d)
+.venv/bin/python tests/node_cpu.py --topics 10
+.venv/bin/python tests/node_cpu.py --topics 500
+.venv/bin/python tests/node_cpu.py --topics 500 --browser
+.venv/bin/python tests/node_cpu.py --topics 500 --browser --warehouse
+.venv/bin/python -m unittest discover -s tests
+</code></pre>
+<p>伺服器測試輸出 JSON 行至終端與 ROS_LOG_DIR/cpu.jsonl。瀏覽器測試輸出至終端。可用 --seconds 60 延長各組時間窗，測量定期快取刷新。倉庫測試須在任務結束前完成兩個時間窗，建議保留預設 12 秒。</p></article><article id="page-76" hidden><div class="path">docs/09-validation/benchmarks/reference/PERFORMANCE.zh-TW.md</div><h1 id="page-76-dashboard-效能控制與實測">Dashboard 效能控制與實測</h1>
+<p><a href="#page-74-效能設定">回到操作說明</a> · <a href="05-modules/dashboard/figures/performance-demo.png">倉庫模式畫面</a> · <a href="05-modules/dashboard/figures/performance-ros.png">ROS 分頁與訂閱數</a></p>
+<p>2026-12-27，Linux、i5-1335U，無頭 Chromium。CPU 的 100% 等於一個邏輯核心。測試使用本機合成資料，未涵蓋 Gazebo、實機、ARM 平台或長時間穩定性。</p>
+<h2 id="page-76-標準與省電模式">標準與省電模式</h2>
+<p>每輪啟動新伺服器，1440 × 960，使用預設 2D 任務。先跑標準模式，暫停並重設後跑省電模式。兩組皆保留回放錄製，關閉設定面板，開始後等 1.1 秒再取樣 6 秒。各欄為三輪中位數。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>模式</th>
+<th style="text-align: right;">Chromium CPU</th>
+<th style="text-align: right;">Server CPU</th>
+<th style="text-align: right;">主連線訊息數</th>
+<th style="text-align: right;">訊息合計（bytes）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>標準（15 FPS、10 Hz）</td>
+<td style="text-align: right;">30.81%</td>
+<td style="text-align: right;">2.33%</td>
+<td style="text-align: right;">59</td>
+<td style="text-align: right;">32,198</td>
+</tr>
+<tr>
+<td>省電（5 FPS、2 Hz）</td>
+<td style="text-align: right;">4.66%</td>
+<td style="text-align: right;">1.83%</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">8,013</td>
+</tr>
+</tbody>
+</table></div>
+<p>省電模式同時降低狀態頻率、取消內插與停傳航跡。Chromium CPU 約減少 85%，主連線訊息量約減少 75%。瀏覽器 CPU 三次讀值分別為 30.61 / 31.97 / 30.81% 及 4.50 / 4.66 / 4.83%。此比較只涵蓋任務起飛及初段，無法單獨歸因到某個開關。伺服器的差異較小，請勿推算整機耗電量。</p>
+<p>瀏覽器使用 CDP SystemInfo.getProcessInfo 的程序 CPU 時間差，計入兩次皆存在的程序。伺服器計算 /proc/PID/stat 的使用者與核心時間差。資料量是 Playwright 接收的 WebSocket 訊息本文，未計算壓縮、標頭及重傳。</p>
+<h2 id="page-76-jpeg-預覽">JPEG 預覽</h2>
+<p>將 docs/workspace-2d.png 轉為 RGB 並縮至 160 × 120，比較同一幀的 Base64 欄位長度（JPEG 含 data URI 前綴）。原始 RGB 為 76,800 bytes，省電 Q40 為 3,131，標準 Q55 為 3,607，展示 Q70 為 4,383，自訂 Q100 為 18,187。此為單張範例，不代表實際線路流量。</p>
+<p>Jazzy 測試透過相機端 camera_relay.py 先壓縮，Dashboard 再依分頁轉成 JPEG。Chromium 同時驗證 Q70 和 Q55，第二頁切換至 Q100、Q40 再回到 Q55。5 秒內開啟相機收到 19 張預覽，主連線合計 133,583 bytes。關閉後收到 0 張、838 bytes。測試影像使用變動色帶。壓縮 Topic 的獨立錄製驗證通過 25/25 筆。</p>
+<h2 id="page-76-ros-2-動態訂閱（舊版原始像素基準）">ROS 2 動態訂閱（舊版原始像素基準）</h2>
+<p>使用 Jazzy、LOCALHOST domain 154，持續發布 20 Hz 的 320 × 240 RGB8 合成影像，每幀改變第一個像素。只留一個觀看分頁，狀態傳輸 10 Hz、預覽上限 5 Hz，保持雷射、目標、定位及電池需求不變。關閉相機後等待實際訂閱釋放。每段量測 5 秒。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>前視相機</th>
+<th style="text-align: right;">收到的相機預覽</th>
+<th style="text-align: right;">WebSocket 本文（bytes）</th>
+<th style="text-align: right;">Server CPU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>開啟</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">1,634,341</td>
+<td style="text-align: right;">17.60%</td>
+</tr>
+<tr>
+<td>關閉</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">840</td>
+<td style="text-align: right;">13.39%</td>
+</tr>
+</tbody>
+</table></div>
+<p>此組測試使用高度重複的合成資料，靜態內容會被增量傳輸略過。資料量含其他狀態更新，不能作為真實網路頻寬估算。頻率是上限，傳輸取樣、ROS 排程和訊息到達時間都會影響實際幀數。</p>
+<ul>
+<li>同時開啟兩個分頁，測試發布端觀察到最多一個相機訂閱。關閉其中一頁的相機，另一頁仍可接收。將最後一頁隱藏，經過 3 秒等待後釋放，再顯示時重新建立。全部離線後只留下本例設定的定位與電池。</li>
+<li>另以獨立 rosbag2 測試確認，相機訂閱數由 1 增至 2，Dashboard 取消訂閱後降回 1。此後發布的 25 筆影像皆寫入 bag。錄製期間變更 Profile 回傳 409，唯讀模式切換合成回放回傳 403，無效的 999 Hz 請求被拒絕。</li>
+<li>使用 Topic Manager 切換 Profile 時，新訂閱建立失敗會保留原設定。以相同 Topic 綁定多個用途時，共用同一個 DDS 端點。釋放計時依各用途計算。</li>
+<li>主圖層、訂閱、頻率與效能列都透過現有的 /ws?delta=1&amp;managed=1 連線設定。首次連線後 5 秒內要送出設定，修改時重送整份。伺服器僅接受既有功能名稱，實際 Topic 必須先在共用 Profile 中設定。舊版 /ws 與 /ws?delta=1 保留完整資料需求，舊客戶端連線期間會保留對應訂閱。</li>
+</ul>
+<p>範例請求只要求雷射、全域路徑，以及合成模式的預定航線和 2D 航跡。</p>
+<pre><code class="language-json">{"mode":"standard","quality":55,"hz":10,"sensor_hz":5,"keys":["scan","global_path"],"layers":["path","trail"],"stats":true}
+</code></pre>
+<h2 id="page-76-重跑方式">重跑方式</h2>
+<p>從 web_mission_dashboard 目錄執行。瀏覽器測試需要 Node.js 能載入 playwright，可用 CHROME_BIN 指定 Chromium。每輪使用空白的獨立伺服器。設定 PERF_SHOTS 可指定截圖檔名前綴。</p>
+<pre><code class="language-bash">.venv/bin/python -B -m unittest discover -s tests -v
+(
+  set -e
+  .venv/bin/python server.py --port 18080 &amp;
+  pid=$!
+  trap 'kill -INT "$pid" 2&gt;/dev/null || true' EXIT
+  sleep 1
+  kill -0 "$pid"
+  SERVER_PID="$pid" node tests/performance.cjs
+)
+</code></pre>
+<p>ROS 測試會自建伺服器，使用未占用的本機 domain 154、18154 與 18155 連接埠。錄製測試使用暫存目錄，需安裝 rosbag2。</p>
+<pre><code class="language-bash">source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=154 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+export PYTHONPATH="$PWD:$PYTHONPATH"
+.venv/bin/python tests/performance_ros.py
+.venv/bin/python tests/performance_bag.py
+</code></pre></article><article id="page-77" hidden><div class="path">docs/09-validation/experiments/README.md</div><h1 id="D06">D06　實驗與評估報告</h1>
+<h3 id="page-77-exp-web-001　顯示模式對照">EXP-WEB-001　顯示模式對照</h3>
+<p>2026-12-27，i5-1335U、Linux、無頭 Chromium 1440 × 960。合成任務啟動 1.1 秒後量測 6 秒，三輪取中位數。標準 15 FPS、10 Hz，省電 5 FPS、2 Hz。兩組皆錄回放。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>量測</th>
+<th style="text-align: right;">標準</th>
+<th style="text-align: right;">省電</th>
+<th style="text-align: right;">相對降幅</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chromium CPU，單一核心為 100%</td>
+<td style="text-align: right;">30.81%</td>
+<td style="text-align: right;">4.66%</td>
+<td style="text-align: right;">84.9%</td>
+</tr>
+<tr>
+<td>主 WebSocket 本文，bytes</td>
+<td style="text-align: right;">32,198</td>
+<td style="text-align: right;">8,013</td>
+<td style="text-align: right;">75.1%</td>
+</tr>
+</tbody>
+</table></div>
+<p>降幅用兩組差值除以標準值。內插、航跡與頻率一起改動，不能分離各自效果。重跑時使用來源報告「重跑方式」的腳本，保存每輪數值和異常，再比中位數。若要判斷單一參數，其他條件維持不變。未測 ARM 或整機耗電。</p>
+<p>另見<a href="#page-75">節點測試</a>與<a href="#page-57">實驗範本</a>。</p>
+<h2 id="page-77-覆核要點">覆核要點</h2>
+<ul>
+<li>[ ] 固定版本、環境、輸入及對照組</li>
+<li>[ ] 保留指令、次數、原始值與單位</li>
+<li>[ ] 重算結果並敘明不可外推的範圍</li>
+</ul>
+<p>下一步建議由測試工程師執行。由另一人重跑標準及省電模式。</p>
+<p>參照 <a href="#page-76">PERFORMANCE.zh-TW.md</a> ／ <a href="#page-0">文件總索引</a></p></article></main>
+<script>
+const input=document.querySelector('input'),items=[...document.querySelectorAll('nav a')],pages=[...document.querySelectorAll('article')];
+function search(){const q=input.value.trim().toLowerCase();let count=0;items.forEach((a,i)=>{a.hidden=!pages[i].textContent.toLowerCase().includes(q);if(!a.hidden)count++});document.querySelector('small').textContent='顯示 '+count+' / '+items.length+' 份文件　2026-12-29'}
+function show(){const el=document.getElementById(decodeURIComponent(location.hash.slice(1)))||pages[0],page=el.closest('article');if(!page)return;
+pages.forEach((p,i)=>{p.hidden=p!==page;items[i].toggleAttribute('aria-current',p===page)});
+if(el===page){window.scrollTo(0,0);if(innerWidth<=850&&location.hash)window.scrollTo(0,page.offsetTop-64)}else el.scrollIntoView()}
+input.addEventListener('input',search);addEventListener('hashchange',show);search();show()
+</script></html>

@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PX4 × ROS 2｜Offboard 雙向通訊與飛行控制動畫</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ebf2f4;color:#112f44;font:16px/1.65 system-ui,"Noto Sans CJK TC","Microsoft JhengHei",sans-serif}main{max-width:1380px;width:94%;margin:0 auto;padding:20px 0 32px}
+h1{font-size:clamp(20px,2.3vw,30px);margin:0 0 13px}h1 span{color:#007565}
+#player{background:white;border-radius:16px;overflow:hidden;box-shadow:0 5px 22px #14334612}
+canvas{display:block;width:100%;height:auto;max-height:calc(100svh - 255px);min-height:min(38vw,280px);object-fit:contain;background:#102d42}
+.controls{padding:8px 18px 15px}
+.row,.buttons,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row{justify-content:space-between}
+button,select{font:inherit;font-size:15px;font-weight:600;cursor:pointer;border:1px solid #ccdae2;border-radius:9px;padding:7px 15px;color:#123448;background:#fff}
+button:hover,select:hover{background:#eef6f5}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #4a9dda;outline-offset:2px}
+button[disabled]{opacity:.48;cursor:default}#play{min-width:104px;background:#007465;color:white;border-color:#007465}
+#play:hover{background:#08594f}
+#timeline{display:block;width:100%;margin:0 0 9px;height:22px;accent-color:#007465;cursor:pointer}
+#timer{color:#33576d;font:600 15px ui-monospace,monospace;white-space:nowrap}
+nav{margin:14px 0 10px;gap:8px}nav button{flex:1 1 160px;white-space:nowrap;border-color:#cbdce1}nav button[aria-current="step"]{color:white;background:#193f51;border-color:#193f51}
+nav b{color:#007465;margin-right:8px}nav [aria-current] b{color:#9be5d2}
+p{margin:.4em 0;overflow-wrap:anywhere}.note{font-size:15px;color:#426072}#spoken{display:none}
+#player:fullscreen{border-radius:0;background:#102d42;display:flex;flex-direction:column;justify-content:center}
+#player:fullscreen .controls{background:#fff}#player:fullscreen canvas{max-height:calc(100dvh - 110px);min-height:0}
+@media(max-width:850px){
+main{width:96%;padding:12px 0 18px}h1{font-size:19px}.controls{padding:6px 9px 12px}
+#spoken{display:block;font-size:16px;padding:12px 14px 0}#spoken strong{display:block;color:#006f64}
+#player:fullscreen #spoken{display:none}
+button,select{padding:6px 9px;font-size:14px}.buttons,.row{gap:6px}#play{min-width:72px}nav{gap:6px}nav button{flex:1 1 135px}
+#timer{font-size:13px}canvas{max-height:none}
+}
+@media(max-width:600px){h1 span{display:block}.buttons{width:100%;justify-content:space-between}#player:fullscreen canvas{max-height:calc(100dvh - 151px)}.note{font-size:14px}}
+@media(orientation:landscape) and (max-height:580px){#player:fullscreen canvas{max-height:calc(100dvh - 90px)}#player:fullscreen .buttons{width:auto}}
+</style></head><body>
+<main>
+<h1><span>PX4 × ROS 2</span>　Offboard 雙向通訊與飛行控制</h1>
+<div id="player">
+<canvas id="screen" width="1920" height="1080" aria-label="動畫顯示飛控接手、目標與回授傳輸、高度變化及失聯保護。">請使用支援 Canvas 的瀏覽器。</canvas>
+<div id="spoken"><strong></strong><span></span></div>
+<div class="controls">
+<input id="timeline" type="range" min="0" max="76" value="0" step="0.01" aria-label="播放進度">
+<div class="row">
+<div class="buttons"><button id="play">播放</button><button id="prev">上一步</button><button id="next">下一步</button><button id="replay">重播</button></div>
+<div class="buttons"><output id="timer">00:00 / 01:16</output><select id="speed" aria-label="播放速度"><option value=".5">0.5 倍</option><option value=".75">0.75 倍</option><option value="1" selected>1 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option></select><button id="full">全螢幕</button></div>
+</div></div></div>
+<nav aria-label="跳到章節"></nav>
+<p class="note">空白鍵可播放或暫停，方向鍵 ← → 可逐步觀看。選擇章節即可跳到該段。手機建議橫向觀看。</p>
+<p class="note">此動畫只在瀏覽器內繪製，不會連接飛控。高度、傳輸時間與故障過程均為教學示意。定點接手後變更高度是延伸範例，原本的 sitl_hold.py 會維持接手時的位置。</p>
+</main><script>
+'use strict';
+const chapters=['切入 Offboard','位置目標','飛控回路','位置回授','失聯保護'];
+const times=[0,12,30,42,60,76],duration=76;
+const steps=[
+ [0,'在 Hold 穩定懸停','先確認定位、航向與解鎖狀態。此時仍由 PX4 保持高度。'],
+ [4,'持續預送心跳','切入前須以高於 2 Hz 的頻率持續超過 1 秒。這裡示範 20 Hz、預送 2 秒。'],
+ [8,'確認控制權','操作者切換模式。收到 Offboard 狀態後，先鎖定當下的位置與航向。'],
+ [12,'ROS 2 設定新目標','沿用懸停點的水平位置，示範把高度目標改成 2 m。NED 的 z 軸向下。'],
+ [15,'發布目標','節點呼叫 publish()，ROS 2 中介軟體將訊息序列化。'],
+ [18,'Agent 接收資料','Agent 代理飛控訂閱 DDS 主題，再透過 XRCE-DDS 把資料送往飛控。'],
+ [21,'Client 解析訊息','飛控端的 Client 反序列化資料，依韌體中的主題映射找到 uORB 目的地。'],
+ [24,'交給 PX4 內部模組','uORB 發布 trajectory_setpoint，飛控的位置控制器取得新目標。'],
+ [27,'追蹤位置目標','在 Offboard 位置控制下，PX4 將目標與目前估計比較，算出要如何移動。'],
+ [30,'解讀 NED 高度','目前 z = −1.2 m，目標 z = −2.0 m。要往上移動 0.8 m。'],
+ [34,'速度與推力調整','位置誤差產生速度需求，再由速度迴路調整推力。機體上升時，z 逐漸減小。'],
+ [38,'在上升途中取樣','在 1.8 m 處記下一筆估計值。取樣當下距離目標還有 0.2 m。'],
+ [42,'EKF2 估計飛行狀態','追蹤剛才的 1.8 m 樣本。EKF2 使用 IMU 預測運動，結合可用的定位量測修正。'],
+ [45,'發布本地位置','uORB 的 vehicle_local_position 含位置、速度、航向和資料有效旗標。'],
+ [48,'Client 送出回授','Client 訂閱設定檔中指定的 uORB 主題，將資料序列化後送往 Agent。'],
+ [51,'Agent 代理發布','Agent 將回授發布到 DDS。這次傳輸方向與位置目標相反。'],
+ [54,'ROS 2 接收資料','訂閱端須使用相容的 QoS，才能收到飛控送出的 Best Effort 訊息。'],
+ [57,'檢查回授是否可用','檢查時間戳與定位有效旗標。這筆估計獨立發布，無法證明命令已執行。'],
+ [60,'對照兩種故障','心跳與控制目標分開傳送。這裡改用持續更新的速度命令，分別模擬兩種中斷。'],
+ [64,'A　規劃器停止更新','心跳仍在，舊速度目標可能繼續生效。監督節點要檢查目標期限並啟動備援。'],
+ [68,'B　整條控制鏈失聯','心跳也消失時，PX4 依 COM_OF_LOSS_T 判定逾時，再按設定與可用狀態處理。'],
+ [72,'分開驗證兩條保護路徑','以模擬器重現兩種失效，對齊 ROS 2 與 PX4 日誌，量測觸發時間、模式與停下距離。']
+];
+function idx(rows,t){let i=0;while(i+1<rows.length && t>=rows[i+1])i++;return i}
+const cues=steps.map(s=>s[0]);
+const W='#ffffff',D='#102d42',G='#455f70',T='#007564',B='#1563ab',O='#b64917',L='#cbdae1',Q='#eef4f6',A='#e1f5ee',C='#e7f1ff',Y='#ffefd9',M='#84efd6';
+const clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>(x=clamp(x),x*x*(3-2*x));
+const stamp=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+function render(ctx,time){
+ const g=ctx,t=Math.min(time,duration-.00001),ch=idx(times,t),si=idx(cues,t),episode=steps[si],p=t-episode[0],v=t-times[ch],ink=ch===3?B:ch===4?O:T;
+ g.save();g.scale(g.canvas.width/1600,g.canvas.height/900);
+ function txt(x,y,s,z=28,c=D,b=500,anchor='left',max=1550,mono=false){
+   g.font=b+' '+z+'px '+(mono?'"DejaVu Sans Mono", Consolas, ':'')+'"Noto Sans CJK TC","Microsoft JhengHei","PingFang TC",sans-serif';
+   g.textAlign=anchor;g.textBaseline='middle';g.fillStyle=c;
+   const w=g.measureText(s).width;
+   if(w>max)g.font=b+' '+(z*max/w)+'px '+(mono?'"DejaVu Sans Mono", Consolas, ':'')+'"Noto Sans CJK TC","Microsoft JhengHei","PingFang TC",sans-serif';
+   g.fillText(s,x,y)
+ }
+ const mid=(x,y,s,z,c,b,max,mono)=>txt(x,y,s,z,c,b,'center',max,mono);
+ function box(x,y,w,h,c,r=0,border=null,bw=2){
+  if(w<=0||h<=0)return;
+  g.beginPath();if(r)g.roundRect(x,y,w,h,Math.min(w/2,h/2,r));else g.rect(x,y,w,h);
+  if(c){g.fillStyle=c;g.fill()}if(border){g.lineWidth=bw;g.strokeStyle=border;g.stroke()}
+ }
+ function oval(x,y,rx,ry,c,border=null,w=1){g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(c){g.fillStyle=c;g.fill()}if(border){g.strokeStyle=border;g.lineWidth=w;g.stroke()}}
+ function dot(x,y,r,c){oval(x,y,r,r,c)}
+ function line(x,y,u,w,c=L,b=2,dash=[]){
+  g.beginPath();g.moveTo(x,y);g.lineTo(u,w);g.strokeStyle=c;g.lineWidth=b;g.setLineDash(dash);g.stroke();g.setLineDash([])
+ }
+ function arrow(x,y,u,w,c,b=4){
+  const a=Math.atan2(w-y,u-x);line(x,y,u,w,c,b);for(let s of [-1,1])line(u,w,u-13*Math.cos(a+s*.58),w-13*Math.sin(a+s*.58),c,b)
+ }
+ function pulse(x,y,c,rad=12){dot(x,y,rad+8+3*Math.sin(t*7),c+'27');dot(x,y,rad,c);dot(x,y,rad*.41,W)}
+ function quad(x,y,k){
+  g.save();g.translate(x,y);g.scale(k,k);g.lineCap='round';
+  for(let i of [-1,1]){
+   line(41*i,21,63*i,68,D,7);line(42*i,68,84*i,68,D,8);line(72*i,68,84*i,68,'#19a992',8)
+  }
+  for(let rear of [1,0])for(let i of [-1,1]){
+   let x=i*(rear?86:157),y=rear?-44:-9;
+   line(14*i,4,x,y,D,13);line(16*i,1,x,y-3,'#597588',4);
+   box(x-14,y-19,28,22,D,6);box(x-13,y-14,26,4,rear?B:T,1);
+   oval(x,y-23,72,8,'#397a8b22','#52778578',1.5);
+   let a=(rear?1:-1)*i*t*16+i*1.3,dx=Math.cos(a)*69,dy=Math.sin(a)*7;
+   line(x-dx,y-23-dy,x+dx,y-23+dy,'#345C71',4);
+   dot(x,y-23,6,D);dot(x,y-24,3,M);
+   for(let j=0;j<3;j++){let f=(t*1.4+j/3+(i+1)*.14+rear*.4)%1;let u=x*1.15+i*f*10;g.globalAlpha=.6*Math.sin(Math.PI*f);line(u,y+10+f*71,u+i*4,y+25+f*71,'#53adc2',3);g.globalAlpha=1}
+  }
+  box(-75,-19,150,48,D,15);box(-57,-25,114,10,'#608295',5);box(-38,-35,76,12,D,5);
+  box(-54,-10,108,21,'#315369',7);box(-38,14,76,24,'#0a2538',7)
+  for(let i of [-1,1]){dot(i*24,25,8,'#9dbaca');dot(i*24,25,5,D);dot(i*24-1,24,2,W);box(i*59-7,-6,14,9,i===1?M:'#ffb174',3)}
+  line(21,-33,21,-56,D,4);box(0,-62,42,9,'#4b7083',4);box(4,-64,34,4,'#70dcca',2)
+  g.restore()
+ }
+ function scene(x,y,w,h,alt,goal){
+  g.save();g.beginPath();g.roundRect(x,y,w,h,22);g.clip();
+  let grad=g.createLinearGradient(x,y,x,y+h);grad.addColorStop(0,'#d9f0f5');grad.addColorStop(.7,'#fbfdfd');grad.addColorStop(1,'#e3eef2');
+  box(x,y,w,h,grad)
+  let bottom=y+h-55,unit=(h-151)/2,cy=bottom-alt*unit,cx=x+w*.54;
+  for(let i=0;i<=10;i++){
+   let yy=bottom-i*unit*.2;
+   line(x+20,yy,x+36+(i%5?0:26),yy,'#749aa7',2);
+   if(!(i%5)){txt(x+20,yy-22,(i/5)+' m',20,G,700);line(x+72,yy,x+w-20,yy,'#c6dbe2',1.5,[6,6])}
+  }
+  for(let a=-8;a<9;a++)line(cx+a*w*.055,bottom,cx+a*w*.14,y+h,'#c1d7df',1.6)
+  for(let j=0;j<5;j++)line(x,bottom+3*j*j,x+w,bottom+3*j*j,'#c1d7df',1.5)
+  oval(cx,bottom+14,w*.19,10,'#19405c20');
+  if(goal){
+   let yy=bottom-unit*2;line(x+70,yy,x+w-18,yy,T,3,[10,8]);txt(x+w-23,yy-65,'目標  2.0 m',25,T,700,'right')
+  }
+  line(x+w-37,bottom,x+w-37,cy,B,4);pulse(x+w-37,cy,B,8)
+  quad(cx,cy,w/710);g.restore();
+ }
+ box(0,0,1600,900,'#f8fbfc');
+ box(0,0,1600,84,D);
+ txt(48,41,'PX4   ×   ROS 2',31,W,700);
+ for(let j=0;j<5;j++){
+  let x=384+j*237;
+  mid(x+110,41,'0'+(j+1)+'   '+chapters[j],23,ch===j?M:'#bbced8',ch===j?700:500,214);
+  if(j===ch)box(x+8,78,204,6,M)
+ }
+ function heading(title,tag){
+  txt(49,142,title,44,D,700,'left',1110);
+  txt(1550,146,tag,24,ink,700,'right',415)
+ }
+ function row(x,y,label,value,on,c=T){
+  box(x,y,780,119,on?W:Q,15,on?c:L,on?3:1);
+  dot(x+38,y+40,10,on?c:'#9db2be');txt(x+65,y+38,label,28,on?c:G,700,'left',680);
+  txt(x+65,y+83,value,24,D,500,'left',683);
+ }
+
+ if(ch===0){
+  heading('從穩定懸停，把位置目標交給 ROS 2','Gazebo X500   /   情境示意')
+  scene(48,202,725,499,1.2,false);
+  box(437,220,306,59,D,12);mid(590,249,t<9?'Hold   ·   1.2 m':'Offboard   ·   1.2 m',26,W,700)
+  row(798,202,'01   確認飛控狀態','已解鎖，定位有效，在本地原點上方 1.2 m 懸停。',t<4);
+  row(798,340,'02   OffboardControlMode',t<4?'等待定位與速度穩定':t<6?'預送中    '+(t-4).toFixed(1)+' / 2.0 s':'心跳持續發送    ·    position = true',t>=4);
+  row(798,478,'03   VehicleStatus.nav_state',t<8?'等待操作者切換模式':t<9?'正在確認 PX4 回報的模式':'Offboard 已確認，鎖定當下位置與航向。',t>=8,B);
+  txt(801,652,'心跳',24,G,700);line(906,651,1573,651,L,2)
+  for(let i=0;i<28;i++){
+   const f=(t-4)*7-i;
+   if(f>0)box(1567-i*24-24*((t*7)%1),632,6,38,T,2)
+  }
+  txt(1555,704,'脈衝密度為示意',19,G,500,'right')
+ }
+ if(ch===1||ch===3){
+  const back=ch===3,c=back?B:T,light=back?C:A;
+  const nodes=back?
+  [['ROS 2 訂閱節點','檢查資料時效與有效性'],['RMW / DDS 訂閱','QoS  ·  Best Effort'],['XRCE-DDS Agent','代理飛控發布到 DDS'],['uxrce_dds_client','序列化位置資料'],['uORB','vehicle_local_position'],['EKF2 狀態估計','IMU ＋ 可用定位量測']]:
+  [['ROS 2 Offboard 節點','TrajectorySetpoint'],['RMW / DDS 發布','publish() 與序列化'],['XRCE-DDS Agent','代理飛控訂閱 DDS 主題'],['uxrce_dds_client','反序列化與主題映射'],['uORB','trajectory_setpoint'],['多旋翼位置控制器','位置誤差 → 速度需求']];
+  heading(back?'PX4 → ROS 2　位置估計如何回傳？':'ROS 2 → PX4　位置目標如何送達？','追蹤一筆訊息   /   慢速示意')
+  const points=[[289,310],[289,472],[289,634],[1311,634],[1311,472],[1311,310]];
+  let i=Math.floor(v/3),q=back?5-i:i;
+  for(let j=0;j<2;j++){
+   let x=j?1070:48
+   box(x,189,482,535,'#eaf1f4',18);
+   txt(x+22,222,j?'PX4  /  飛控板':'ROS 2  /  伴飛電腦',26,D,700);
+   txt(x+460,222,!!j===back?'送出端':'接收端',22,c,700,'right')
+  }
+  let edges=[];
+  for(let a=0;a<5;a++){
+   let k=back?5-a:a,bk=back?k-1:k+1;
+   let [x,y]=points[k],[u,w]=points[bk],sx=Math.sign(u-x),sy=Math.sign(w-y);
+   let l=x+sx*222,h=y+sy*54,r=u-sx*222,b=w-sy*54;
+   arrow(l,h,r,b,a<i?c:'#8ea7b3',4);edges.push([l,h,r,b])
+  }
+  for(let k=0;k<6;k++){
+   let [x,y]=points[k],n=back?5-k:k,active=k===q;
+   box(x-222,y-54,444,108,active?c:W,14,n<i?c:null);
+   dot(x-184,y,22,active?W:n<i?c:Q);mid(x-184,y,String(n+1),24,active?c:n<i?W:G,700);
+   txt(x-145,y-19,nodes[k][0],26,active?W:D,700,'left',350);
+   txt(x-145,y+22,nodes[k][1],22,active?W:G,500,'left',350);
+  }
+  box(557,201,486,297,light,20);
+  mid(800,241,back?'上升途中取樣  ·  NED':'新目標  ·  NED',24,c,700);
+  mid(800,291,back?'VehicleLocalPosition':'TrajectorySetpoint',29,D,700,459,true);
+  mid(800,346,back?'z = −1.8 m':'z = −2.0 m',39,c,700,438,true);
+  line(587,386,1013,386,back?'#accae8':'#99cdbf',1.8);
+  mid(800,425,back?'/fmu/out/':'/fmu/in/',23,G,600,434,true);
+  mid(800,460,back?'vehicle_local_position':'trajectory_setpoint',25,c,700,443,true);
+  mid(800,555,'Micro XRCE-DDS',29,D,700);
+  mid(800,595,'模擬用 UDP 8888，實機可用 UART',23,G,500,490);
+  if(i<5){
+   let [x,y,u,w]=edges[i],f=ease((p-(i===2?.5:1.18))/(i===2?2.4:1.65));
+   let px=x+(u-x)*f,py=y+(w-y)*f;
+   line(x,y,px,py,c,5);
+   pulse(px,py,c,11);
+   if(i===2){const tagX=Math.max(620,Math.min(980,px));box(tagX-68,py+20,136,41,c,9);mid(tagX,py+39,back?'−1.8 m':'−2.0 m',22,W,700)}
+  }
+  if(i!==2)mid(800,688,back?'out  ·  飛控送出':'in  ·  飛控接收',24,c,700);
+ }
+ if(ch===2){
+  heading('PX4 如何把高度差轉成上升動作？','NED   /   z 軸向下為正')
+  const height=t=>1.2+.8*ease((t-33.5)/8);
+  const sample=38.888,alt=height(t);
+  scene(48,199,705,525,alt,true);
+  txt(800,228,'估計高度',25,G,600);txt(1194,228,'距離目標',25,G,600)
+  txt(800,296,alt.toFixed(2)+' m',55,B,700,'left',372,true);
+  txt(1194,296,(2-alt).toFixed(2)+' m',55,T,700,'left',350,true);
+  box(798,360,755,240,W,16,L)
+  let xx=s=>847+665*(s-30)/12,yy=a=>552-157*(a-1.2)/.8;
+  for(let k=0;k<5;k++)line(847,395+k*39.25,1512,395+k*39.25,L,1.35);
+  line(847,395,1512,395,T,3,[10,8])
+  g.beginPath();g.moveTo(847,552);
+  for(let q=30;q<t;q+=.04)g.lineTo(xx(q),yy(height(q)));
+  g.lineTo(xx(t),yy(alt));g.strokeStyle=B;g.lineWidth=5;g.stroke();pulse(xx(t),yy(alt),B,10);
+  if(t>=sample){
+    let x=xx(sample),y=yy(1.8);
+    line(x,y,x,552,O,2,[6,5]);dot(x,y,9,O);txt(x+16,525,'樣本 1.8 m',22,O,700,'left',176)
+  }
+  txt(851,577,'上升過程',19,G);txt(1514,577,'時間 →',19,G,500,'right')
+  for(let j=0;j<4;j++){
+   let x=800+j*193;
+   box(x,642,162,70,(Math.floor(t*2)%4)===j?T:A,12);
+   mid(x+81,676,['位置誤差','速度控制','推力調整','馬達輸出'][j],24,(Math.floor(t*2)%4)===j?W:T,700);
+   if(j<3)arrow(x+168,677,x+187,677,T,3)
+  }
+ }
+ if(ch===4){
+  heading('心跳還在，舊的速度目標就安全嗎？','故障演練   /   相對時間示意')
+  const fault=t>=64,loss=t>=68;
+  for(let j=0;j<2;j++){
+   let x=48+765*j,broken=j?loss:fault;
+   box(x,203,739,517,W,20,broken?O:L,broken?3:2);
+   txt(x+30,256,j?'B    整條通訊鏈中斷':'A    規劃器停止更新',33,D,700);
+   txt(x+30,312,j?'PX4 失去心跳與目標':'心跳由另一執行緒持續發布',24,G);
+   for(let k=0;k<2;k++){
+    let y=390+80*k,col=k?B:T,fail=broken&&(k||j);
+    txt(x+31,y,k?'新目標':'心跳',24,col,700);
+    let begin=x+148,end=x+691,travel=110;
+    line(begin,y,fail?end-110:end,y,L,2);
+    let edge=end-travel*(t-(j?68:64));
+    for(let a=0;a<20;a++){
+     let at=t-a*.28-t%.28,xx=end-(t-at)*travel;
+     if(xx<begin||fail&&xx>=edge)continue;
+     box(xx-3,y-18,6,36,col,3)
+    }
+    if(fail){
+     let e=Math.max(begin,edge);line(e,y-26,e,y+26,O,3);
+     if(end-e>120)txt(end,y,'停止更新',23,O,700,'right')
+    }
+   }
+   box(x+26,535,687,149,broken?Y:Q,13);
+   txt(x+49,581,broken?(j?'失聯保護':'目標可能已過期'):'兩條訊息都在更新',28,broken?O:D,700);
+   txt(x+49,637,broken?(j?'確認 COM_OF_LOSS_T 與 COM_OBL_RC_ACT':'檢查軌跡有效期限，依演練流程減速或接管。'):'北向速度目標  [1, 0, 0] m/s',24,D,500,'left',634)
+  }
+ }
+ box(0,750,1600,150,D)
+ box(50,778,6,84,ch===4?'#ffbd83':M,3)
+ txt(82,794,episode[1],32,ch===4?'#ffcb94':M,700,'left',1110);
+ txt(1548,794,'教學示意   /   非實測資料',21,'#c4d8e2',500,'right')
+ txt(82,850,episode[2],29,W,500,'left',1478)
+ box(0,892,1600*t/duration,8,ch===4?'#faaa6e':M)
+ g.restore()
+}
+
+const el=id=>document.getElementById(id);
+const player=el('player'), screenCanvas=el('screen'), ctx=screenCanvas.getContext('2d'),slider=el('timeline'),play=el('play'),nav=document.querySelector('nav');
+let when=0,playing=false,rate=1,last=0,frame=0,prior=-1;
+function draw(){
+ render(ctx,when);
+ slider.value=when;
+ el('timer').textContent=stamp(when)+' / '+stamp(duration);
+ const cue=idx(cues,when);
+ if(cue!==prior){
+  prior=cue;
+  document.querySelector('#spoken strong').textContent=steps[cue][1];
+  document.querySelector('#spoken span').textContent=steps[cue][2];
+  [...nav.children].forEach((a,i)=>{if(i===Math.min(4,idx(times,when)))a.setAttribute('aria-current','step');else a.removeAttribute('aria-current')});
+  el('prev').disabled=cue===0;el('next').disabled=cue>=steps.length-1
+ }
+}
+function tick(now){
+ if(!playing)return;
+ when=Math.min(duration,when+Math.max(0,now-last)*rate/1000);last=now;
+ draw();if(when>=duration)setPlay(false);else frame=requestAnimationFrame(tick)
+}
+function setPlay(run){
+ cancelAnimationFrame(frame);playing=run;
+ if(run&&when>=duration)when=0;
+ play.textContent=run?'暫停':when>=duration?'重新播放':'播放';
+ last=performance.now();if(run)frame=requestAnimationFrame(tick)
+}
+function jump(t,run=false){when=Math.max(0,Math.min(duration,t));setPlay(run);draw()}
+function step(d){jump(cues[Math.max(0,Math.min(cues.length-1,idx(cues,when)+d))])}
+chapters.forEach((s,i)=>{
+ const b=document.createElement('button');b.innerHTML='<b>0'+(i+1)+'</b>'+s;
+ b.onclick=()=>jump(times[i],playing);nav.appendChild(b)
+});
+play.onclick=()=>setPlay(!playing);el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);el('replay').onclick=()=>jump(0,true);
+slider.oninput=()=>jump(Number(slider.value));el('speed').onchange=e=>rate=Number(e.target.value);
+if(!document.fullscreenEnabled)el('full').hidden=true;
+el('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await player.requestFullscreen()};
+document.addEventListener('fullscreenchange',()=>el('full').textContent=document.fullscreenElement?'退出全螢幕':'全螢幕');
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPlay(false)});
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||['SELECT','INPUT'].includes(e.target.tagName))return;
+ if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();setPlay(!playing)}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
+});
+draw();setPlay(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.hidden);
+</script></body></html>
